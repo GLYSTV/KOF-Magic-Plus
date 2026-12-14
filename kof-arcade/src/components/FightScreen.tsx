@@ -28,7 +28,7 @@ interface OverlayButton {
 const STEP = 1 / 60;
 
 const PRIMARY_BTN =
-  "rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-6 py-3 font-bold text-slate-900 shadow-lg transition hover:brightness-110";
+  "rounded-xl bg-gradient-to-b from-red-700 to-red-900 px-6 py-3 font-bold text-white shadow-lg transition hover:brightness-110";
 const SECONDARY_BTN =
   "rounded-xl border border-white/20 bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20";
 
@@ -194,13 +194,13 @@ export default function FightScreen({
   const moves = showMoves ? moveList(currentChar) : [];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-3 text-white sm:p-6">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-3 text-white sm:p-6">
       <div className="relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
         <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="block h-auto w-full" />
 
         {paused && winner === null && !showMoves && (
           <Overlay>
-            <h2 className="text-4xl font-black text-amber-300">Pausa</h2>
+            <h2 className="text-4xl font-black text-stone-200">Pausa</h2>
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" className={PRIMARY_BTN} onClick={resume}>
                 Continuar
@@ -217,11 +217,11 @@ export default function FightScreen({
 
         {paused && winner === null && showMoves && (
           <Overlay>
-            <h2 className="text-2xl font-black text-amber-300 sm:text-3xl">{currentChar.name}: movimientos</h2>
+            <h2 className="text-2xl font-black text-stone-200 sm:text-3xl">{currentChar.name}: movimientos</h2>
             <ul className="w-full max-w-xl space-y-1 text-left text-sm">
               {moves.map((m) => (
                 <li key={m.name} className="rounded-lg bg-white/10 px-3 py-1.5">
-                  <span className="font-bold text-amber-200">{m.name}</span>
+                  <span className="font-bold text-stone-300">{m.name}</span>
                   <span className="ml-2 font-mono text-slate-100">{m.input}</span>
                   <span className="block text-[11px] text-slate-300">{m.note}</span>
                 </li>
@@ -238,7 +238,7 @@ export default function FightScreen({
 
         {winner !== null && (
           <Overlay>
-            <h2 className="text-4xl font-black text-amber-300 drop-shadow sm:text-5xl">{title}</h2>
+            <h2 className="text-4xl font-black text-stone-200 drop-shadow sm:text-5xl">{title}</h2>
             <p className="text-slate-200">{subtitle}</p>
             <div className="flex flex-wrap justify-center gap-3">
               {buttons.map((b) => (

@@ -2,6 +2,8 @@
 
 Juego de peleas 3 contra 3 hecho con React + Canvas + Vite. Luchadores originales.
 
+**Estilo visual v2 (semi-realista):** luchadores con sombreado y músculos, escenarios con iluminación y niebla, chispas y destellos en los golpes, reflejos en el suelo, grano de película, viñeta y marcador oscuro.
+
 ## Modos
 - **Torneo Arcade**: 3 equipos CPU y el jefe final **Abaddón** (170 de vida) en el Cráter del Volcán.
 - **Supervivencia**: rivales sin fin, cada vez más duros; cada 5 victorias aparece Abaddón.

@@ -32,7 +32,7 @@ function CrownIcon({ className }: { className?: string }) {
 
 function Keys({ children }: { children: string }) {
   return (
-    <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-amber-200">{children}</kbd>
+    <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-stone-300">{children}</kbd>
   );
 }
 
@@ -43,10 +43,10 @@ function HelpModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="my-auto max-w-xl rounded-2xl border border-white/10 bg-slate-900 p-6 text-left shadow-2xl"
+        className="my-auto max-w-xl rounded-2xl border border-white/10 bg-zinc-950 p-6 text-left shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-2xl font-black text-amber-300">Cómo jugar</h2>
+        <h2 className="text-2xl font-black text-stone-200">Cómo jugar</h2>
         <p className="mt-2 text-sm text-slate-300">
           Equipos de 3 luchadores. Cada combate es 1 contra 1: el que pierde queda eliminado y el que gana conserva su
           vida. Gana quien deje sin luchadores al equipo rival. Pausa → «Movimientos» muestra la lista de tu luchador.
@@ -103,7 +103,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-3 font-bold text-slate-900"
+          className="mt-6 w-full rounded-xl bg-gradient-to-b from-red-700 to-red-900 py-3 font-bold text-white"
         >
           Entendido
         </button>
@@ -116,7 +116,7 @@ export default function MenuScreen({ onSelect }: MenuScreenProps) {
   const [showHelp, setShowHelp] = useState(false);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 text-white">
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-black via-zinc-950 to-neutral-900 text-white">
       <svg
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full opacity-60"
         viewBox="0 0 1200 200"
@@ -124,13 +124,13 @@ export default function MenuScreen({ onSelect }: MenuScreenProps) {
         aria-hidden="true"
       >
         {TOWERS.map((t) => (
-          <rect key={t.x} x={t.x} y={200 - t.h} width="70" height={t.h} fill="#1e1b4b" />
+          <rect key={t.x} x={t.x} y={200 - t.h} width="70" height={t.h} fill="#0b0b10" />
         ))}
       </svg>
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 py-12 text-center">
-        <CrownIcon className="h-16 w-16 text-amber-300 drop-shadow-lg" />
-        <h1 className="mt-4 bg-gradient-to-b from-amber-200 via-amber-300 to-amber-500 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-7xl">
+        <CrownIcon className="h-16 w-16 text-stone-200 drop-shadow-lg" />
+        <h1 className="mt-4 bg-gradient-to-b from-stone-100 via-stone-300 to-stone-500 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-7xl">
           KOF MAGIC PLUS
         </h1>
         <p className="mt-3 max-w-md text-slate-300">
@@ -145,12 +145,12 @@ export default function MenuScreen({ onSelect }: MenuScreenProps) {
               onClick={() => onSelect(o.mode)}
               className={`rounded-2xl px-5 py-4 text-left transition hover:scale-[1.02] ${
                 o.primary
-                  ? "bg-gradient-to-b from-amber-300 to-amber-500 text-slate-900 shadow-xl shadow-amber-500/20"
+                  ? "bg-gradient-to-b from-red-700 to-red-900 text-white shadow-xl shadow-red-900/40"
                   : "border border-white/15 bg-white/5 hover:bg-white/10"
               }`}
             >
               <span className="block text-lg font-black">{o.title}</span>
-              <span className={`block text-xs ${o.primary ? "text-slate-800" : "text-slate-300"}`}>{o.subtitle}</span>
+              <span className={`block text-xs ${o.primary ? "text-red-100" : "text-slate-300"}`}>{o.subtitle}</span>
             </button>
           ))}
           <button

@@ -5,7 +5,7 @@ interface TouchControlsProps {
 }
 
 const BASE =
-  "touch-none select-none flex flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/10 font-black text-white shadow-lg backdrop-blur-sm transition active:scale-95 active:bg-white/30";
+  "touch-none select-none flex flex-col items-center justify-center rounded-xl border border-white/15 bg-black/50 font-black text-white shadow-lg backdrop-blur-sm transition active:scale-95 active:bg-white/30";
 
 interface PadButtonProps {
   action: Action;
@@ -42,19 +42,19 @@ export function TouchControls({ onAction }: TouchControlsProps) {
       <div className="grid grid-cols-2 gap-2">
         <PadButton action="left" label="◀" caption="Atrás" onAction={onAction} />
         <PadButton action="right" label="▶" caption="Avanzar" onAction={onAction} />
-        <PadButton action="up" label="⤒" caption="Saltar" tone="bg-emerald-500/30" onAction={onAction} />
-        <PadButton action="down" label="🛡" caption="Bloquear" tone="bg-sky-500/30" onAction={onAction} />
+        <PadButton action="up" label="⤒" caption="Saltar" tone="bg-white/10" onAction={onAction} />
+        <PadButton action="down" label="BLQ" caption="Bloquear" tone="bg-white/10" onAction={onAction} />
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <PadButton action="a" label="A" caption="Directo" tone="bg-orange-500/40" onAction={onAction} />
-        <PadButton action="b" label="B" caption="Patada" tone="bg-rose-500/40" onAction={onAction} />
-        <PadButton action="s1" label="⚡1" caption="Especial" tone="bg-violet-500/40" onAction={onAction} />
-        <PadButton action="c" label="C" caption="Gancho" tone="bg-orange-600/50" onAction={onAction} />
-        <PadButton action="d" label="D" caption="Alta" tone="bg-rose-600/50" onAction={onAction} />
-        <PadButton action="s2" label="⚡2" caption="Especial" tone="bg-violet-500/40" onAction={onAction} />
-        <PadButton action="grab" label="✋" caption="Agarre" tone="bg-emerald-500/40" onAction={onAction} />
-        <PadButton action="s3" label="⚡3" caption="Especial" tone="bg-violet-600/50" onAction={onAction} />
-        <PadButton action="sup" label="🔥" caption="Súper" tone="bg-amber-400/50" onAction={onAction} />
+        <PadButton action="a" label="A" caption="Directo" tone="bg-red-900/40" onAction={onAction} />
+        <PadButton action="b" label="B" caption="Patada" tone="bg-zinc-600/40" onAction={onAction} />
+        <PadButton action="s1" label="S1" caption="Especial" tone="bg-slate-400/20" onAction={onAction} />
+        <PadButton action="c" label="C" caption="Gancho" tone="bg-red-900/50" onAction={onAction} />
+        <PadButton action="d" label="D" caption="Alta" tone="bg-zinc-600/50" onAction={onAction} />
+        <PadButton action="s2" label="S2" caption="Especial" tone="bg-slate-400/20" onAction={onAction} />
+        <PadButton action="grab" label="GRB" caption="Agarre" tone="bg-white/10" onAction={onAction} />
+        <PadButton action="s3" label="S3" caption="Especial" tone="bg-slate-400/25" onAction={onAction} />
+        <PadButton action="sup" label="SUP" caption="Súper" tone="bg-red-700/50" onAction={onAction} />
       </div>
     </div>
   );

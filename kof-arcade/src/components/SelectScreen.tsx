@@ -46,7 +46,7 @@ function StatBar({ label, value }: { label: string; value: number }) {
     <div>
       <span className="text-[10px] uppercase tracking-wide text-slate-400">{label}</span>
       <div className="mt-0.5 h-1.5 rounded-full bg-slate-700">
-        <div className="h-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" style={{ width: `${pct}%` }} />
+        <div className="h-1.5 rounded-full bg-gradient-to-r from-red-600 to-red-900" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -92,12 +92,12 @@ function TeamPicker({
               onClick={() => onToggle(i)}
               className={`relative rounded-2xl border p-2 text-left transition ${
                 selected
-                  ? "border-amber-300 bg-white/10 ring-2 ring-amber-300"
+                  ? "border-red-600 bg-white/10 ring-2 ring-red-600"
                   : "border-white/10 bg-white/5 hover:border-white/30 hover:bg-white/10"
               }`}
             >
               {selected && (
-                <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-slate-900">
+                <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white">
                   {order + 1}
                 </span>
               )}
@@ -105,7 +105,7 @@ function TeamPicker({
                 <Portrait char={c} />
               </div>
               <div className="font-bold leading-tight">{c.name}</div>
-              <div className="text-[11px] text-amber-200/80">{c.title}</div>
+              <div className="text-[11px] text-stone-300/80">{c.title}</div>
               <p className="mt-1 min-h-[30px] text-[10px] leading-snug text-slate-300">{c.blurb}</p>
               <div className="mt-1 space-y-1">
                 <StatBar label="Velocidad" value={c.speed} />
@@ -154,7 +154,7 @@ export default function SelectScreen({ mode, onBack, onStart }: SelectScreenProp
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 px-4 py-8 text-white">
+    <div className="min-h-screen bg-gradient-to-b from-black via-zinc-950 to-neutral-900 px-4 py-8 text-white">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between gap-4">
           <button
@@ -164,7 +164,7 @@ export default function SelectScreen({ mode, onBack, onStart }: SelectScreenProp
           >
             ← Volver
           </button>
-          <h1 className="text-2xl font-black text-amber-300 sm:text-3xl">{MODE_TITLES[mode]}</h1>
+          <h1 className="text-2xl font-black text-stone-200 sm:text-3xl">{MODE_TITLES[mode]}</h1>
           <span className="w-20" />
         </div>
 
@@ -203,7 +203,7 @@ export default function SelectScreen({ mode, onBack, onStart }: SelectScreenProp
                   type="button"
                   onClick={() => setStage(i)}
                   className={`overflow-hidden rounded-2xl border text-left transition ${
-                    stage === i ? "border-amber-300 ring-2 ring-amber-300" : "border-white/10 hover:border-white/30"
+                    stage === i ? "border-red-600 ring-2 ring-red-600" : "border-white/10 hover:border-white/30"
                   }`}
                 >
                   <div
@@ -237,7 +237,7 @@ export default function SelectScreen({ mode, onBack, onStart }: SelectScreenProp
                   onClick={() => setDiff(i)}
                   className={`rounded-xl border px-5 py-2 font-semibold transition ${
                     diff === i
-                      ? "border-amber-300 bg-amber-400/20 text-amber-200"
+                      ? "border-red-600 bg-red-600/20 text-stone-300"
                       : "border-white/15 bg-white/5 hover:bg-white/10"
                   }`}
                 >
@@ -253,7 +253,7 @@ export default function SelectScreen({ mode, onBack, onStart }: SelectScreenProp
             type="button"
             onClick={handleStart}
             disabled={!ready}
-            className="rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 px-10 py-4 text-lg font-black text-slate-900 shadow-xl shadow-amber-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-2xl bg-gradient-to-b from-red-700 to-red-900 px-10 py-4 text-lg font-black text-white shadow-xl shadow-red-900/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {startLabel}
           </button>
