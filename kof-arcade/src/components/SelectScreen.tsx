@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import atlas from "../game/roster.jpg";
 import { CHARACTERS } from "../game/characters";
 import type { CharacterDef } from "../game/characters";
 import { drawPreview } from "../game/model";
@@ -38,6 +39,13 @@ function Portrait({ char }: { char: CharacterDef }) {
     drawPreview(ctx, char, 0.5);
   }, [char]);
   return <canvas ref={ref} width={120} height={150} className="h-[150px] w-[120px] shrink-0" />;
+}
+
+/** Retrato recortado de la lámina (10 x 3). El nº 7 usa el dibujo del juego. */
+function Card({ char, index }: { char: CharacterDef; index: number }) {
+  if (index === 6) return <Portrait char={char} />;
+  const position = `${-(index % 10) * 100}px ${-Math.floor(index / 10) * 150}px`;
+  return <div className="h-[150px] w-[100px] shrink-0 rounded-lg" style={{ backgroundImage: `url(${atlas})`, backgroundPosition: position }} />;
 }
 
 function StatBar({ label, value }: { label: string; value: number }) {
@@ -102,7 +110,7 @@ function TeamPicker({
                 </span>
               )}
               <div className="flex justify-center">
-                <Portrait char={c} />
+                <Card char={c} index={i} />
               </div>
               <div className="font-bold leading-tight">{c.name}</div>
               <div className="text-[11px] text-stone-300/80">{c.title}</div>
