@@ -1,4 +1,5 @@
-import { DESPERATION_COST } from "./types";
+import { DESPERATION_COST, POWER_MAX, POWER_STOCK } from "./types";
+import moves from "./moves.json";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -84,10 +85,13 @@ export interface CharacterDef {
   scarf: boolean;
   maxHp?: number;
   boss?: boolean;
+  defenses?: string[];
   specials: MoveDef[];
   super: MoveDef;
   desperation: MoveDef;
 }
+
+const MOVES = moves as unknown as Array<{ a: [string, string][]; d: string[]; u: string }>;
 
 const QCF = ["D", "DF", "F"] as Dir[];
 const QCB = ["D", "DB", "B"] as Dir[];
@@ -166,219 +170,6 @@ export const NORMALS: Record<
 
 /* --------------------------------- Personajes --------------------------------- */
 
-const aldricWave: MoveDef = {
-  id: "onda", name: "Onda de Espada", kind: "projectile", button: "punch", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.2, active: 0.05, recovery: 0.35, damage: 9, hitstun: 0.3, blockstun: 0.18,
-  knockback: 90, energy: 6,
-  projectile: { speed: 520, y: 60, w: 44, h: 22, core: "#dbeafe", glow: "#3b82f6", shape: "wave", life: 1.4 },
-  pose: { windup: { fArm: [0.6, 2.6] }, hit: { fArm: [1.6, 1.65] } },
-};
-const aldricRise: MoveDef = {
-  id: "corte", name: "Corte Ascendente", kind: "strike", button: "punch", stance: "stand", motion: DP,
-  cost: 0, startup: 0.08, active: 0.14, recovery: 0.35, damage: 12, hitstun: 0.35, blockstun: 0.2,
-  knockback: 60, energy: 10, launch: -430, rise: -380, knockdown: true, invuln: true,
-  box: { xo: 6, yt: 150, w: 60, h: 150 },
-  pose: { windup: { fArm: [-0.6, -0.8] }, hit: { fArm: [2.9, 3.1], lean: 0.1 } },
-};
-const aldricSuper: MoveDef = {
-  id: "tormenta", name: "Tormenta de Acero", kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCF,
-  window: 1, cost: 100, startup: 0.2, active: 0.5, recovery: 0.6, damage: 5, hits: 5, hitstun: 0.25,
-  blockstun: 0.15, knockback: 40, energy: 0, lunge: 150, box: { xo: 10, yt: 100, w: 90, h: 40 },
-  pose: { windup: { fArm: [0.3, 0.5] }, hit: { fArm: [1.5, 1.6], bArm: [1.3, 1.4], lean: 0.3 } },
-};
-
-const bromHammer: MoveDef = {
-  id: "martillo", name: "Martillazo", kind: "projectile", button: "punch", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.25, active: 0.06, recovery: 0.45, damage: 11, hitstun: 0.35, blockstun: 0.2,
-  knockback: 130, energy: 8, knockdown: true,
-  projectile: { speed: 380, y: 14, w: 60, h: 22, core: "#fde68a", glow: "#b45309", shape: "wave", life: 1.5 },
-  pose: { windup: { fArm: [2.9, 3.1], bArm: [2.6, 2.9] }, hit: { fArm: [2.0, 2.3], bArm: [1.9, 2.2] } },
-};
-const bromCharge: MoveDef = {
-  id: "embestida", name: "Embestida", kind: "strike", button: "kick", stance: "stand", motion: ["F"],
-  charge: true, cost: 0, startup: 0.12, active: 0.3, recovery: 0.4, damage: 13, hitstun: 0.35,
-  blockstun: 0.22, knockback: 240, energy: 10, lunge: 620, knockdown: true,
-  box: { xo: 20, yt: 80, w: 70, h: 60 },
-  pose: { windup: { lean: -0.25, bArm: [-0.4, -0.8] }, hit: { lean: 0.35, fArm: [1.2, 1.9], bArm: [0.9, 1.6] } },
-};
-const bromSuper: MoveDef = {
-  id: "terremoto", name: "Terremoto", kind: "strike", button: "super", stance: "stand", motion: QCF,
-  cost: 100, startup: 0.35, active: 0.2, recovery: 0.6, damage: 26, hitstun: 0.5, blockstun: 0.3,
-  knockback: 280, energy: 0, launch: -260, knockdown: true, box: { xo: 0, yt: 40, w: 150, h: 40 },
-  pose: { windup: { fArm: [2.9, 3.1], bArm: [2.8, 3.0], lean: -0.1 }, hit: { fArm: [1.9, 2.2], bArm: [1.8, 2.1], lean: 0.45, dip: 6 } },
-};
-
-const velTornado: MoveDef = {
-  id: "tornado", name: "Tornado", kind: "strike", button: "kick", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.08, active: 0.36, recovery: 0.3, damage: 4, hits: 3, hitstun: 0.2, blockstun: 0.12,
-  knockback: 40, energy: 6, lunge: 140, box: { xo: 0, yt: 80, w: 90, h: 70 },
-  pose: { windup: { lean: -0.1, fArm: [0.7, 1.2], bArm: [-0.5, -0.8] }, hit: { lean: 0.2, fArm: [1.9, 2.2], bArm: [-1.5, -1.2] } },
-};
-const velDash: MoveDef = {
-  id: "rafaga", name: "Ráfaga", kind: "strike", button: "kick", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.07, active: 0.12, recovery: 0.3, damage: 8, hitstun: 0.3, blockstun: 0.15,
-  knockback: 220, energy: 8, lunge: 560, box: { xo: 14, yt: 74, w: 80, h: 30 },
-  pose: { windup: { lean: -0.15 }, hit: { lean: 0.35, fLeg: [1.35, 1.45], bLeg: [-0.3, -0.4] } },
-};
-const velSuper: MoveDef = {
-  id: "huracan", name: "Huracán", kind: "strike", button: "super", stance: "stand", motion: QCF,
-  cost: 100, startup: 0.15, active: 0.6, recovery: 0.5, damage: 3, hits: 8, hitstun: 0.16, blockstun: 0.1,
-  knockback: 25, energy: 0, lunge: 300, box: { xo: 10, yt: 110, w: 70, h: 40 },
-  pose: { windup: { lean: -0.2 }, hit: { lean: 0.3, fArm: [1.6, 1.7], bArm: [1.4, 1.5] } },
-};
-
-const oscuroOrb: MoveDef = {
-  id: "orbe", name: "Orbe Sombrío", kind: "projectile", button: "punch", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.22, active: 0.06, recovery: 0.4, damage: 10, hitstun: 0.3, blockstun: 0.18,
-  knockback: 80, energy: 7,
-  projectile: { speed: 300, y: 70, w: 30, h: 30, core: "#e9d5ff", glow: "#7c3aed", shape: "orb", life: 2.6 },
-  pose: { windup: { fArm: [0.5, 2.4] }, hit: { fArm: [1.5, 1.5] } },
-};
-const oscuroWarp: MoveDef = {
-  id: "paso", name: "Paso Sombra", kind: "warp", button: "punch", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.12, active: 0.1, recovery: 0.3, damage: 8, hitstun: 0.25, blockstun: 0.14,
-  knockback: 120, energy: 8, invuln: true, box: { xo: 12, yt: 110, w: 50, h: 30 },
-  pose: { windup: { lean: -0.2 }, hit: { fArm: [1.6, 1.7], lean: 0.25 } },
-};
-const oscuroSuper: MoveDef = {
-  id: "eclipse", name: "Eclipse", kind: "projectile", button: "super", stance: "stand", motion: QCF,
-  cost: 100, startup: 0.4, active: 0.06, recovery: 0.6, damage: 26, hitstun: 0.5, blockstun: 0.3,
-  knockback: 180, energy: 0, knockdown: true,
-  projectile: { speed: 420, y: 90, w: 80, h: 80, core: "#c4b5fd", glow: "#312e81", shape: "bigorb", life: 2.2 },
-  pose: { windup: { fArm: [2.9, 3.1], bArm: [2.9, 3.1] }, hit: { fArm: [1.6, 1.6], bArm: [1.5, 1.5] } },
-};
-
-const lyraFire: MoveDef = {
-  id: "bola", name: "Bola de Fuego", kind: "projectile", button: "punch", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.16, active: 0.05, recovery: 0.3, damage: 9, hitstun: 0.28, blockstun: 0.16,
-  knockback: 90, energy: 7,
-  projectile: { speed: 560, y: 80, w: 36, h: 28, core: "#fef08a", glow: "#f97316", shape: "fire", life: 1.6 },
-  pose: { windup: { fArm: [0.4, 1.2] }, hit: { fArm: [1.45, 1.5] } },
-};
-const lyraPillar: MoveDef = {
-  id: "columna", name: "Columna Ígnea", kind: "strike", button: "kick", stance: "stand", motion: DP,
-  cost: 0, startup: 0.1, active: 0.25, recovery: 0.4, damage: 11, hitstun: 0.35, blockstun: 0.2,
-  knockback: 40, energy: 10, launch: -500, knockdown: true, invuln: true, box: { xo: 0, yt: 150, w: 58, h: 150 },
-  pose: { windup: { bLeg: [-0.5, -0.7] }, hit: { fArm: [2.9, 3.0], bArm: [2.7, 2.8] } },
-};
-const lyraSuper: MoveDef = {
-  id: "fenix", name: "Fénix", kind: "projectile", button: "super", stance: "stand", motion: QCF,
-  cost: 100, startup: 0.3, active: 0.06, recovery: 0.6, damage: 28, hitstun: 0.5, blockstun: 0.3,
-  knockback: 150, energy: 0, knockdown: true,
-  projectile: { speed: 420, y: 60, w: 70, h: 60, core: "#fed7aa", glow: "#dc2626", shape: "fire", life: 2.0 },
-  pose: { windup: { fArm: [2.8, 3.0] }, hit: { fArm: [1.5, 1.6] } },
-};
-
-const rynKunai: MoveDef = {
-  id: "kunai", name: "Kunai", kind: "projectile", button: "punch", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.1, active: 0.04, recovery: 0.22, damage: 5, hitstun: 0.2, blockstun: 0.1,
-  knockback: 50, energy: 5,
-  projectile: { speed: 760, y: 92, w: 26, h: 8, core: "#e5e7eb", glow: "#60a5fa", shape: "kunai", life: 1.2 },
-  pose: { windup: { fArm: [-0.4, -0.8] }, hit: { fArm: [1.6, 1.6] } },
-};
-const rynFlip: MoveDef = {
-  id: "salto", name: "Salto Mortal", kind: "strike", button: "kick", stance: "stand", motion: DP,
-  cost: 0, startup: 0.08, active: 0.2, recovery: 0.4, damage: 10, hitstun: 0.3, blockstun: 0.18,
-  knockback: 60, energy: 9, launch: -420, rise: -420, knockdown: true, invuln: true,
-  box: { xo: 4, yt: 130, w: 50, h: 70 },
-  pose: { windup: { bLeg: [-0.6, -0.9] }, hit: { fLeg: [2.5, 2.7], bLeg: [1.8, 2.2], lean: -0.1 } },
-};
-const rynSuper: MoveDef = {
-  id: "cortes", name: "Cien Cortes", kind: "strike", button: "super", stance: "stand", motion: QCF,
-  cost: 100, startup: 0.12, active: 0.7, recovery: 0.5, damage: 3, hits: 10, hitstun: 0.14, blockstun: 0.08,
-  knockback: 20, energy: 0, lunge: 240, box: { xo: 10, yt: 110, w: 60, h: 40 },
-  pose: { windup: { lean: -0.1 }, hit: { fArm: [1.5, 1.6], bArm: [1.2, 1.3], lean: 0.2 } },
-};
-
-/* ---------------- Tercer especial y ataque desesperado de cada luchador ---------------- */
-
-const aldricThrust: MoveDef = {
-  id: "estocada", name: "Estocada Real", kind: "strike", button: "kick", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.14, active: 0.14, recovery: 0.4, damage: 12, hitstun: 0.3, blockstun: 0.18,
-  knockback: 200, energy: 9, lunge: 520, knockdown: true, box: { xo: 14, yt: 112, w: 90, h: 30 },
-  pose: { windup: { lean: -0.2, fArm: [0.6, 0.7] }, hit: { lean: 0.4, fArm: [1.55, 1.55] } },
-};
-const aldricDesp: MoveDef = {
-  id: "juicio", name: "Juicio del Rey", kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.3, active: 0.8, recovery: 0.7, damage: 4, hits: 9,
-  hitstun: 0.22, blockstun: 0.14, knockback: 30, energy: 0, lunge: 200, invuln: true,
-  box: { xo: 10, yt: 120, w: 100, h: 70 },
-  pose: { windup: { fArm: [2.9, 3.1] }, hit: { fArm: [1.5, 1.6], bArm: [1.3, 1.4], lean: 0.3 } },
-};
-
-const bromGrab: MoveDef = {
-  id: "abrazo", name: "Abrazo de Oso", kind: "strike", button: "punch", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.1, active: 0.08, recovery: 0.5, damage: 20, hitstun: 0.5, blockstun: 0,
-  knockback: 260, energy: 12, knockdown: true, grab: true, unblockable: true,
-  box: { xo: 0, yt: 110, w: 72, h: 80 },
-  pose: { windup: { fArm: [1.5, 1.6], bArm: [1.5, 1.6] }, hit: { fArm: [1.7, 1.9], bArm: [1.7, 1.9], lean: 0.35 } },
-};
-const bromDesp: MoveDef = {
-  id: "cataclismo", name: "Cataclismo", kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.5, active: 0.15, recovery: 0.8, damage: 40, hitstun: 0.6,
-  blockstun: 0.3, knockback: 320, energy: 0, launch: -340, knockdown: true, invuln: true,
-  box: { xo: 0, yt: 60, w: 260, h: 60 },
-  pose: { windup: { fArm: [2.9, 3.1], bArm: [2.9, 3.1], lean: -0.2 }, hit: { fArm: [1.9, 2.2], bArm: [1.8, 2.1], lean: 0.5, dip: 8 } },
-};
-
-const velComet: MoveDef = {
-  id: "cometa", name: "Patada Cometa", kind: "strike", button: "punch", stance: "stand", motion: DP,
-  cost: 0, startup: 0.06, active: 0.2, recovery: 0.4, damage: 11, hitstun: 0.3, blockstun: 0.18,
-  knockback: 60, energy: 9, launch: -460, rise: -420, knockdown: true, invuln: true,
-  box: { xo: 4, yt: 150, w: 56, h: 130 },
-  pose: { windup: { bLeg: [-0.5, -0.8] }, hit: { fLeg: [2.6, 2.8], bLeg: [1.6, 2.0] } },
-};
-const velDesp: MoveDef = {
-  id: "milpatadas", name: "Mil Patadas", kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.1, active: 0.9, recovery: 0.6, damage: 2, hits: 18,
-  hitstun: 0.12, blockstun: 0.08, knockback: 15, energy: 0, lunge: 260, invuln: true,
-  box: { xo: 10, yt: 100, w: 80, h: 60 },
-  pose: { windup: { lean: -0.2 }, hit: { lean: 0.3, fLeg: [1.4, 1.5], bLeg: [-0.4, -0.5] } },
-};
-
-const oscuroPillar: MoveDef = {
-  id: "pilar", name: "Pilar de Sombras", kind: "strike", button: "kick", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.25, active: 0.12, recovery: 0.45, damage: 14, hitstun: 0.35, blockstun: 0.2,
-  knockback: 40, energy: 10, launch: -380, knockdown: true, box: { xo: 70, yt: 150, w: 60, h: 150 },
-  pose: { windup: { fArm: [0.4, 0.5], bArm: [0.4, 0.5] }, hit: { fArm: [2.9, 3.0], bArm: [2.9, 3.0] } },
-};
-const oscuroDesp: MoveDef = {
-  id: "abismo", name: "Abismo", kind: "projectile", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.5, active: 0.06, recovery: 0.7, damage: 38, hitstun: 0.6,
-  blockstun: 0.3, knockback: 240, energy: 0, knockdown: true,
-  projectile: { speed: 360, y: 80, w: 110, h: 110, core: "#ddd6fe", glow: "#1e1b4b", shape: "bigorb", life: 2.6 },
-  pose: { windup: { fArm: [2.9, 3.1], bArm: [2.9, 3.1] }, hit: { fArm: [1.6, 1.6], bArm: [1.5, 1.5] } },
-};
-
-const lyraRain: MoveDef = {
-  id: "lluvia", name: "Lluvia de Fuego", kind: "projectile", button: "punch", stance: "stand", motion: QCB,
-  cost: 0, startup: 0.18, active: 0.05, recovery: 0.35, damage: 10, hitstun: 0.28, blockstun: 0.16,
-  knockback: 90, energy: 7,
-  projectile: { speed: 460, y: 110, w: 34, h: 30, core: "#fef08a", glow: "#ea580c", shape: "fire", life: 1.6 },
-  pose: { windup: { fArm: [2.6, 3.0] }, hit: { fArm: [1.9, 2.0] } },
-};
-const lyraDesp: MoveDef = {
-  id: "inferno", name: "Inferno", kind: "projectile", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.45, active: 0.06, recovery: 0.7, damage: 40, hitstun: 0.6,
-  blockstun: 0.3, knockback: 220, energy: 0, knockdown: true,
-  projectile: { speed: 340, y: 70, w: 130, h: 100, core: "#fed7aa", glow: "#b91c1c", shape: "fire", life: 2.4 },
-  pose: { windup: { fArm: [2.8, 3.0], bArm: [2.8, 3.0] }, hit: { fArm: [1.5, 1.6], bArm: [1.5, 1.6] } },
-};
-
-const rynGhost: MoveDef = {
-  id: "fantasma", name: "Paso Fantasma", kind: "warp", button: "kick", stance: "stand", motion: QCF,
-  cost: 0, startup: 0.1, active: 0.12, recovery: 0.3, damage: 9, hitstun: 0.25, blockstun: 0.14,
-  knockback: 130, energy: 8, invuln: true, box: { xo: 12, yt: 100, w: 60, h: 50 },
-  pose: { windup: { lean: -0.2 }, hit: { fLeg: [1.4, 1.5], lean: 0.3 } },
-};
-const rynDesp: MoveDef = {
-  id: "hojas", name: "Danza de Mil Hojas", kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB,
-  window: 1, cost: DESPERATION_COST, startup: 0.1, active: 1.0, recovery: 0.6, damage: 2, hits: 20,
-  hitstun: 0.1, blockstun: 0.08, knockback: 15, energy: 0, lunge: 300, invuln: true,
-  box: { xo: 10, yt: 110, w: 70, h: 50 },
-  pose: { windup: { lean: -0.1 }, hit: { fArm: [1.5, 1.6], bArm: [1.2, 1.3], lean: 0.25 } },
-};
-
 /* ------------------------------ Jefe final: Abaddón ------------------------------ */
 
 const abaddonWave: MoveDef = {
@@ -417,54 +208,6 @@ const abaddonDesp: MoveDef = {
   pose: { windup: { fArm: [2.9, 3.1], bArm: [2.9, 3.1] }, hit: { fArm: [1.9, 2.2], bArm: [1.8, 2.1], lean: 0.4 } },
 };
 
-const aldric: CharacterDef = {
-  id: "aldric", name: "Rey Aldric", title: "Caballero Real", blurb: "Espada veloz y ataques ascendentes.",
-  speed: 1, power: 1, build: 1,
-  palette: { skin: "#fcd7b0", hair: "#78350f", main: "#2563eb", second: "#1e3a8a", trim: "#fbbf24", cape: "#b91c1c", boot: "#1e293b", eye: "#0f172a", glow: "#60a5fa" },
-  head: "crown", weapon: "sword", cape: true, scarf: false,
-  specials: [aldricWave, aldricRise, aldricThrust], super: aldricSuper, desperation: aldricDesp,
-};
-
-const brom: CharacterDef = {
-  id: "brom", name: "Brom", title: "Coloso de Piedra", blurb: "Lento pero devastador, con golpes que tiran al suelo.",
-  speed: 0.85, power: 1.2, build: 1.2,
-  palette: { skin: "#e0b48a", hair: "#92400e", main: "#7f1d1d", second: "#44403c", trim: "#facc15", cape: "#1c1917", boot: "#292524", eye: "#1c1917", glow: "#f59e0b" },
-  head: "helm", weapon: "hammer", cape: false, scarf: false,
-  specials: [bromHammer, bromCharge, bromGrab], super: bromSuper, desperation: bromDesp,
-};
-
-const vel: CharacterDef = {
-  id: "vel", name: "Vel", title: "Relámpago", blurb: "Rapidísimo, con ráfagas y tornados.",
-  speed: 1.25, power: 0.85, build: 0.92,
-  palette: { skin: "#fcd7b0", hair: "#e2e8f0", main: "#15803d", second: "#14532d", trim: "#e2e8f0", cape: "#0f766e", boot: "#0f172a", eye: "#0f172a", glow: "#4ade80" },
-  head: "ponytail", weapon: "none", cape: false, scarf: true,
-  specials: [velTornado, velDash, velComet], super: velSuper, desperation: velDesp,
-};
-
-const oscuro: CharacterDef = {
-  id: "oscuro", name: "Rey Oscuro", title: "Usurpador", blurb: "Magia de sombras, teletransporte y un eclipse final.",
-  speed: 1.05, power: 1.1, build: 1,
-  palette: { skin: "#d6c3b0", hair: "#1e1b4b", main: "#4c1d95", second: "#1e1b4b", trim: "#a78bfa", cape: "#020617", boot: "#0f0a1f", eye: "#e879f9", glow: "#a78bfa" },
-  head: "hood", weapon: "staff", cape: true, scarf: false,
-  specials: [oscuroOrb, oscuroWarp, oscuroPillar], super: oscuroSuper, desperation: oscuroDesp,
-};
-
-const lyra: CharacterDef = {
-  id: "lyra", name: "Lyra", title: "Hechicera de Fuego", blurb: "Proyectiles de fuego y una columna ardiente.",
-  speed: 1.05, power: 1, build: 0.9,
-  palette: { skin: "#fcd7b0", hair: "#f97316", main: "#b91c1c", second: "#7f1d1d", trim: "#fb923c", cape: "#7f1d1d", boot: "#451a03", eye: "#0f172a", glow: "#f97316" },
-  head: "long", weapon: "staff", cape: false, scarf: true,
-  specials: [lyraFire, lyraPillar, lyraRain], super: lyraSuper, desperation: lyraDesp,
-};
-
-const ryn: CharacterDef = {
-  id: "ryn", name: "Ryn", title: "Sombra Ninja", blurb: "Acrobacias, kunais y cien cortes.",
-  speed: 1.2, power: 0.9, build: 0.95,
-  palette: { skin: "#e8b98a", hair: "#111827", main: "#0f766e", second: "#111827", trim: "#22d3ee", cape: "#0f766e", boot: "#0b1220", eye: "#22d3ee", glow: "#22d3ee" },
-  head: "headband", weapon: "kunai", cape: false, scarf: true,
-  specials: [rynKunai, rynFlip, rynGhost], super: rynSuper, desperation: rynDesp,
-};
-
 /** Jefe final del torneo: no se puede elegir en la selección de personajes. */
 export const BOSS: CharacterDef = {
   id: "abaddon", name: "Abaddón", title: "Señor del Abismo", blurb: "El jefe final. Agarres, llamaradas y mucha vida.",
@@ -474,7 +217,111 @@ export const BOSS: CharacterDef = {
   specials: [abaddonWave, abaddonRise, abaddonGrab], super: abaddonSuper, desperation: abaddonDesp,
 };
 
-export const CHARACTERS: CharacterDef[] = [aldric, brom, vel, oscuro, lyra, ryn];
+/* ------------------------------ 30 luchadores ------------------------------ */
+
+// nombre|título|brillo|ropa|secundario|pelo|cabeza|arma|extras(c=capa,s=bufanda)|cuerpo
+const ROSTER = `Rey Aldric|Caballero de la Tormenta|60a5fa|1d4ed8|172554|5b3416|crown|sword|c|1.05
+Brom|Titán de Hierro|ef4444|991b1b|450a0a|1c1917|helm|hammer||1.22
+Vel|Guardián Esmeralda|4ade80|16a34a|14532d|f1f5f9|ponytail|none|s|0.94
+Rey Oscuro|Soberano de Sombras|a855f7|4c1d95|1e1b4b|1e1b4b|hood|staff|c|1.08
+Lyra|Hechicera Ígnea|f97316|b91c1c|450a0a|dc2626|long|none|c|0.9
+Ryn|Guerrero Azul|38bdf8|1d4ed8|172554|111827|hood|none|s|1
+Guerrera Glacia Celeste|Dama del Hielo|a5f3fc|0891b2|e0f2fe|0f172a|crown|none||0.9
+Titán Esmeralda|Campeón Verde|22c55e|15803d|b91c1c|14532d|headband|none|c|1.2
+Maestra Carmesí|Espadachina Roja|fb7185|be123c|4c0519|e5e7eb|long|sword||0.9
+Comandante Vex|Soldado Táctico|facc15|3f3f46|18181b|d9a441|headband|none||1.1
+Sombra Letal|Cazadora Nocturna|818cf8|1f2937|030712|0b0f19|long|kunai||0.9
+Samurai Hideo|Espadachín Honorable|f87171|b91c1c|1c1917|111827|ponytail|sword||1
+Reina del Hielo|Soberana Glacial|bae6fd|2563eb|f8fafc|f1f5f9|crown|staff|c|0.92
+Ícaro Fénix|Guerrero del Fuego|fb923c|c2410c|7c2d12|f59e0b|headband|none|s|1.05
+Arquero Verde|Vigía del Bosque|86efac|166534|052e16|14532d|hood|none|c|0.96
+Arcángel Celestial|Guardián de Luz|fef3c7|e5e7eb|b45309|92400e|long|sword|c|1.05
+Cyra|Ninja Tecnológica|c084fc|27272a|581c87|1e1b4b|helm|kunai||0.92
+Caballero de la Luz|Paladín Dorado|fde68a|e2e8f0|1e40af|eab308|headband|sword|c|1.12
+Hechicera Divina|Maga Estelar|d8b4fe|6b21a8|2e1065|1e1b4b|long|staff||0.9
+Dios del Trueno|Señor de Rayos|93c5fd|1e3a8a|ca8a04|f8fafc|long|hammer||1.18
+Asesino Sombrío|Espadachín Fantasma|a78bfa|3b0764|0f0518|0f0518|hood|sword|s|1
+Kunoichi Serena|Ninja Escarlata|f43f5e|be123c|f8fafc|1c1917|ponytail|kunai|s|0.9
+Espadachín Valiente|Héroe Azul|7dd3fc|1d4ed8|f1f5f9|111827|ponytail|sword||1
+Torbellino|Guerrero de los Vientos|67e8f9|7f1d1d|111827|7f1d1d|long|none|s|1
+Guerrero Cósmico|Campeón Estelar|8b5cf6|312e81|0f0a2a|1e1b4b|hood|none|c|1.1
+Ángel de Luz|Protectora Celestial|fffbeb|f8fafc|d97706|fbbf24|crown|staff|c|0.92
+Ninja del Viento|Maestro del Aire|22d3ee|1e3a5f|0b1220|111827|helm|kunai|s|0.98
+Psíquica|Maestra Mental|e879f9|7e22ce|1f0a33|581c87|long|none||0.9
+Ninja Maestro|Sombra Azul|06b6d4|18181b|09090b|09090b|hood|sword|s|1.02
+Rey Dorado|Soberano Solar|fbbf24|ca8a04|713f12|a16207|crown|sword|c|1.2`;
+
+const SLOTS: Array<{ motion: Dir[]; button: Btn }> = [
+  { motion: QCF, button: "punch" },
+  { motion: DP, button: "punch" },
+  { motion: QCB, button: "kick" },
+  { motion: QCF, button: "kick" },
+];
+
+const ARMS = { windup: { fArm: [-0.4, 0.4] as [number, number] }, hit: { fArm: [1.6, 1.65] as [number, number], lean: 0.25 } };
+
+function attack(name: string, kind: string, slot: number, glow: string, id: string): MoveDef {
+  const s = SLOTS[slot];
+  const strong = slot === 3; // el 4º ataque cuesta 1 barra
+  const base: MoveDef = {
+    id: `${id}-${slot}`, name, kind: "strike", button: s.button, stance: "stand", motion: s.motion,
+    cost: strong ? POWER_STOCK : 0, startup: 0.14, active: 0.12, recovery: 0.35, damage: 11, hitstun: 0.32,
+    blockstun: 0.18, knockback: 120, energy: strong ? 0 : 9, box: { xo: 8, yt: 110, w: 72, h: 60 }, pose: ARMS,
+  };
+  const variants: Record<string, Partial<MoveDef>> = {
+    p: { kind: "projectile", box: undefined, damage: 9, projectile: { speed: 480, y: 70, w: 44, h: 28, core: "#ffffff", glow, shape: strong ? "bigorb" : "orb", life: 1.7 } },
+    r: { launch: -430, rise: -380, knockdown: true, invuln: true, box: { xo: 6, yt: 150, w: 64, h: 150 }, pose: { windup: { fArm: [-0.6, -0.8] }, hit: { fArm: [2.9, 3.1] } } },
+    d: { lunge: 560, active: 0.26, knockdown: true },
+    m: { hits: 4, active: 0.45, damage: 4, hitstun: 0.2, lunge: 120 },
+    w: { kind: "warp", invuln: true },
+    g: { grab: true, unblockable: true, damage: 17, knockdown: true, recovery: 0.5, box: { xo: 0, yt: 110, w: 70, h: 80 } },
+    a: { damage: 12, knockdown: true, startup: 0.24, box: { xo: -60, yt: 120, w: 180, h: 120 } },
+    s: {},
+  };
+  const m = { ...base, ...variants[kind] };
+  if (strong) m.damage = Math.round(m.damage * 1.8);
+  return m;
+}
+
+/** Definitivo: exige la barra completa. */
+function ultimate(name: string, ranged: boolean, glow: string, id: string): MoveDef {
+  const base: MoveDef = {
+    id: `${id}-u`, name, kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB, window: 1,
+    cost: POWER_MAX, startup: 0.4, active: 0.8, recovery: 0.7, damage: 6, hits: 7, hitstun: 0.28, blockstun: 0.15,
+    knockback: 40, energy: 0, lunge: 220, invuln: true, box: { xo: -20, yt: 140, w: 170, h: 140 }, pose: ARMS,
+  };
+  if (!ranged) return base;
+  return {
+    ...base, kind: "projectile", box: undefined, lunge: undefined, hits: undefined, active: 0.06, damage: 40,
+    knockback: 220, knockdown: true,
+    projectile: { speed: 380, y: 80, w: 120, h: 120, core: "#ffffff", glow, shape: "bigorb", life: 2.6 },
+  };
+}
+
+const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
+  const [name, title, glow, main, second, hair, head, weapon, extra, size] = row.split("|");
+  const id = `f${i + 1}`;
+  const build = Number(size);
+  const data = MOVES[i];
+  const atk = data.a.map(([n, k], slot) => attack(n, k, slot, `#${glow}`, id));
+  return {
+    id, name, title, blurb: atk.slice(0, 2).map((m) => m.name).join(" y ") + ".",
+    speed: Math.round((1 + (1 - build) * 0.8) * 100) / 100,
+    power: Math.round((1 + (build - 1) * 0.7) * 100) / 100,
+    build,
+    palette: { skin: "#e8b98a", hair: `#${hair}`, main: `#${main}`, second: `#${second}`, trim: "#fbbf24", cape: `#${second}`, boot: "#111827", eye: "#0f172a", glow: `#${glow}` },
+    head: head as CharacterDef["head"],
+    weapon: weapon as CharacterDef["weapon"],
+    cape: extra.includes("c"),
+    scarf: extra.includes("s"),
+    defenses: data.d,
+    specials: atk.slice(0, 3),
+    super: atk[3],
+    desperation: ultimate(data.u, data.a[0][1] === "p", `#${glow}`, id),
+  };
+});
+
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS;
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
@@ -507,7 +354,8 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({
     name: c.desperation.name,
     input: motionLabel(c.desperation),
-    note: "O con vida baja o modo MAX · 2 barras",
+    note: c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
   });
+  if (c.defenses) list.push({ name: "Defensas", input: c.defenses.join(" · "), note: "S bloquear · J+K rodar · J+K golpeado = escapar (1 barra)" });
   return list;
 }

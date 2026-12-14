@@ -411,7 +411,8 @@ export class Fighter {
   /** Desperation moves need 2 bars and low health (or MAX mode). */
   canDesperation(): boolean {
     const d = this.char.desperation;
-    return this.power >= d.cost && (this.hp <= this.maxHp * DESPERATION_HP || this.maxMode);
+    // El jefe conserva la condición de vida baja; los demás solo necesitan la barra completa.
+    return this.power >= d.cost && (!this.char.boss || this.hp <= this.maxHp * DESPERATION_HP || this.maxMode);
   }
 
   private chooseSpecial(cmd: Command): MoveDef | null {
