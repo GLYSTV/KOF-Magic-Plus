@@ -106,15 +106,39 @@ function postFX(ctx: Ctx, e: FightEngine, time: number) {
   ctx.restore();
 }
 
+let camX = WIDTH / 2;
+let camZoom = 1.6;
+const CAM_ANCHOR = HEIGHT * 0.9; // altura de la pantalla donde quedan los pies
+
+/** Cámara de pelea: se acerca cuando los luchadores están juntos y se abre si se separan o saltan. */
+function updateCamera(e: FightEngine, dt: number) {
+  const [a, b] = e.fighters;
+  const air = GROUND_Y - Math.min(a.y, b.y);
+  const zoom = Math.max(1.04, Math.min(2, WIDTH / (Math.abs(a.x - b.x) + 150), (CAM_ANCHOR - 70) / (air + 140)));
+  const k = 1 - Math.exp(-dt * 7);
+  camZoom += (zoom - camZoom) * k;
+  const half = WIDTH / (2 * camZoom);
+  const target = Math.max(half, Math.min(WIDTH - half, (a.x + b.x) / 2));
+  camX += (target - camX) * k;
+  camX = Math.max(half, Math.min(WIDTH - half, camX));
+}
+
 export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   const dt = Math.min(0.05, Math.max(0, time - lastTime));
   lastTime = time;
+
+  const res = ctx.canvas.width / WIDTH;
+  ctx.setTransform(res, 0, 0, res, 0, 0);
+  updateCamera(e, dt);
 
   ctx.save();
   if (e.shake > 0.5) {
     const s = Math.min(e.shake, 18);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
+  ctx.translate(WIDTH / 2, CAM_ANCHOR);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time);
 
   // Glossy floor reflections (not on the forest soil).
@@ -631,7 +655,7 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
     ctx.fillStyle = m.eliminated ? "#64748b" : "#f1f5f9";
     ctx.font = `700 12px ${UI}`;
     ctx.textAlign = "center";
-    ctx.fillText(m.eliminated ? "✕" : m.char.id.charAt(0).toUpperCase(), cx, cy + 1);
+    ctx.fillText(m.eliminated ? "✕" : m.char.name.charAt(0).toUpperCase(), cx, cy + 1);
     if (!m.eliminated) {
       ctx.fillStyle = "rgba(8,8,12,0.9)";
       ctx.fillRect(cx - 12, cy + 16, 24, 3);
