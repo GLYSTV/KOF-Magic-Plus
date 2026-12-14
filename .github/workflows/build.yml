@@ -1,39 +1,18 @@
-name: Compilar juego
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+name: Extraer zip
+on: workflow_dispatch
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 jobs:
-  build:
+  extract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Descomprimir
-        run: unzip -q kof-arcade.zip
-      - name: Instalar y compilar
-        working-directory: kof-arcade
+      - name: Extraer y guardar
         run: |
-          npm install
-          npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: kof-arcade/dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          unzip -q -o kof-arcade.zip
+          git rm -q kof-arcade.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add kof-arcade
+          git commit -m "Extraer kof-arcade"
+          git push
