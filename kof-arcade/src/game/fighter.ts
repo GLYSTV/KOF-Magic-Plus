@@ -1,0 +1,508 @@
+import {
+  GRAVITY,
+  GROUND_Y,
+  JUMP_VELOCITY,
+  LEFT_WALL,
+  RIGHT_WALL,
+  DESPERATION_HP,
+  MAX_HP,
+  MAX_MODE_TIME,
+  POWER_STOCK,
+  WIDTH,
+} from "./types";
+import type { Command } from "./types";
+import { NORMALS } from "./characters";
+import type { CharacterDef, Dir, MoveDef } from "./characters";
+import { IDLE, lerpPose, targetPose } from "./pose";
+import type { Pose } from "./pose";
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function overlaps(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+export function approach(value: number, target: number, step: number): number {
+  if (value < target) return Math.min(value + step, target);
+  if (value > target) return Math.max(value - step, target);
+  return value;
+}
+
+const clampX = (x: number) => Math.max(LEFT_WALL + 30, Math.min(RIGHT_WALL - 30, x));
+const BASE_SPEED = 290;
+const NORMAL_IDS = new Set<string>(Object.values(NORMALS).map((m) => m.id));
+const FRICTION_STUN = 1400;
+const FRICTION_MOVE = 1800;
+const ROLL_TIME = 0.4;
+
+/** Direction code relative to the fighter's facing. */
+export function dirOf(cmd: Command, facing: 1 | -1): Dir {
+  const fwd = cmd.moveX === facing;
+  const back = cmd.moveX === -facing;
+  if (cmd.down) return fwd ? "DF" : back ? "DB" : "D";
+  return fwd ? "F" : back ? "B" : "N";
+}
+
+export class Fighter {
+  readonly char: CharacterDef;
+  readonly side: 0 | 1;
+  x: number;
+  y = GROUND_Y;
+  vx = 0;
+  vy = 0;
+  facing: 1 | -1;
+  hp: number;
+  maxHp: number;
+  power = 0;
+  damageScale = 1;
+  eliminated = false;
+  move: MoveDef | null = null;
+  moveTime = 0;
+  hitsDone = 0;
+  shotFired = false;
+  warped = false;
+  /** True once the current move has hit or been blocked (opens cancels). */
+  connected = false;
+  stun = 0;
+  blockStun = 0;
+  blocking = false;
+  crouching = false;
+  downTimer = 0;
+  downPending = false;
+  invuln = 0;
+  roll = 0;
+  rollVx = 0;
+  dash = 0;
+  dashVx = 0;
+  maxTime = 0;
+  flash = 0;
+  animTime = 0;
+  won = false;
+  wantShot: MoveDef | null = null;
+  events: string[] = [];
+  pose: Pose = IDLE;
+  backHeld = 0;
+  private backT = -10;
+  private time = 0;
+  private prevMoveX: -1 | 0 | 1 = 0;
+  private lastFwd = -10;
+  private lastBack = -10;
+  private tapT = { a: -10, b: -10, c: -10 };
+  private hist: Array<{ d: Dir; t: number }> = [];
+  private wantGrab = false;
+  private pressCmd: Command | null = null;
+  private pressT = -10;
+
+  constructor(char: CharacterDef, side: 0 | 1, x: number, facing: 1 | -1) {
+    this.char = char;
+    this.maxHp = char.maxHp ?? MAX_HP;
+    this.hp = this.maxHp;
+    this.side = side;
+    this.x = x;
+    this.facing = facing;
+  }
+
+  /** Puts the fighter on the stage for a new battle. Keeps HP and power. */
+  enter(x: number, facing: 1 | -1) {
+    this.x = x;
+    this.y = GROUND_Y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = facing;
+    this.move = null;
+    this.moveTime = 0;
+    this.hitsDone = 0;
+    this.shotFired = false;
+    this.warped = false;
+    this.connected = false;
+    this.stun = 0;
+    this.blockStun = 0;
+    this.blocking = false;
+    this.crouching = false;
+    this.downTimer = 0;
+    this.downPending = false;
+    this.invuln = 0;
+    this.roll = 0;
+    this.dash = 0;
+    this.maxTime = 0;
+    this.flash = 0;
+    this.won = false;
+    this.wantShot = null;
+    this.events = [];
+    this.backHeld = 0;
+    this.backT = -10;
+    this.prevMoveX = 0;
+    this.hist = [];
+    this.pose = IDLE;
+  }
+
+  get grounded(): boolean {
+    return this.y >= GROUND_Y;
+  }
+
+  get ko(): boolean {
+    return this.hp <= 0;
+  }
+
+  get maxMode(): boolean {
+    return this.maxTime > 0;
+  }
+
+  get hurtbox(): Rect {
+    return { x: this.x - 24, y: this.y - 122, w: 48, h: 122 };
+  }
+
+  /** Active hit slice of a multi-hit move, or -1 when no hitbox is active. */
+  activeSlice(): number {
+    const m = this.move;
+    if (!m || m.kind === "projectile" || !m.box) return -1;
+    const t = this.moveTime - m.startup;
+    if (t < 0 || t >= m.active) return -1;
+    const n = m.hits ?? 1;
+    return Math.min(n - 1, Math.floor(t / (m.active / n)));
+  }
+
+  hitRect(): Rect | null {
+    const m = this.move;
+    if (!m || !m.box || this.activeSlice() < 0) return null;
+    const b = m.box;
+    const x = this.facing === 1 ? this.x + b.xo : this.x - b.xo - b.w;
+    return { x, y: this.y - b.yt, w: b.w, h: b.h };
+  }
+
+  update(dt: number, cmd: Command, opp: Fighter) {
+    this.time += dt;
+    this.animTime += dt;
+    this.flash = Math.max(0, this.flash - dt);
+    this.wantShot = null;
+    this.stun = Math.max(0, this.stun - dt);
+    this.blockStun = Math.max(0, this.blockStun - dt);
+    this.downTimer = Math.max(0, this.downTimer - dt);
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.roll = Math.max(0, this.roll - dt);
+    this.dash = Math.max(0, this.dash - dt);
+    this.maxTime = Math.max(0, this.maxTime - dt);
+
+    if (this.ko) {
+      this.vx = approach(this.vx, 0, FRICTION_STUN * dt);
+      this.integrate(dt);
+      this.pose = lerpPose(this.pose, targetPose(this), Math.min(1, dt * 14));
+      return;
+    }
+
+    // Advance the current move.
+    const cur = this.move;
+    if (cur) {
+      this.moveTime += dt;
+      if (cur.kind === "projectile" && !this.shotFired && this.moveTime >= cur.startup) {
+        this.shotFired = true;
+        this.wantShot = cur;
+      }
+      if (cur.kind === "warp" && !this.warped && this.moveTime >= cur.startup) {
+        this.warped = true;
+        this.x = clampX(opp.x - opp.facing * 66);
+        this.facing = opp.x > this.x ? 1 : -1;
+        this.events.push("warp");
+      }
+      if (this.moveTime >= cur.startup + cur.active + cur.recovery) this.move = null;
+    }
+
+    // Motion history, charge and double-tap dash.
+    const dir = dirOf(cmd, this.facing);
+    this.recordDir(dir);
+    if (dir === "B" || dir === "DB") {
+      this.backHeld += dt;
+      this.backT = this.time;
+    } else if (this.time - this.backT > 0.5) {
+      this.backHeld = 0;
+    }
+    if (cmd.moveX !== this.prevMoveX) {
+      if (cmd.moveX === this.facing) {
+        if (this.time - this.lastFwd < 0.25 && this.grounded && this.canMove()) this.startDash(this.facing);
+        this.lastFwd = this.time;
+      } else if (cmd.moveX === -this.facing) {
+        const back: 1 | -1 = this.facing === 1 ? -1 : 1;
+        if (this.time - this.lastBack < 0.25 && this.grounded && this.canMove()) this.startDash(back, true);
+        this.lastBack = this.time;
+      }
+    }
+    this.prevMoveX = cmd.moveX;
+
+    // Button pairs: A+B = roll / escape, B+C = MAX mode.
+    if (cmd.a) this.tapT.a = this.time;
+    if (cmd.b) this.tapT.b = this.time;
+    if (cmd.c) this.tapT.c = this.time;
+    const now = this.time;
+    const near = (p: number, q: number) => Math.abs(p - q) < 0.07 && now - Math.max(p, q) < 0.07;
+    const rollPair = (cmd.a || cmd.b) && near(this.tapT.a, this.tapT.b);
+    const maxPair = (cmd.b || cmd.c) && near(this.tapT.b, this.tapT.c);
+    const canCancel = this.move === null || (this.move.cost === 0 && this.moveTime < 0.12);
+
+    let busy = this.stun > 0 || this.blockStun > 0 || this.downTimer > 0 || this.roll > 0;
+    if (this.stun > 0 && rollPair && this.power >= POWER_STOCK) {
+      this.power -= POWER_STOCK;
+      this.stun = 0;
+      this.blockStun = 0;
+      this.vx = -this.facing * 240;
+      this.invuln = 0.3;
+      this.events.push("escape");
+      busy = this.downTimer > 0 || this.roll > 0;
+    }
+    if (!busy && this.grounded && this.dash === 0 && canCancel && rollPair && cmd.moveX !== 0) {
+      this.startRoll(cmd.moveX);
+      busy = true;
+    }
+    if (!busy && maxPair && this.maxTime === 0 && this.power >= POWER_STOCK && canCancel) {
+      this.power -= POWER_STOCK;
+      this.maxTime = MAX_MODE_TIME;
+      this.events.push("max");
+    }
+
+    const closeToOpp = Math.abs(opp.x - this.x) < 85;
+    this.wantGrab = cmd.grab || (rollPair && cmd.moveX === 0 && closeToOpp);
+    const attacking = cmd.grab || cmd.a || cmd.b || cmd.c || cmd.d || cmd.special >= 0 || cmd.super;
+    this.crouching = this.grounded && cmd.down && this.roll === 0;
+    this.blocking =
+      !busy && this.grounded && this.move === null && this.dash === 0 && !attacking && (cmd.down || cmd.moveX === -this.facing);
+
+    // Input buffer: a button pressed up to 0.15s before a cancel window opens still counts.
+    if (attacking) {
+      this.pressCmd = { ...cmd };
+      this.pressT = this.time;
+    }
+    const cancelling = this.connected && this.move !== null && this.move.cost === 0 && NORMAL_IDS.has(this.move.id);
+    let useCmd = cmd;
+    if (cancelling && !attacking && this.pressCmd && this.time - this.pressT < 0.15) {
+      useCmd = { ...this.pressCmd, moveX: cmd.moveX, down: cmd.down, jump: false };
+      this.wantGrab = useCmd.grab;
+    }
+    const canStart =
+      !busy &&
+      !this.blocking &&
+      (this.move === null ||
+        cancelling ||
+        (this.maxTime > 0 && this.moveTime >= this.move.startup + this.move.active));
+    if (canStart) {
+      if (this.grounded) this.tryGroundMove(useCmd, cancelling);
+      else if (this.move === null) this.tryAirMove(cmd);
+    }
+
+    if (cmd.jump && this.grounded && !busy && !this.blocking && this.move === null && this.dash === 0) {
+      this.vy = JUMP_VELOCITY;
+    }
+
+    if (!busy && this.move === null && this.dash === 0 && this.roll === 0 && opp.x !== this.x) {
+      this.facing = opp.x > this.x ? 1 : -1;
+    }
+
+    // Horizontal movement.
+    const speed = BASE_SPEED * this.char.speed * (this.maxMode ? 1.1 : 1);
+    const mv = this.move;
+    if (this.roll > 0) this.vx = this.rollVx;
+    else if (this.dash > 0) this.vx = this.dashVx;
+    else if (busy) this.vx = approach(this.vx, 0, FRICTION_STUN * dt);
+    else if (mv && mv.lunge !== undefined && this.activeSlice() >= 0) this.vx = this.facing * mv.lunge;
+    else if (mv) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
+    else if (this.blocking) this.vx = cmd.moveX === -this.facing ? -this.facing * speed * 0.45 : 0;
+    else if (this.crouching) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
+    else this.vx = cmd.moveX * speed * (this.grounded ? 1 : 0.9);
+
+    // Facing changes only while free.
+    this.integrate(dt);
+    this.pose = lerpPose(this.pose, targetPose(this), Math.min(1, dt * 16));
+  }
+
+  private canMove(): boolean {
+    return this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0 && this.roll <= 0 && this.move === null;
+  }
+
+  private integrate(dt: number) {
+    if (!this.grounded || this.vy < 0) {
+      this.vy += GRAVITY * dt;
+      this.y += this.vy * dt;
+      if (this.y >= GROUND_Y) {
+        this.y = GROUND_Y;
+        const landing = this.vy > 0;
+        this.vy = 0;
+        if (landing && this.downPending) {
+          this.downPending = false;
+          this.downTimer = 0.9;
+          this.stun = 0;
+          this.move = null;
+          this.roll = 0;
+          this.dash = 0;
+          this.vx = 0;
+        }
+      }
+    }
+    this.x = clampX(this.x + this.vx * dt);
+  }
+
+  private startMove(m: MoveDef) {
+    this.move = m;
+    this.moveTime = 0;
+    this.hitsDone = 0;
+    this.shotFired = false;
+    this.warped = false;
+    this.connected = false;
+    this.pressCmd = null;
+    if (m.cost > 0) {
+      this.power -= m.cost;
+      this.events.push("super");
+    }
+    if (m.charge) this.backHeld = 0;
+    if (m.invuln) this.invuln = Math.max(this.invuln, m.startup);
+    if (m.rise !== undefined && this.grounded) this.vy = m.rise;
+    if (m.lunge === undefined) this.vx = 0;
+  }
+
+  private startDash(dir: 1 | -1, back = false) {
+    this.dash = back ? 0.22 : 0.25;
+    this.dashVx = dir * (back ? 380 : 540) * this.char.speed;
+    if (back) this.invuln = Math.max(this.invuln, 0.22);
+  }
+
+  private startRoll(dir: 1 | -1) {
+    this.roll = ROLL_TIME;
+    this.rollVx = dir * 380 * this.char.speed;
+    this.invuln = Math.max(this.invuln, ROLL_TIME);
+    this.move = null;
+    this.blocking = false;
+    this.events.push("roll");
+  }
+
+  private recordDir(d: Dir) {
+    const last = this.hist[this.hist.length - 1];
+    if (!last || last.d !== d) {
+      this.hist.push({ d, t: this.time });
+      if (this.hist.length > 16) this.hist.shift();
+    }
+  }
+
+  /** True when the recent direction history contains the motion, in order, with gaps under the window. */
+  private motionOk(m: MoveDef): boolean {
+    const seq = m.motion ?? [];
+    const win = m.window ?? 0.45;
+    if (this.hist.length === 0) return false;
+    const newest = this.hist[this.hist.length - 1];
+    if (this.time - newest.t > win) return false;
+    let si = seq.length - 1;
+    let prevT = newest.t;
+    for (let i = this.hist.length - 1; i >= 0 && si >= 0; i--) {
+      const h = this.hist[i];
+      if (prevT - h.t > win) break;
+      if (h.d === seq[si]) si--;
+      prevT = h.t;
+    }
+    return si < 0;
+  }
+
+  private buttonPressed(m: MoveDef, cmd: Command): boolean {
+    if (m.button === "punch") return cmd.a || cmd.c;
+    if (m.button === "kick") return cmd.b || cmd.d;
+    return cmd.c || cmd.d;
+  }
+
+  /** Desperation moves need 2 bars and low health (or MAX mode). */
+  canDesperation(): boolean {
+    const d = this.char.desperation;
+    return this.power >= d.cost && (this.hp <= this.maxHp * DESPERATION_HP || this.maxMode);
+  }
+
+  private chooseSpecial(cmd: Command): MoveDef | null {
+    const desp = this.char.desperation;
+    const list: MoveDef[] = [...(this.canDesperation() ? [desp] : []), ...this.char.specials, this.char.super];
+    for (const m of list) {
+      if (m.cost > this.power || !this.buttonPressed(m, cmd)) continue;
+      if (m.charge) {
+        const charged = this.backHeld >= 0.45 && this.time - this.backT < 0.4;
+        if (!charged || !this.motionOk(m)) continue;
+      } else if (!this.motionOk(m)) {
+        continue;
+      }
+      return m;
+    }
+    if (cmd.super) {
+      if (this.canDesperation()) return desp;
+      if (this.power >= POWER_STOCK) return this.char.super;
+    }
+    if (cmd.special >= 0) {
+      const q = this.char.specials[cmd.special];
+      if (q && q.cost <= this.power) return q;
+    }
+    return null;
+  }
+
+  private tryGroundMove(cmd: Command, cancelling: boolean) {
+    const special = this.chooseSpecial(cmd);
+    if (special) {
+      this.startMove(special);
+      return;
+    }
+
+    let next: MoveDef | null = null;
+    if (this.wantGrab && !this.crouching) next = NORMALS.grab;
+    else if (this.crouching) {
+      if (cmd.a || cmd.c) next = NORMALS.crouchJab;
+      else if (cmd.b || cmd.d) next = NORMALS.sweep;
+    } else if (cmd.c && cmd.moveX === this.facing) next = NORMALS.overhead;
+    else if (cmd.a) next = NORMALS.jab;
+    else if (cmd.c) next = NORMALS.hook;
+    else if (cmd.d) next = NORMALS.heavyKick;
+    else if (cmd.b) next = NORMALS.kick;
+    if (!next) return;
+
+    // Chains: only light normals cancel into a different normal after connecting.
+    if (cancelling) {
+      const cur = this.move;
+      const light = cur !== null && (cur.id === "jab" || cur.id === "crouchJab");
+      if (!light || next.id === cur.id) return;
+    }
+    this.startMove(next);
+  }
+
+  private tryAirMove(cmd: Command) {
+    if (cmd.a || cmd.c) this.startMove(NORMALS.airPunch);
+    else if (cmd.b || cmd.d) this.startMove(NORMALS.airKick);
+  }
+}
+
+export class Projectile {
+  readonly move: MoveDef;
+  readonly owner: 0 | 1;
+  readonly dir: 1 | -1;
+  x: number;
+  height: number;
+  alive = true;
+  age = 0;
+
+  constructor(move: MoveDef, owner: 0 | 1, x: number, dir: 1 | -1) {
+    this.move = move;
+    this.owner = owner;
+    this.dir = dir;
+    this.x = x;
+    this.height = move.projectile ? move.projectile.y : 60;
+  }
+
+  update(dt: number) {
+    const p = this.move.projectile;
+    this.x += this.dir * (p ? p.speed : 0) * dt;
+    this.age += dt;
+    const life = p ? p.life : 1;
+    if (this.age > life || this.x < -100 || this.x > WIDTH + 100) this.alive = false;
+  }
+
+  get box(): Rect {
+    const p = this.move.projectile;
+    const w = p ? p.w : 20;
+    const h = p ? p.h : 20;
+    return { x: this.x - w / 2, y: GROUND_Y - this.height - h / 2, w, h };
+  }
+}
+
+export { GROUND_Y };
