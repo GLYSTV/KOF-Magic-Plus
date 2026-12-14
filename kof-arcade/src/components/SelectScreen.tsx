@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
-import atlas from "../game/roster.jpg";
+import sheet from "../game/fighters.webp";
 import { CHARACTERS } from "../game/characters";
 import type { CharacterDef } from "../game/characters";
-import { drawPreview } from "../game/model";
 import { DIFFICULTIES, STAGES, TEAM_SIZE } from "../game/types";
 import type { Difficulty, Mode, StageDef } from "../game/types";
 
@@ -29,23 +28,18 @@ const MODE_TITLES: Record<Mode, string> = {
   entrenamiento: "Entrenamiento",
 };
 
-function Portrait({ char }: { char: CharacterDef }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawPreview(ctx, char, 0.5);
-  }, [char]);
-  return <canvas ref={ref} width={120} height={150} className="h-[150px] w-[120px] shrink-0" />;
-}
-
 /** Retrato recortado de la lámina (10 x 3). El nº 7 usa el dibujo del juego. */
 function Card({ char, index }: { char: CharacterDef; index: number }) {
-  if (index === 6) return <Portrait char={char} />;
-  const position = `${-(index % 10) * 100}px ${-Math.floor(index / 10) * 150}px`;
-  return <div className="h-[150px] w-[100px] shrink-0 rounded-lg" style={{ backgroundImage: `url(${atlas})`, backgroundPosition: position }} />;
+  const cell = index === 6 ? 12 : index;
+  const filter = index === 6 ? "hue-rotate(-35deg) saturate(1.3)" : undefined;
+  return (
+    <div className="rounded-lg" style={{ background: `radial-gradient(circle at 50% 35%, ${char.palette.glow}66, transparent 70%)` }}>
+      <div
+        className="h-[150px] w-[100px] shrink-0"
+        style={{ backgroundImage: `url(${sheet})`, backgroundSize: "1000px 450px", backgroundPosition: `${-(cell % 10) * 100}px ${-Math.floor(cell / 10) * 150}px`, filter }}
+      />
+    </div>
+  );
 }
 
 function StatBar({ label, value }: { label: string; value: number }) {
