@@ -6,6 +6,7 @@ type Intent = "approach" | "retreat" | "attack" | "sweep" | "block" | "jump" | "
 
 /** State-machine brain for the CPU fighter. */
 export class CpuBrain {
+  private low = false;
   private difficulty: Difficulty;
   private intent: Intent = "idle";
   private timer = 0.6;
@@ -50,7 +51,7 @@ export class CpuBrain {
         break;
       case "block":
         cmd.moveX = away;
-        cmd.down = Math.random() < 0.4;
+        cmd.down = this.low;
         break;
       case "jump":
         cmd.moveX = toward;
@@ -102,6 +103,7 @@ export class CpuBrain {
   }
 
   private set(intent: Intent, duration: number) {
+    this.low = Math.random() < 0.4;
     this.intent = intent;
     this.timer = duration;
     this.fired = false;

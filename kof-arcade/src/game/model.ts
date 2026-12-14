@@ -1,3 +1,4 @@
+import { drawSprite } from "./sprite";
 import type { CharacterDef } from "./characters";
 import type { Fighter } from "./fighter";
 import { IDLE } from "./pose";
@@ -862,6 +863,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 
 /** Draws a fighter in the arena. Feet are at (f.x, f.y). */
 export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false) {
+  if (drawSprite(ctx, f, t, reflection)) return;
   const air = Math.max(0, GROUND_Y - f.y);
 
   if (!reflection) {

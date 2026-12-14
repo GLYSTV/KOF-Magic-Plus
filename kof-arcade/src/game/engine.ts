@@ -282,6 +282,9 @@ export class FightEngine {
     }
 
     for (const p of this.projectiles) {
+      // quien está rodando, caído o invulnerable deja pasar el proyectil
+      const target = this.fighters[1 - p.owner];
+      if (target.invuln > 0 || target.downTimer > 0) continue;
       if (!p.alive) continue;
       const def = this.fighters[1 - p.owner];
       if (overlaps(p.box, def.hurtbox)) {
