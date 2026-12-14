@@ -34,7 +34,7 @@ const SECONDARY_BTN =
 
 function Overlay({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/60 p-6 text-center backdrop-blur-sm">
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/60 p-6 text-center backdrop-blur-sm">
       {children}
     </div>
   );
@@ -122,6 +122,16 @@ export default function FightScreen({
     };
   }, []);
 
+  const full = (classes: string) => (isTouch ? classes : "");
+  const goFullscreen = async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+      await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock("landscape");
+    } catch {
+      /* el navegador no lo permite: basta con girar el teléfono */
+    }
+  };
+
   const handleAction = (action: Action, down: boolean) => {
     inputRef.current?.setTouch(action, down);
   };
@@ -194,9 +204,9 @@ export default function FightScreen({
   const moves = showMoves ? moveList(currentChar) : [];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-3 text-white sm:p-6">
-      <div className="relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
-        <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="block h-auto w-full" />
+    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:min-h-0 landscape:gap-0 landscape:p-0")}`}>
+      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
+        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:object-contain")}`} />
 
         {paused && winner === null && !showMoves && (
           <Overlay>
@@ -257,12 +267,12 @@ export default function FightScreen({
       </div>
 
       {isTouch && (
-        <div className="w-full max-w-[960px]">
+        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-1 landscape:z-10 landscape:max-w-none landscape:opacity-75">
           <TouchControls onAction={handleAction} />
         </div>
       )}
 
-      <div className="flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3">
+      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("justify-center landscape:absolute landscape:left-1/2 landscape:top-[20%] landscape:z-10 landscape:w-max landscape:-translate-x-1/2 landscape:scale-75 landscape:opacity-60")}`}>
         <div className="flex items-center gap-2">
           <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
             ← Menú
@@ -278,7 +288,12 @@ export default function FightScreen({
             </button>
           )}
         </div>
-        <p className="text-xs text-slate-400">
+        {isTouch && (
+          <button type="button" className={SECONDARY_BTN} onClick={goFullscreen}>
+            ⛶ Pantalla completa
+          </button>
+        )}
+        <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">
             {p1Name} · equipo de {config.teams[0].length} vs {p2Name} · equipo de {config.teams[1].length}

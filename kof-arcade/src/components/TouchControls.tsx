@@ -20,7 +20,7 @@ function PadButton({ action, label, caption, tone = "", onAction }: PadButtonPro
     <button
       type="button"
       aria-label={caption ?? label}
-      className={`${BASE} ${tone} h-14 w-14 text-lg sm:h-16 sm:w-16`}
+      className={`${BASE} ${tone} h-14 w-14 text-lg sm:h-16 sm:w-16 landscape:h-11 landscape:w-11`}
       onPointerDown={(e) => {
         e.preventDefault();
         onAction(action, true);
@@ -38,7 +38,7 @@ function PadButton({ action, label, caption, tone = "", onAction }: PadButtonPro
 
 export function TouchControls({ onAction }: TouchControlsProps) {
   return (
-    <div className="flex w-full items-end justify-between gap-4 px-2 pt-3">
+    <div className="flex w-full items-end justify-between gap-4 px-2 pt-3 landscape:pointer-events-none landscape:pt-0 landscape:[&_button]:pointer-events-auto">
       <div className="grid grid-cols-2 gap-2">
         <PadButton action="left" label="◀" caption="Atrás" onAction={onAction} />
         <PadButton action="right" label="▶" caption="Avanzar" onAction={onAction} />
