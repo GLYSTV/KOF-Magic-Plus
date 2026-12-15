@@ -1,85 +1,60 @@
-import duoSheetUrl from "./duo_sprites.png";
-import originalSheetUrl from "./fighters_original.webp";
+import atlasUrl from "./pilots_atlas.png";
 import type { Fighter } from "./fighter";
 
-const duoSheet = new Image();
-duoSheet.src = duoSheetUrl;
-const originalSheet = new Image();
-originalSheet.src = originalSheetUrl;
+// 4x4 atlas: Rey Aldric occupies frames 0-7; Brom occupies frames 8-15.
+// Each frame is a complete, transparent full-body pose (306 x 322).
+const atlas = new Image();
+atlas.src = atlasUrl;
+const FRAME_W = 306;
+const FRAME_H = 322;
+const cache = new WeakMap<Fighter, { frame: number; blend: number }>();
 
-// The new 4x4 sheet contains 8 poses for Rey Aldric (cells 0-7)
-// and 8 poses for Brom (cells 8-15). Other roster members keep their
-// original artwork until their own sprite sheets are produced.
-const COLS = 4;
-const ROWS = 4;
-const CELL_W = 1222 / COLS;
-const CELL_H = 1287 / ROWS;
+function pilotBase(id: string): number | null {
+  if (id === "f1") return 0;
+  if (id === "f2") return 8;
+  return null;
+}
 
-type PoseName = "idle" | "walk" | "attack" | "kick" | "guard" | "jump" | "hurt" | "down";
-const POSE_INDEX: Record<PoseName, number> = {
-  idle: 0, walk: 1, attack: 2, kick: 3, guard: 4, jump: 5, hurt: 6, down: 7,
-};
-
-function poseFor(f: Fighter, t: number): PoseName {
-  if (f.ko || f.downTimer > 0) return "down";
-  if (f.stun > 0 || f.flash > 0) return "hurt";
-  if (f.blocking) return "guard";
-  if (!f.grounded) return "jump";
+function poseFrame(f: Fighter, t: number): number {
+  // Frame order per fighter: idle, stride, sword/hammer attack, kick,
+  // guard, jump, hit reaction, knockdown.
+  if (f.ko || f.downTimer > 0) return 7;
+  if (f.stun > 0 || f.flash > 0) return 6;
+  if (!f.grounded) return 5;
+  if (f.blocking) return 4;
   if (f.move) {
-    if (f.move.button === "kick") return "kick";
-    return "attack";
+    const kick = f.move.button === "kick";
+    const phase = f.moveTime < f.move.startup ? 0 : f.moveTime < f.move.startup + f.move.active ? 1 : 2;
+    return kick ? (phase === 0 ? 0 : 3) : (phase === 0 ? 0 : 2);
   }
-  if (Math.abs(f.vx) > 20 || f.dash > 0) return "walk";
-  return "idle";
-}
-
-function drawAtlas(ctx: CanvasRenderingContext2D, f: Fighter, t: number): boolean {
-  if (!duoSheet.complete || !duoSheet.naturalWidth) return false;
-  const characterOffset = f.char.id === "f1" ? 0 : 8;
-  const pose = poseFor(f, t);
-  const poseIndex = POSE_INDEX[pose];
-  // Small idle breathing variation without deforming the fighter's body.
-  const frame = pose === "idle" && Math.sin(t * 3.2) > 0.78 ? 0 : poseIndex;
-  const cell = characterOffset + frame;
-  const sx = (cell % COLS) * CELL_W;
-  const sy = Math.floor(cell / COLS) * CELL_H;
-  const scale = f.char.id === "f2" ? 0.49 : 0.47;
-  const h = 290 * scale;
-  const w = 250 * scale;
-  ctx.drawImage(duoSheet, sx, sy, CELL_W, CELL_H, -w / 2, -h, w, h);
-  return true;
-}
-
-function drawLegacy(ctx: CanvasRenderingContext2D, f: Fighter): boolean {
-  if (!originalSheet.complete) return true;
-  if (!originalSheet.naturalWidth) return false;
-  const index = Math.max(0, Math.min(29, Number(f.char.id.slice(1)) - 1));
-  const cellW = originalSheet.naturalWidth / 10;
-  const cellH = originalSheet.naturalHeight / 3;
-  const h = 150 * (0.94 + f.char.build * 0.06);
-  const w = h * (2 / 3);
-  ctx.drawImage(originalSheet, (index % 10) * cellW, Math.floor(index / 10) * cellH, cellW, cellH, -w / 2, -h, w, h);
-  return true;
+  if (f.crouching) return 4;
+  if (Math.abs(f.vx) > 18 || f.dash > 0) return Math.floor(t * 8) % 2 ? 1 : 0;
+  return Math.floor(t * 2.2) % 2 ? 0 : 0;
 }
 
 export function drawSprite(ctx: CanvasRenderingContext2D, f: Fighter, t: number, reflection: boolean): boolean {
-  const isPilot = f.char.id === "f1" || f.char.id === "f2";
-  const sheetReady = isPilot ? duoSheet.complete && !!duoSheet.naturalWidth : originalSheet.complete && !!originalSheet.naturalWidth;
-  if (!sheetReady) return true;
+  const base = pilotBase(f.char.id);
+  if (base === null) return false;
+  if (!atlas.complete || !atlas.naturalWidth) return true;
+
+  const local = poseFrame(f, t);
+  const frame = base + local;
+  const sx = (frame % 4) * FRAME_W;
+  const sy = Math.floor(frame / 4) * FRAME_H;
+  const scale = (f.char.id === "f2" ? 0.59 : 0.54) * (0.94 + f.char.build * 0.06);
+  const drawW = FRAME_W * scale;
+  const drawH = FRAME_H * scale;
 
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
-  if (f.ko || f.downTimer > 0) {
-    ctx.translate(0, -12);
-    ctx.rotate(-Math.PI / 2);
-  }
+  // Preserve full silhouette and ground contact; never crop at the waist.
+  ctx.drawImage(atlas, sx, sy, FRAME_W, FRAME_H, -drawW * 0.5, -drawH, drawW, drawH);
   if (!reflection && f.flash > 0) {
-    ctx.shadowColor = f.char.palette.glow;
-    ctx.shadowBlur = 24;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.min(0.55, f.flash * 2.5);
+    ctx.drawImage(atlas, sx, sy, FRAME_W, FRAME_H, -drawW * 0.5, -drawH, drawW, drawH);
   }
-  if (isPilot) drawAtlas(ctx, f, t);
-  else drawLegacy(ctx, f);
   ctx.restore();
   return true;
 }
