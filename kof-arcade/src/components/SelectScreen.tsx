@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import sheet from "../game/fighters.webp";
+import sheet from "../game/fighters_original.webp";
+import duoSheet from "../game/duo_sprites.png";
 import { CHARACTERS } from "../game/characters";
 import type { CharacterDef } from "../game/characters";
 import { DIFFICULTIES, STAGES, TEAM_SIZE } from "../game/types";
@@ -30,13 +31,19 @@ const MODE_TITLES: Record<Mode, string> = {
 
 /** Retrato recortado de la lámina (10 x 3). El nº 7 usa el dibujo del juego. */
 function Card({ char, index }: { char: CharacterDef; index: number }) {
-  const cell = index === 6 ? 12 : index;
+  const pilot = index < 2;
+  const cell = index === 0 ? 0 : index === 1 ? 8 : index === 6 ? 12 : index;
   const filter = index === 6 ? "hue-rotate(-35deg) saturate(1.3)" : undefined;
+  const image = pilot ? duoSheet : sheet;
+  const size = pilot ? "400px 421px" : "1000px 450px";
+  const position = pilot
+    ? `${-(cell % 4) * 100}px ${-Math.floor(cell / 4) * 105}px`
+    : `${-(cell % 10) * 100}px ${-Math.floor(cell / 10) * 150}px`;
   return (
     <div className="rounded-lg" style={{ background: `radial-gradient(circle at 50% 35%, ${char.palette.glow}66, transparent 70%)` }}>
       <div
         className="h-[150px] w-[100px] shrink-0"
-        style={{ backgroundImage: `url(${sheet})`, backgroundSize: "1000px 450px", backgroundPosition: `${-(cell % 10) * 100}px ${-Math.floor(cell / 10) * 150}px`, filter }}
+        style={{ backgroundImage: `url(${image})`, backgroundSize: size, backgroundPosition: position, backgroundRepeat: "no-repeat", filter }}
       />
     </div>
   );
