@@ -1,100 +1,85 @@
-import firstTwoUrl from "./fighters.webp";
-import rosterUrl from "./fighters_roster.webp";
+import duoSheetUrl from "./duo_sprites.png";
+import originalSheetUrl from "./fighters_original.webp";
 import type { Fighter } from "./fighter";
 
-const firstTwo = new Image();
-firstTwo.src = firstTwoUrl;
-const roster = new Image();
-roster.src = rosterUrl;
+const duoSheet = new Image();
+duoSheet.src = duoSheetUrl;
+const originalSheet = new Image();
+originalSheet.src = originalSheetUrl;
 
-interface Motion { lean: number; push: number; sx: number; sy: number }
-const smooth = new WeakMap<Fighter, Motion>();
+// The new 4x4 sheet contains 8 poses for Rey Aldric (cells 0-7)
+// and 8 poses for Brom (cells 8-15). Other roster members keep their
+// original artwork until their own sprite sheets are produced.
+const COLS = 4;
+const ROWS = 4;
+const CELL_W = 1222 / COLS;
+const CELL_H = 1287 / ROWS;
 
-function target(f: Fighter, t: number): Motion {
-  const g: Motion = { lean: 0, push: 0, sx: 1, sy: 1 + Math.sin(t * 3 + f.side * 2) * 0.008 };
+type PoseName = "idle" | "walk" | "attack" | "kick" | "guard" | "jump" | "hurt" | "down";
+const POSE_INDEX: Record<PoseName, number> = {
+  idle: 0, walk: 1, attack: 2, kick: 3, guard: 4, jump: 5, hurt: 6, down: 7,
+};
+
+function poseFor(f: Fighter, t: number): PoseName {
+  if (f.ko || f.downTimer > 0) return "down";
+  if (f.stun > 0 || f.flash > 0) return "hurt";
+  if (f.blocking) return "guard";
+  if (!f.grounded) return "jump";
   if (f.move) {
-    if (f.moveTime < f.move.startup) Object.assign(g, { lean: -0.12, push: -7, sy: 0.98 });
-    else if (f.moveTime < f.move.startup + f.move.active) Object.assign(g, { lean: f.move.button === "kick" ? -0.12 : 0.12, push: 13, sx: 1.025, sy: 0.98 });
-  } else if (f.stun > 0) Object.assign(g, { lean: -0.16, push: -7, sy: 0.98 });
-  else if (f.blocking) Object.assign(g, { lean: -0.06, sx: 0.98 });
-  else if (!f.grounded) Object.assign(g, { lean: f.vy < 0 ? 0.08 : -0.06, sy: 1.015 });
-  else if (Math.abs(f.vx) > 20) g.sy += Math.abs(Math.sin(t * 12)) * 0.018;
-  if (f.crouching) { g.sy *= 0.82; g.sx *= 1.04; }
-  return g;
+    if (f.move.button === "kick") return "kick";
+    return "attack";
+  }
+  if (Math.abs(f.vx) > 20 || f.dash > 0) return "walk";
+  return "idle";
 }
 
-/** First two fighters use dedicated full-body pose cells; the remaining roster keeps its original atlas. */
-export function drawSprite(ctx: CanvasRenderingContext2D, f: Fighter, t: number, reflection: boolean): boolean {
-  const isAldric = f.char.id === "f1";
-  const isBrom = f.char.id === "f2";
-  if (isAldric || isBrom) {
-    if (!firstTwo.complete || !firstTwo.naturalWidth) return true;
-    const offset = isAldric ? 0 : 8;
-    let pose = 0; // idle
-    if (f.downTimer > 0 || (f.ko && f.grounded)) pose = 7;
-    else if (f.stun > 0 || f.flash > 0) pose = 6;
-    else if (f.blocking) pose = 4;
-    else if (!f.grounded) pose = 5;
-    else if (f.move) {
-      const special = f.move.button === "super" || f.move.kind === "projectile";
-      pose = special ? 5 : (f.move.button === "kick" ? 3 : 2);
-    } else if (Math.abs(f.vx) > 20 || f.dash > 0) pose = 1;
-    else if (f.won) pose = 0;
+function drawAtlas(ctx: CanvasRenderingContext2D, f: Fighter, t: number): boolean {
+  if (!duoSheet.complete || !duoSheet.naturalWidth) return false;
+  const characterOffset = f.char.id === "f1" ? 0 : 8;
+  const pose = poseFor(f, t);
+  const poseIndex = POSE_INDEX[pose];
+  // Small idle breathing variation without deforming the fighter's body.
+  const frame = pose === "idle" && Math.sin(t * 3.2) > 0.78 ? 0 : poseIndex;
+  const cell = characterOffset + frame;
+  const sx = (cell % COLS) * CELL_W;
+  const sy = Math.floor(cell / COLS) * CELL_H;
+  const scale = f.char.id === "f2" ? 0.49 : 0.47;
+  const h = 290 * scale;
+  const w = 250 * scale;
+  ctx.drawImage(duoSheet, sx, sy, CELL_W, CELL_H, -w / 2, -h, w, h);
+  return true;
+}
 
-    const sx = 320, sy = 340;
-    const cell = offset + pose;
-    const goal = target(f, t);
-    const g = smooth.get(f) ?? { ...goal };
-    if (!reflection) {
-      for (const k of ["lean", "push", "sx", "sy"] as const) g[k] += (goal[k] - g[k]) * 0.28;
-      smooth.set(f, g);
-    }
-    const height = 224 * (isBrom ? 1.08 : 1.02);
-    const width = height * (sx / sy);
-    ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.scale(f.facing, 1);
-    if (pose === 7) {
-      ctx.translate(height * 0.38, -10);
-      ctx.rotate(-Math.PI / 2);
-    } else {
-      ctx.translate(g.push, 0);
-      ctx.rotate(g.lean);
-    }
-    ctx.scale(g.sx, g.sy);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(firstTwo, (cell % 4) * sx, Math.floor(cell / 4) * sy, sx, sy, -width / 2, -height, width, height);
-    if (f.flash > 0 && !reflection) {
-      ctx.globalCompositeOperation = "screen";
-      ctx.globalAlpha = Math.min(0.65, f.flash * 2);
-      ctx.drawImage(firstTwo, (cell % 4) * sx, Math.floor(cell / 4) * sy, sx, sy, -width / 2, -height, width, height);
-    }
-    ctx.restore();
-    return true;
-  }
-
-  if (!roster.complete) return true;
-  if (!roster.naturalWidth) return false;
-  const cell = f.char.id === "f7" ? 12 : Number(f.char.id.replace("f", "")) - 1;
-  const goal = target(f, t);
-  const g = smooth.get(f) ?? { ...goal };
-  if (!reflection) {
-    for (const k of ["lean", "push", "sx", "sy"] as const) g[k] += (goal[k] - g[k]) * 0.28;
-    smooth.set(f, g);
-  }
+function drawLegacy(ctx: CanvasRenderingContext2D, f: Fighter): boolean {
+  if (!originalSheet.complete) return true;
+  if (!originalSheet.naturalWidth) return false;
+  const index = Math.max(0, Math.min(29, Number(f.char.id.slice(1)) - 1));
+  const cellW = originalSheet.naturalWidth / 10;
+  const cellH = originalSheet.naturalHeight / 3;
   const h = 150 * (0.94 + f.char.build * 0.06);
   const w = h * (2 / 3);
+  ctx.drawImage(originalSheet, (index % 10) * cellW, Math.floor(index / 10) * cellH, cellW, cellH, -w / 2, -h, w, h);
+  return true;
+}
+
+export function drawSprite(ctx: CanvasRenderingContext2D, f: Fighter, t: number, reflection: boolean): boolean {
+  const isPilot = f.char.id === "f1" || f.char.id === "f2";
+  const sheetReady = isPilot ? duoSheet.complete && !!duoSheet.naturalWidth : originalSheet.complete && !!originalSheet.naturalWidth;
+  if (!sheetReady) return true;
+
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
-  if (f.downTimer > 0 || (f.ko && f.grounded)) { ctx.translate(h * 0.4, -18); ctx.rotate(-Math.PI / 2); }
-  else { ctx.translate(g.push, 0); ctx.rotate(g.lean); }
-  ctx.scale(g.sx, g.sy);
-  if (f.move || f.dash > 0) {
-    ctx.globalAlpha = 0.3; ctx.drawImage(roster, (cell % 10) * 200, Math.floor(cell / 10) * 300, 200, 300, -w / 2 - 12, -h, w, h);
-    ctx.globalAlpha = 1;
+  if (f.ko || f.downTimer > 0) {
+    ctx.translate(0, -12);
+    ctx.rotate(-Math.PI / 2);
   }
-  ctx.drawImage(roster, (cell % 10) * 200, Math.floor(cell / 10) * 300, 200, 300, -w / 2, -h, w, h);
+  if (!reflection && f.flash > 0) {
+    ctx.shadowColor = f.char.palette.glow;
+    ctx.shadowBlur = 24;
+  }
+  if (isPilot) drawAtlas(ctx, f, t);
+  else drawLegacy(ctx, f);
   ctx.restore();
   return true;
 }
