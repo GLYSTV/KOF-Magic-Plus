@@ -23,14 +23,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: kof-arcade/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
-        working-directory: kof-arcade
       - run: npm run build
-        working-directory: kof-arcade
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: kof-arcade/dist
+          path: dist
 
   deploy:
     needs: build
