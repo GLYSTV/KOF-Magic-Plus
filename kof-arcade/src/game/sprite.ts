@@ -39,6 +39,10 @@ function target(f: Fighter, t: number): Motion {
 }
 
 export function drawSprite(ctx: CanvasRenderingContext2D, f: Fighter, t: number, reflection: boolean): boolean {
+  // Piloto de calidad: los dos primeros luchadores usan el rig articulado de
+  // model.ts, el mismo sistema que dibuja sus vistas previas en selección.
+  // Evita recortar celdas de un atlas que no está organizado en una cuadrícula real.
+  if (f.char.id === "f1" || f.char.id === "f2") return false;
   if (!sheet.complete) return true; // mientras carga no se muestra ningún muñeco
   if (!sheet.naturalWidth) return false;
   const { cell, filter } = art(f.char.id);
