@@ -1,304 +1,170 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { moveList } from "../game/characters";
 import { FightEngine } from "../game/engine";
-import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene } from "../game/render";
 import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
+import { initAudio, playSfx, setMuted, isMuted, vibrate } from "../game/sfx";
+import { getQuality, setQuality } from "../game/quality";
+import { storage } from "../game/storage";
 
-interface FightScreenProps {
-  config: MatchConfig;
-  mode: Mode;
-  tourIndex: number;
-  tourTotal: number;
-  onRestart: () => void;
-  onNext: () => void;
-  onMenu: () => void;
-}
-
-interface OverlayButton {
-  label: string;
-  onClick: () => void;
-  primary?: boolean;
-}
-
+interface Props { config: any; mode: Mode; tourIndex: number; tourTotal: number; onRestart: () => void; onNext: () => void; onMenu: () => void; }
 const STEP = 1 / 60;
+const P = "rounded-xl bg-gradient-to-b from-red-700 to-red-900 px-5 py-2.5 font-bold text-white shadow-lg";
+const S = "rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 font-semibold text-white";
 
-const PRIMARY_BTN =
-  "rounded-xl bg-gradient-to-b from-red-700 to-red-900 px-6 py-3 font-bold text-white shadow-lg transition hover:brightness-110";
-const SECONDARY_BTN =
-  "rounded-xl border border-white/20 bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20";
-
-function Overlay({ children }: { children: ReactNode }) {
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/60 p-6 text-center backdrop-blur-sm">
-      {children}
-    </div>
-  );
-}
-
-export default function FightScreen({
-  config,
-  mode,
-  tourIndex,
-  tourTotal,
-  onRestart,
-  onNext,
-  onMenu,
-}: FightScreenProps) {
+export default function FightScreen({ config, mode, tourIndex, tourTotal, onRestart, onNext, onMenu }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FightEngine | null>(null);
   const inputRef = useRef<InputManager | null>(null);
+  const pausedRef = useRef(false);
+  const winnerRef = useRef<0 | 1 | null>(null);
   const [paused, setPaused] = useState(false);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const [wins, setWins] = useState(0);
   const [showMoves, setShowMoves] = useState(false);
-  const [isTouch] = useState(
-    () => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window),
-  );
+  const [quality, setQ] = useState(getQuality());
+  const [muted, setM] = useState(isMuted());
+  const [isTouch] = useState(() => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window));
 
-  // Game loop: fixed-step simulation, rendered on every animation frame.
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
+  useEffect(() => { winnerRef.current = winner; }, [winner]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-
+    initAudio();
     const input = new InputManager();
     const engine = new FightEngine(config, input);
     engine.onEvent = (ev) => {
       setWins(ev.wins);
       setWinner(ev.winner);
+      if (ev.winner !== null) {
+        if (ev.winner === 0 && mode === "supervivencia") storage.bestStreak.set(ev.wins);
+        if (ev.winner === 0 && mode === "torneo" && tourIndex >= tourTotal - 1) storage.tournamentWins.add();
+        playSfx(ev.winner === 0 ? "uiConfirm" : "ko");
+        if (storage.vibration.get()) vibrate(ev.winner === 0 ? [30, 40, 60] : 80);
+      }
     };
+    (engine as any).onSfx = (n: string) => playSfx(n as any);
     engineRef.current = engine;
     inputRef.current = input;
     input.attach();
 
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
+    let raf = 0, last = performance.now(), acc = 0, vt = 0, drawAcc = 0;
     const frame = (now: number) => {
-      acc += Math.min(0.1, (now - last) / 1000);
+      const delta = Math.min(0.1, (now - last) / 1000);
       last = now;
-      while (acc >= STEP) {
-        engine.step(STEP);
-        acc -= STEP;
-      }
-      drawScene(ctx, engine, now / 1000);
+      const run = !pausedRef.current && winnerRef.current === null;
+      if (run) vt += delta;
+      acc += delta;
+      if (run) { while (acc >= STEP) { engine.step(STEP); acc -= STEP; } } else acc = 0;
+      drawAcc += delta;
+      if (run || drawAcc >= 1 / 20) { drawScene(ctx, engine, vt); drawAcc = 0; }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); input.detach(); engineRef.current = null; inputRef.current = null; };
+  }, [config, mode, tourIndex, tourTotal]);
 
-    return () => {
-      cancelAnimationFrame(raf);
-      input.detach();
-      engineRef.current = null;
-      inputRef.current = null;
-    };
-  }, [config]);
+  useEffect(() => { engineRef.current?.setPaused(paused); }, [paused]);
 
-  useEffect(() => {
-    engineRef.current?.setPaused(paused);
-  }, [paused]);
-
-  // Pause with Esc / P, and automatically when the window loses focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Escape" && e.code !== "KeyP") return;
       if (!engineRef.current || engineRef.current.phase === "end") return;
-      setShowMoves(false);
-      setPaused((p) => !p);
+      setShowMoves(false); setPaused((p) => !p);
     };
-    const onBlur = () => {
-      if (engineRef.current && engineRef.current.phase !== "end") setPaused(true);
-    };
+    const onBlur = () => { if (engineRef.current && engineRef.current.phase !== "end") setPaused(true); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("blur", onBlur);
-    };
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("blur", onBlur); };
   }, []);
 
-  const full = (classes: string) => (isTouch ? classes : "");
-  const goFullscreen = async () => {
-    try {
-      await document.documentElement.requestFullscreen();
-      await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock("landscape");
-    } catch {
-      /* el navegador no lo permite: basta con girar el teléfono */
-    }
-  };
-
-  const handleAction = (action: Action, down: boolean) => {
-    inputRef.current?.setTouch(action, down);
-  };
-
-  const p1Name = config.teams[0][0].name;
-  const p2Name = config.teams[1][0].name;
   const isLast = tourIndex >= tourTotal - 1;
+  const currentChar = engineRef.current?.fighters[0].char ?? config.teams[0][0];
+  const moves = showMoves ? moveList(currentChar) : [];
+  const p2Name = config.teams[1][0].name;
 
-  let title = "";
-  let subtitle = "";
-  let buttons: OverlayButton[] = [];
-
+  let title = "", sub = "";
+  let btns: { label: string; fn: () => void; p?: boolean }[] = [];
   if (winner !== null) {
     if (mode === "supervivencia") {
       title = wins > 0 ? `¡Racha de ${wins}!` : "Derrota";
-      subtitle = wins > 0 ? `Derrotaste a ${wins} rival${wins === 1 ? "" : "es"} seguidos.` : "Cayeron a la primera. ¡Inténtalo otra vez!";
-      buttons = [
-        { label: "Jugar de nuevo", onClick: onRestart, primary: true },
-        { label: "Menú", onClick: onMenu },
-      ];
+      sub = wins > 0 ? `Derrotaste a ${wins} rivales seguidos.` : "Cayeron a la primera.";
+      btns = [{ label: "Jugar de nuevo", fn: onRestart, p: true }, { label: "Menú", fn: onMenu }];
     } else if (mode === "torneo") {
       if (winner === 0) {
-        title = isLast ? "¡Campeón del torneo!" : "¡Equipo derrotado!";
-        subtitle = isLast ? "Has vencido al jefe final Abaddón." : tourIndex === tourTotal - 2 ? "Solo queda el jefe final: Abaddón." : "Prepárate para el siguiente equipo.";
-        buttons = isLast
-          ? [{ label: "Menú principal", onClick: onMenu, primary: true }]
-          : [
-              { label: "Siguiente rival", onClick: onNext, primary: true },
-              { label: "Menú", onClick: onMenu },
-            ];
+        title = isLast ? "¡Campeón del torneo!" : "¡Combate superado!";
+        sub = isLast ? "Venciste al jefe final Abaddón." : "Prepárate para el siguiente equipo.";
+        btns = isLast ? [{ label: "Menú", fn: onMenu, p: true }] : [{ label: "Siguiente rival", fn: onNext, p: true }, { label: "Menú", fn: onMenu }];
       } else {
-        title = "Derrota";
-        subtitle = "Tu equipo fue eliminado.";
-        buttons = [
-          { label: "Reintentar", onClick: onRestart, primary: true },
-          { label: "Menú", onClick: onMenu },
-        ];
+        title = "Derrota"; sub = "Tu equipo fue eliminado.";
+        btns = [{ label: "Reintentar", fn: onRestart, p: true }, { label: "Menú", fn: onMenu }];
       }
     } else if (mode === "versus") {
       title = winner === 0 ? "¡Gana Jugador 1!" : "¡Gana Jugador 2!";
-      subtitle = "¿Quieres la revancha?";
-      buttons = [
-        { label: "Revancha", onClick: onRestart, primary: true },
-        { label: "Menú", onClick: onMenu },
-      ];
+      sub = "¿Revancha?";
+      btns = [{ label: "Revancha", fn: onRestart, p: true }, { label: "Menú", fn: onMenu }];
     } else {
       title = winner === 0 ? "¡Victoria!" : "Derrota";
-      subtitle = winner === 0 ? `Tu equipo derrotó a ${p2Name} y compañía.` : "El equipo rival fue más fuerte.";
-      buttons = [
-        { label: "Revancha", onClick: onRestart, primary: true },
-        { label: "Menú", onClick: onMenu },
-      ];
+      sub = winner === 0 ? `Derrotaste a ${p2Name} y compañía.` : "El rival fue más fuerte.";
+      btns = [{ label: "Revancha", fn: onRestart, p: true }, { label: "Menú", fn: onMenu }];
     }
   }
 
-  const hint =
-    mode === "versus"
-      ? "J1: A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N especiales · O súper  |  J2: ← → ↑ ↓ · 1/2/4/5 golpes · 3 agarre · 6/7/8 especiales · 0 súper"
-      : "A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N especiales · O súper · J+K rodar · K+U modo MAX · U+I cambiar luchador · P pausa";
-
-  const openMoves = () => {
-    setPaused(true);
-    setShowMoves(true);
-  };
-  const resume = () => {
-    setShowMoves(false);
-    setPaused(false);
-  };
-  const currentChar = engineRef.current?.fighters[0].char ?? config.teams[0][0];
-  const moves = showMoves ? moveList(currentChar) : [];
-
   return (
-    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:min-h-0 landscape:gap-0 landscape:p-0")}`}>
-      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
-        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:object-contain")}`} />
-
-        {paused && winner === null && !showMoves && (
-          <Overlay>
-            <h2 className="text-4xl font-black text-stone-200">Pausa</h2>
-            <div className="flex flex-wrap justify-center gap-3">
-              <button type="button" className={PRIMARY_BTN} onClick={resume}>
-                Continuar
-              </button>
-              <button type="button" className={SECONDARY_BTN} onClick={openMoves}>
-                Movimientos
-              </button>
-              <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
-                Menú
-              </button>
-            </div>
-          </Overlay>
-        )}
-
-        {paused && winner === null && showMoves && (
-          <Overlay>
-            <h2 className="text-2xl font-black text-stone-200 sm:text-3xl">{currentChar.name}: movimientos</h2>
-            <ul className="w-full max-w-xl space-y-1 text-left text-sm">
-              {moves.map((m) => (
-                <li key={m.name} className="rounded-lg bg-white/10 px-3 py-1.5">
-                  <span className="font-bold text-stone-300">{m.name}</span>
-                  <span className="ml-2 font-mono text-slate-100">{m.input}</span>
-                  <span className="block text-[11px] text-slate-300">{m.note}</span>
-                </li>
-              ))}
-              <li className="rounded-lg bg-white/5 px-3 py-1.5 text-xs text-slate-300">
-                Agarre: H (o J+K pegado) · Golpe descendente: → + U · Barrido: ↓ + K · J enlaza combos
-              </li>
-            </ul>
-            <button type="button" className={PRIMARY_BTN} onClick={resume}>
-              Continuar
-            </button>
-          </Overlay>
-        )}
-
-        {winner !== null && (
-          <Overlay>
-            <h2 className="text-4xl font-black text-stone-200 drop-shadow sm:text-5xl">{title}</h2>
-            <p className="text-slate-200">{subtitle}</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {buttons.map((b) => (
-                <button
-                  key={b.label}
-                  type="button"
-                  className={b.primary ? PRIMARY_BTN : SECONDARY_BTN}
-                  onClick={b.onClick}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          </Overlay>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-black p-1 text-white sm:p-4">
+      <div className="relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
+        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className="block h-auto w-full" />
+        {(paused || winner !== null) && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/70 p-4 text-center backdrop-blur-sm">
+            {winner !== null ? (
+              <>
+                <h2 className="text-3xl font-black text-stone-200 sm:text-4xl">{title}</h2>
+                <p className="text-sm text-slate-200">{sub}</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {btns.map((b) => <button key={b.label} type="button" className={b.p ? P : S} onClick={b.fn}>{b.label}</button>)}
+                </div>
+              </>
+            ) : showMoves ? (
+              <>
+                <h2 className="text-xl font-black text-stone-200">{currentChar.name}: movimientos</h2>
+                <ul className="w-full max-w-lg space-y-1 text-left text-xs">
+                  {moves.map((m) => (
+                    <li key={m.name} className="rounded bg-white/10 px-2 py-1">
+                      <b className="text-stone-300">{m.name}</b> <span className="font-mono">{m.input}</span>
+                      <span className="block text-[10px] text-slate-300">{m.note}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className={P} onClick={() => { setShowMoves(false); setPaused(false); }}>Continuar</button>
+              </>
+            ) : (
+              <>
+                <h2 className="text-3xl font-black text-stone-200">Pausa</h2>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button type="button" className={P} onClick={() => setPaused(false)}>Continuar</button>
+                  <button type="button" className={S} onClick={() => { setPaused(true); setShowMoves(true); }}>Movimientos</button>
+                  <button type="button" className={S} onClick={() => { const m = !muted; setMuted(m); setM(m); storage.muted.set(m); }}>{muted ? "🔇 Off" : "🔊 On"}</button>
+                  <button type="button" className={S} onClick={() => { const nq = quality === "high" ? "medium" : quality === "medium" ? "low" : "high"; setQuality(nq); setQ(nq); }}>Calidad: {quality.toUpperCase()}</button>
+                  <button type="button" className={S} onClick={onMenu}>Menú</button>
+                </div>
+              </>
+            )}
+          </div>
         )}
       </div>
-
-      {isTouch && (
-        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-1 landscape:z-10 landscape:max-w-none landscape:opacity-75">
-          <TouchControls onAction={handleAction} />
+      {isTouch && <div className="w-full max-w-[960px]"><TouchControls onAction={(a: Action, d: boolean) => inputRef.current?.setTouch(a, d)} /></div>}
+      <div className="flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div className="flex gap-2">
+          <button type="button" className={S} onClick={onMenu}>← Menú</button>
+          {winner === null && <button type="button" className={S} onClick={() => setPaused((p) => !p)}>{paused ? "Continuar" : "Pausa"}</button>}
+          {winner === null && <button type="button" className={S} onClick={() => { setPaused(true); setShowMoves(true); }}>Movimientos</button>}
         </div>
-      )}
-
-      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("justify-center landscape:absolute landscape:left-1/2 landscape:top-[20%] landscape:z-10 landscape:w-max landscape:-translate-x-1/2 landscape:scale-75 landscape:opacity-60")}`}>
-        <div className="flex items-center gap-2">
-          <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
-            ← Menú
-          </button>
-          {winner === null && (
-            <button type="button" className={SECONDARY_BTN} onClick={paused ? resume : () => setPaused(true)}>
-              {paused ? "Continuar" : "Pausa"}
-            </button>
-          )}
-          {winner === null && (
-            <button type="button" className={SECONDARY_BTN} onClick={openMoves}>
-              Movimientos
-            </button>
-          )}
-        </div>
-        {isTouch && (
-          <button type="button" className={SECONDARY_BTN} onClick={goFullscreen}>
-            ⛶ Pantalla completa
-          </button>
-        )}
-        <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
-          {hint}
-          <span className="ml-2 text-slate-500">
-            {p1Name} · equipo de {config.teams[0].length} vs {p2Name} · equipo de {config.teams[1].length}
-          </span>
-        </p>
       </div>
     </div>
   );
