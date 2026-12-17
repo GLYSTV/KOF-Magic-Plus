@@ -1,4 +1,5 @@
 import { drawSprite } from "./sprite";
+import { cellOf, drawBody } from "./body";
 import type { CharacterDef } from "./characters";
 import type { Fighter } from "./fighter";
 import { IDLE } from "./pose";
@@ -862,7 +863,33 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 }
 
 /** Draws a fighter in the arena. Feet are at (f.x, f.y). */
-export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false) {
+export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false, lost = false) {
+  // Boss transformation aura is drawn before either sprite or procedural rig,
+  // so it remains visible with every supported character rendering path.
+  if (!reflection && f.char.boss && f.bossPhase > 1) {
+    const phase = f.bossPhase;
+    const pulse = 0.55 + 0.45 * Math.sin(t * (phase === 3 ? 15 : 9));
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const radius = phase === 3 ? 142 : 112;
+    const aura = ctx.createRadialGradient(f.x, f.y - 72, 8, f.x, f.y - 72, radius);
+    aura.addColorStop(0, hexAlpha(f.char.palette.glow, 0.08 + pulse * 0.16));
+    aura.addColorStop(0.55, hexAlpha(phase === 3 ? "#f97316" : f.char.palette.glow, 0.14 + pulse * 0.14));
+    aura.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y - 72, radius, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < (phase === 3 ? 16 : 10); i++) {
+      const angle = t * (phase === 3 ? 2.2 : 1.2) + i * Math.PI * 2 / 10;
+      const orbit = 42 + (i % 3) * 13;
+      ctx.fillStyle = hexAlpha(phase === 3 ? "#fb923c" : f.char.palette.glow, 0.35 + pulse * 0.35);
+      ctx.beginPath();
+      ctx.arc(f.x + Math.cos(angle) * orbit, f.y - 72 + Math.sin(angle) * orbit, phase === 3 ? 3 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   if (drawSprite(ctx, f, t, reflection)) return;
   const air = Math.max(0, GROUND_Y - f.y);
 
@@ -910,14 +937,23 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false)
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
-  if (lying) ctx.rotate(-Math.PI / 2);
+  const painted = cellOf(f.char) >= 0;
+  if (lying) {
+    if (painted) {
+      // Cae de espaldas y se levanta al final del derribo.
+      const k = f.ko ? 1 : Math.min(1, f.downTimer / 0.3);
+      ctx.translate(0, -22 * k);
+      ctx.rotate((-Math.PI / 2) * k);
+    } else ctx.rotate(-Math.PI / 2);
+  }
   if (f.roll > 0) {
     const prog = 1 - f.roll / 0.4;
     ctx.translate(0, -60);
     ctx.rotate(prog * Math.PI * 2);
     ctx.translate(0, 60);
   }
-  drawCharacter(ctx, f.char, f.pose, { grounded: f.grounded && !lying && f.roll <= 0, t, flash: reflection ? 0 : f.flash });
+  if (painted) drawBody(ctx, f, { lost, t, reflection });
+  else drawCharacter(ctx, f.char, f.pose, { grounded: f.grounded && !lying && f.roll <= 0, t, flash: reflection ? 0 : f.flash });
   ctx.restore();
 }
 
