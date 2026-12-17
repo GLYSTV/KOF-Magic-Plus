@@ -19,8 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Descomprimir actualización
-        run: unzip -o KOF-Magic-Plus.zip
       - uses: actions/setup-node@v4
         with:
           node-version: 22
