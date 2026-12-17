@@ -1,26 +1,22 @@
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Descomprimir actualización
-        run: unzip -o KOF-Magic-Plus.zip
+      - name: Descomprimir proyecto
+        run: |
+          ls -la
+          unzip -o KOF-Magic-Plus.zip
+          ls -la kof-arcade/src/game
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,7 +27,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: kof-arcade/dist
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -41,4 +36,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-        
