@@ -19,21 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
+      - name: Descomprimir actualización
+        run: unzip -o KOF-Magic-Plus.zip
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: kof-arcade/package-lock.json
-
-      - name: Instalar dependencias
-        run: npm install
+      - run: npm install
         working-directory: kof-arcade
-
-      - name: Compilar
-        run: npm run build
+      - run: npm run build
         working-directory: kof-arcade
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: kof-arcade/dist
@@ -47,3 +41,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        
