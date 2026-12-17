@@ -2,12 +2,16 @@ import { GROUND_Y, HEIGHT, WIDTH } from "./types";
 import type { FightEngine } from "./engine";
 
 type Ctx = CanvasRenderingContext2D;
-// r rayo · f fuego · h hielo · n naturaleza · s sombra · e energía · a aire · l luz (orden de los 30)
 const ELEMENTS = "rensfhhnfesehfnlelersfeaelaeel";
 const rnd = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
-const elementOf = (id: string) => (id.startsWith("f") ? ELEMENTS[Number(id.slice(1)) - 1] : "s");
 
-/** Partículas propias de cada elemento alrededor de un punto. */
+const elementOf = (id: string): string => {
+  if (!id || !id.startsWith("f")) return "s";
+  const idx = Number(id.slice(1)) - 1;
+  if (!Number.isFinite(idx)) return "s";
+  return ELEMENTS[idx] ?? "s";
+};
+
 function burst(ctx: Ctx, el: string, color: string, x: number, y: number, radius: number, t: number, count = 14) {
   ctx.save();
   ctx.globalCompositeOperation = el === "s" || el === "n" ? "source-over" : "lighter";
@@ -38,11 +42,8 @@ function burst(ctx: Ctx, el: string, color: string, x: number, y: number, radius
       ctx.lineTo(px, py + s * 2);
       ctx.lineTo(px - s * 0.6, py);
     } else if (el === "n") ctx.ellipse(px, py, s * 1.4, s * 0.5, a + t * 6, 0, Math.PI * 2);
-    else if (el === "a") {
-      ctx.arc(x, y, d, a, a + 1.1);
-      ctx.stroke();
-      continue;
-    } else if (el === "l") {
+    else if (el === "a") { ctx.arc(x, y, d, a, a + 1.1); ctx.stroke(); continue; }
+    else if (el === "l") {
       ctx.moveTo(px - s * 2, py);
       ctx.lineTo(px, py - 1.5);
       ctx.lineTo(px + s * 2, py);
@@ -54,7 +55,6 @@ function burst(ctx: Ctx, el: string, color: string, x: number, y: number, radius
   ctx.restore();
 }
 
-/** Poderes, impactos y definitivos. Se dibuja dentro de la cámara. */
 export function drawPowers(ctx: Ctx, e: FightEngine, t: number) {
   e.fighters.forEach((f, idx) => {
     const m = f.move;
@@ -63,7 +63,6 @@ export function drawPowers(ctx: Ctx, e: FightEngine, t: number) {
     const color = f.char.palette.glow;
     const rival = e.fighters[1 - idx];
     if (m.cost >= 200) {
-      // Definitivo: se oscurece el escenario y la tormenta cae sobre el rival.
       ctx.save();
       ctx.fillStyle = "rgba(0,0,12,0.55)";
       ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);

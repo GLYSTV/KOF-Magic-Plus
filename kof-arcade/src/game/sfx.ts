@@ -1,4 +1,3 @@
-// Motor de SFX por Web Audio. Sin assets externos, ligero para móvil.
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let muted = false;
@@ -96,4 +95,4 @@ export function vibrate(ms: number | number[]) {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try { navigator.vibrate(ms); } catch {}
   }
-    }
+}
