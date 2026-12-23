@@ -4,6 +4,7 @@ import sheet from "../game/body_sheet.webp";
 import duoSheet from "../game/duo_sprites.png";
 import hideoPortrait from "../game/hideo_portrait.webp";
 import arqueroPortrait from "../game/arquero_portrait.webp";
+import { NEW_ART } from "../game/newArt";
 import { CHARACTERS, SECRET_BOSSES } from "../game/characters";
 import type { CharacterDef } from "../game/characters";
 import { DIFFICULTIES, STAGES, TEAM_SIZE } from "../game/types";
@@ -40,7 +41,6 @@ import f9Portrait from "../game/f9_portrait.webp";
 import f24Portrait from "../game/f24_portrait.webp";
 import f11Portrait from "../game/f11_portrait.webp";
 import f13Portrait from "../game/f13_portrait.webp";
-import f14Portrait from "../game/f14_portrait.webp";
 import f29Portrait from "../game/f29_portrait.webp";
 import f28Portrait from "../game/f28_portrait.webp";
 import f27Portrait from "../game/f27_portrait.webp";
@@ -54,20 +54,11 @@ import f19Portrait from "../game/f19_portrait.webp";
 import f17Portrait from "../game/f17_portrait.webp";
 import f16Portrait from "../game/f16_portrait.webp";
 
-import f8Portrait from "../game/f8_portrait.webp";
 import f10Portrait from "../game/f10_portrait.webp";
-import f6Portrait from "../game/f6_portrait.webp";
 import f18Portrait from "../game/f18_portrait.webp";
 import f3Portrait from "../game/f3_portrait.webp";
 
-import f1Portrait from "../game/f1_portrait.webp";
-import f2Portrait from "../game/f2_portrait.webp";
-import f4Portrait from "../game/f4_portrait.webp";
-import f5Portrait from "../game/f5_portrait.webp";
-import f7Portrait from "../game/f7_portrait.webp";
-import f30Portrait from "../game/f30_portrait.webp";
-
-const ART: Record<string, string> = { f1: f1Portrait, f2: f2Portrait, f4: f4Portrait, f5: f5Portrait, f7: f7Portrait, f30: f30Portrait, f8: f8Portrait, f10: f10Portrait, f6: f6Portrait, f18: f18Portrait, f3: f3Portrait, f12: hideoPortrait, f15: arqueroPortrait, f9: f9Portrait, f24: f24Portrait, f11: f11Portrait, f13: f13Portrait, f14: f14Portrait, f29: f29Portrait, f28: f28Portrait, f27: f27Portrait, f26: f26Portrait, f25: f25Portrait, f23: f23Portrait, f22: f22Portrait, f21: f21Portrait, f20: f20Portrait, f19: f19Portrait, f17: f17Portrait, f16: f16Portrait };
+export const ART: Record<string, string> = { ...NEW_ART, f10: f10Portrait, f18: f18Portrait, f3: f3Portrait, f12: hideoPortrait, f15: arqueroPortrait, f9: f9Portrait, f24: f24Portrait, f11: f11Portrait, f13: f13Portrait, f29: f29Portrait, f28: f28Portrait, f27: f27Portrait, f26: f26Portrait, f25: f25Portrait, f23: f23Portrait, f22: f22Portrait, f21: f21Portrait, f20: f20Portrait, f19: f19Portrait, f17: f17Portrait, f16: f16Portrait };
 
 /** Retrato recortado de la lámina (10 x 3). El nº 7 usa el dibujo del juego. */
 function Card({ char, index }: { char: CharacterDef; index: number }) {
@@ -132,9 +123,7 @@ function Portrait({ index, side }: { index: number | null; side: 1 | 2 }) {
   return (
     <div className="relative h-[250px] overflow-hidden rounded-md border border-white/10" style={{ background: `radial-gradient(ellipse at 50% 100%, ${col}88, transparent 70%), linear-gradient(#050509, #0b0b14)` }}>
       <span className="absolute left-2 top-1 text-[10px] font-black tracking-[0.3em]" style={{ color: col }}>{side === 1 ? "JUGADOR 1" : "JUGADOR 2"}</span>
-      {char && ART[char.id] ? (
-        <div className="absolute bottom-0 left-1/2 h-[248px] w-[165px] -translate-x-1/2 bg-cover bg-center" style={{ backgroundImage: `url(${ART[char.id]})` }} />
-      ) : char && index !== null ? (
+      {char && index !== null ? (
         <div className="absolute bottom-0 left-1/2 origin-bottom -translate-x-1/2 scale-[1.65]" style={{ filter: `drop-shadow(0 0 12px ${char.palette.glow})` }}>
           <Card char={char} index={index} />
         </div>

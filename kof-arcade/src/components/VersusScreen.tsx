@@ -1,3 +1,4 @@
+import { ART } from "./SelectScreen";
 import type { CharacterDef } from "../game/characters";
 import type { StageDef } from "../game/types";
 
@@ -14,7 +15,11 @@ function FighterCard({ character, index, side }: { character: CharacterDef; inde
     <div className={`relative min-w-0 overflow-hidden rounded-xl border ${side === "left" ? "border-red-500/50 bg-red-950/30" : "border-cyan-400/40 bg-cyan-950/30"}`}>
       <div className="absolute inset-0 opacity-30" style={{ background: `radial-gradient(circle at 50% 25%, ${character.palette.glow}, transparent 68%)` }} />
       <div className="relative px-2 pb-3 pt-4 text-center">
-        <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/50 text-2xl font-black text-white shadow-lg sm:h-20 sm:w-20 sm:text-3xl">{character.name.slice(0, 1)}</div>
+        {ART[character.id] ? (
+          <img src={ART[character.id]} alt={character.name} className="mx-auto mb-2 aspect-[2/3] w-full max-w-[120px] rounded-lg border border-white/20 object-cover shadow-lg" />
+        ) : (
+            <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/50 text-2xl font-black text-white shadow-lg sm:h-20 sm:w-20 sm:text-3xl">{character.name.slice(0, 1)}</div>
+        )}
         <div className="text-[9px] font-black tracking-[0.2em] text-white/50">FIGHTER 0{index + 1}</div>
         <div className="mt-1 truncate text-xs font-black text-white sm:text-sm">{character.name}</div>
         <div className="mt-1 truncate text-[9px] text-slate-300 sm:text-[10px]">{character.title}</div>

@@ -1,0 +1,6 @@
+FASE 28 - ILUSTRACIONES NUEVAS
+
+- Retratos nuevos para Rey Aldric, Brom, Rey Oscuro, Lyra, Ryn, Titán Esmeralda, Ícaro Fénix y Rey Dorado (src/game/*_art.webp, src/game/newArt.ts).
+- La pantalla VS muestra el retrato de cada luchador (antes solo la inicial).
+- Los sprites de combate no cambian: para animarlos hacen falta láminas con las poses.
+- Verificación pendiente: compilación completa (GitHub Actions).
