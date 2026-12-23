@@ -1,0 +1,18 @@
+KOF ARCADE – FASE 18: PERSONALIDADES E IA ADAPTATIVA
+
+Base: Fase 17 – IA Táctica.
+
+Cambios aplicados en src/game/ai.ts:
+- Cada luchador obtiene un perfil de combate estable calculado a partir de su identidad, atributos y arquetipo.
+- Se distinguen estilos: agresivo, zonificador, grappler/agarres, contraataque, ágil, equilibrado y jefe.
+- El perfil ajusta distancia preferida, agresividad, defensa, uso de proyectiles, agarres y movilidad.
+- Se añade variación determinista por personaje para que luchadores del mismo estilo no se comporten exactamente igual.
+- La CPU registra hábitos del rival: proyectiles, ataques cercanos, golpes bajos y ataques overhead.
+- La CPU ajusta sus reacciones y la altura de su guardia según los patrones que observa, con enfriamiento para evitar adaptación instantánea o perfecta.
+- Los jefes reciben un perfil más agresivo y táctico.
+- La selección de especiales respeta la cantidad real de poderes configurados en cada personaje, incluido Abaddón.
+- Se corrige una inferencia de tipo en la dirección de esquiva para permitir la comprobación TypeScript del módulo de combate.
+
+Controles: no se agregan botones; el sistema funciona con los controles existentes.
+
+Verificación: ZIP comprobado con unzip -t. La compilación TypeScript/Vite debe confirmarse en GitHub Actions; no se declara APK compilada desde este entorno.

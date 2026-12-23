@@ -1,0 +1,22 @@
+KOF ARCADE — FASE 19: COMBATE ADAPTATIVO PROFUNDO
+
+Cambios incluidos:
+1. Memoria persistente por luchador CPU: registra victorias y derrotas usando almacenamiento local del dispositivo. Si el almacenamiento no está disponible, la partida continúa normalmente.
+2. Ajuste gradual de confianza y cautela según el historial de resultados de cada rival.
+3. Jefes con tres etapas tácticas según su vida: etapa inicial, presión intermedia y fase crítica más agresiva, con cambios de distancia preferida, defensa, movilidad, agarres y uso de proyectiles.
+4. Cancelaciones de combo hacia movimientos especiales propios del personaje cuando un golpe normal conecta y existe energía suficiente.
+5. Presión de remate: la CPU reconoce cuando el jugador está cerca del K.O. y aumenta la posibilidad de buscar un súper o continuar atacando.
+6. Se conserva la variación de estilos y las ventanas de error para evitar una CPU invencible.
+
+Archivos modificados:
+- src/game/ai.ts
+- src/game/engine.ts
+
+Compatibilidad:
+- React + TypeScript + Vite + Capacitor.
+- Android táctil y teclado.
+- No requiere permisos Android adicionales.
+
+Validación:
+- Revisar ZIP con unzip -t.
+- La compilación completa y la generación del APK deben confirmarse en GitHub Actions.

@@ -1,0 +1,14 @@
+KOF ARCADE – FASE 17: IA TÁCTICA Y ADAPTATIVA
+
+Base: Fase 16 – Remates Supremos.
+
+Cambios aplicados en src/game/ai.ts:
+- La CPU ahora puede intentar una defensa perfecta (parry) ante ataques cercanos que logra leer.
+- La decisión respeta la dificultad: la CPU fácil no usa parry; las dificultades normal y difícil pueden intentarlo con probabilidades limitadas.
+- La CPU registra la repetición de movimientos del rival y mejora moderadamente su probabilidad de reaccionar a patrones repetidos.
+- Se mantiene una ventana de reacción imperfecta y enfriamientos defensivos para evitar una CPU invencible.
+- La CPU puede seleccionar cualquiera de los cuatro movimientos especiales (S1–S4), cuando el personaje tenga configurados cuatro.
+
+Controles: no se agregan botones nuevos. El parry de CPU usa el mismo comando interno ya utilizado por el jugador.
+
+Verificación: ZIP comprobado con unzip -t. La compilación de TypeScript/Vite debe confirmarse en GitHub Actions; no se declara APK compilada desde este entorno.

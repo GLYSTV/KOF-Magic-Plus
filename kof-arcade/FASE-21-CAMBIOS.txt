@@ -1,0 +1,19 @@
+KOF ARCADE — FASE 21: REMATES CINEMATOGRÁFICOS, ESCENARIOS ACTIVOS Y 2v2
+
+Cambios incluidos:
+1. Remates de súper con presentación cinematográfica: barras de pantalla, nombre del movimiento, color del luchador y duración limitada para no tapar el combate.
+2. Escenario Volcán interactivo: aviso visual previo y erupción en el centro; los luchadores en tierra dentro de la zona reciben daño moderado y retroceso. Entrenamiento queda libre de peligros ambientales.
+3. Modo Duelo 2 contra 2: dos personajes por equipo con el sistema de relevos existente. Se conserva el torneo de 3 contra 3.
+4. Efectos de sonido arcade sintetizados para impactos, bloqueos, súper y erupción. No se requieren archivos externos, red ni permisos Android; si el dispositivo no admite AudioContext, el juego sigue en silencio.
+5. Se reinician temporizadores de escenario y remate entre combates.
+
+Archivos modificados:
+- src/game/engine.ts
+- src/game/render.ts
+- src/game/sound.ts (nuevo)
+- src/App.tsx
+- src/components/MenuScreen.tsx
+- src/components/FightScreen.tsx
+
+Compatibilidad prevista: React + TypeScript + Vite + Capacitor; Android táctil y teclado.
+Validación: pendiente de instalar dependencias y ejecutar build completo. ZIP debe pasar unzip -t.

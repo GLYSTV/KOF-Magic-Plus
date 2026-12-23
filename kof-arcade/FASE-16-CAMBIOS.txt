@@ -1,0 +1,18 @@
+KOF ARCADE - FASE 16: REMATES SUPREMOS
+
+Cambios incluidos:
+- Cuando un movimiento de tipo súper (movimiento con coste de energía) derrota al rival y cierra el round, se activa una presentación especial de remate.
+- Aparece el aviso ¡REMATE SUPREMO! con el color de energía propio del personaje atacante.
+- Se añade un segundo efecto de energía sobre el rival derrotado y un destello breve asociado al color del luchador.
+- El mensaje de fin de round identifica el nombre del súper que consiguió el K.O.
+- Los K.O. normales mantienen su presentación habitual.
+- No cambia el coste, daño, ventana de impacto ni controles de los movimientos; el remate es una recompensa visual por cerrar el combate con un súper.
+
+Controles:
+- Android: utiliza SUP cuando tengas energía suficiente y busca cerrar el combate con ese movimiento.
+- Teclado: conserva el control de súper existente.
+
+Validación:
+- Basado en el ZIP Fase 15 recibido en esta conversación.
+- Comprobación de integridad ZIP tras empaquetar.
+- La compilación de TypeScript/APK debe confirmarse en GitHub Actions; no se declara compilación local.

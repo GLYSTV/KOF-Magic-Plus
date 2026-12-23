@@ -1,0 +1,17 @@
+KOF ARCADE - FASE 13: COMBOS Y CANCELACIONES
+
+Cambios incluidos:
+- Se amplía el buffer de entrada de combos de 0.15 s a 0.22 s para facilitar la ejecución en pantallas táctiles Android.
+- Se organizan las cadenas de golpes normales: jab/directo y directo bajo pueden continuar con gancho, patada, patada alta, golpe descendente o barrido.
+- Gancho y patada pueden rematar con patada alta, barrido o golpe descendente.
+- Se mantiene la cancelación hacia poderes especiales cuando el golpe normal conecta.
+- Se limita la cancelación al tiempo de ejecución del movimiento actual.
+
+Controles Android:
+- Pulsa A/C para iniciar un golpe ligero.
+- Encadena con B/D o con los botones especiales para continuar la secuencia.
+- Practica primero con el modo Entrenamiento.
+
+Nota de validación:
+- El ZIP se comprueba con unzip -t.
+- La compilación Android/TypeScript debe confirmarse en GitHub Actions; no se afirma que haya sido compilada localmente.

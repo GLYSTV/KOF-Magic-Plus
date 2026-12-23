@@ -1,0 +1,23 @@
+KOF ARCADE - FASE 24: CAMPEONATO ARCADE Y CLASIFICACION
+
+Novedades de esta fase:
+- Se incorpora un registro histórico de combates del modo Torneo.
+- Se guardan victorias, derrotas, puntos, títulos y mejor racha en el almacenamiento local del dispositivo.
+- Cada combate de torneo suma 3 puntos por victoria; derrotar al jefe final suma 5 puntos y un título.
+- La pantalla de resultado muestra la ronda, el balance de la campaña actual y las estadísticas históricas.
+- La barra de progreso indica el avance dentro de las cuatro rondas del torneo.
+- Los datos se validan al leerlos y los errores de almacenamiento no interrumpen el juego.
+
+Estructura de torneo existente conservada:
+- Tres equipos CPU y el jefe final Abaddón.
+- La dificultad aumenta por ronda y el jefe final mantiene el escenario del Cráter del Volcán.
+- Se conserva la compatibilidad del modo torneo con los equipos y el motor de combate existentes.
+
+Archivos modificados:
+- src/App.tsx
+- src/components/FightScreen.tsx
+- src/game/championship.ts (nuevo)
+
+Pruebas:
+- ZIP verificado con unzip -t.
+- La compilación completa Vite/TypeScript debe ejecutarse en GitHub Actions; no se declara una APK compilada en este entorno.

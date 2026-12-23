@@ -1,0 +1,20 @@
+KOF ARCADE - FASE 15: AGARRES AVANZADOS Y ESCAPE DE AGARRE
+
+Cambios incluidos:
+- Se incorpora una ventana de 0,65 segundos para escapar después de recibir un agarre.
+- El defensor debe pulsar GRB durante esa ventana para romper el agarre.
+- Al escapar, se cancela el aturdimiento y la caída provocada por ese agarre.
+- Ambos luchadores ganan separación y el defensor recibe 0,22 segundos de invulnerabilidad para evitar que el escape sea castigado instantáneamente.
+- Se muestra el aviso ¡ESCAPE DE AGARRE! y un efecto visual de confirmación.
+- El botón GRB ya existente en Android sirve también para escapar; no se añade otro botón.
+- El escape solo se habilita después de que un agarre haya conectado. Pulsar GRB fuera de esa ventana conserva su función normal de agarre.
+
+Controles:
+- Android: toca GRB inmediatamente después de que el rival te agarre.
+- Jugador 1 teclado: H.
+- Jugador 2 teclado: 3 del teclado numérico o tecla 3.
+
+Validación:
+- Se parte del ZIP de la Fase 14 recibido en esta conversación.
+- Comprobación de integridad ZIP realizada después de empaquetar.
+- La compilación TypeScript/APK debe confirmarse en GitHub Actions; no se declara compilación local.

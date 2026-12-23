@@ -1,0 +1,13 @@
+KOF ARCADE — FASE 23: COMBATE DE EQUIPOS AVANZADO
+
+Cambios incluidos:
+- Ataque doble de equipo: nuevo botón DUO en Android y tecla T en J1 (multiplicar numérico en J2). Consume 55 de energía y tiene 10 s de recarga. Los dos integrantes aportan proyectiles con potencia y color propios.
+- Asistencia defensiva: al pulsar AS mientras el luchador activo está aturdido, bloqueado o derribado, un compañero disponible entra para rescatarlo. El luchador rescatado conserva su vida; el relevo consume 25 de energía y tiene 8 s de recarga.
+- Cambio durante combo: el cambio C+D puede ejecutarse después de conectar al menos dos golpes, con una breve protección de entrada y recarga ampliada.
+- Jefes con ataque de área: cada 8,35 s aproximadamente cargan una onda de área; se muestra una advertencia antes del impacto y el jugador puede evitarla alejándose, saltando o esquivando. No se activa en entrenamiento.
+- Presentación de relevos: avisos de entrada/salida y efectos de color del luchador que entra.
+
+Controles Android: AS = asistencia/rescate; DUO = ataque combinado; C+D simultáneos = cambio de luchador.
+Controles teclado J1: R = asistencia/rescate; T = ataque doble; U+I simultáneos = cambio.
+
+Validación: ZIP verificado con unzip -t. La instalación de dependencias para ejecutar la compilación TypeScript/Vite agotó el tiempo disponible; revisar GitHub Actions antes de publicar el APK.

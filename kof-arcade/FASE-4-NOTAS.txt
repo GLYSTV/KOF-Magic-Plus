@@ -1,0 +1,12 @@
+KOF ARCADE - FASE 4
+
+RELEVOS DE EQUIPO
+
+- En combate, pulsa C y D simultáneamente para cambiar al siguiente compañero disponible.
+- En teclado para Jugador 1: U + I.
+- En controles táctiles: mantén/pulsa C y D a la vez.
+- El compañero conserva su propia barra de vida y el daño acumulado.
+- El relevo tiene un breve tiempo de espera para evitar cambios repetidos accidentales.
+- La entrada muestra destello, partículas, sacudida breve y el nombre del personaje entrante.
+
+El proyecto conserva los assets y el motor original. La compilación no se pudo verificar en este entorno por tiempo de instalación de dependencias.

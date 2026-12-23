@@ -1,0 +1,6 @@
+
+
+FIX DE COMPILACION (21-12-2026)
+- Corregida referencia a body_sheet.webp y body_sprites.json, recursos que no estaban incluidos en el ZIP original.
+- model.ts usa el renderizador de personajes incluido en el proyecto; se conserva el atlas pilots_atlas.png y el resto de recursos existentes.
+- Esta correccion elimina el error de importacion de Vite/Rollup; la compilacion final debe confirmarse en GitHub Actions.

@@ -1,0 +1,952 @@
+import type { DefSpec } from "./defenses";
+import { CpuBrain, recordCpuMatch } from "./ai";
+import { BOSS, CHARACTERS } from "./characters";
+import { Fighter, Projectile, overlaps } from "./fighter";
+import type { InputManager } from "./input";
+import { CAM_ZOOM, GROUND_Y, LEFT_WALL, POWER_MAX, RIGHT_WALL, ROUND_TIME, WIDTH, noCommand } from "./types";
+import type { Command, Difficulty, StageDef } from "./types";
+import type { CharacterDef, MoveDef } from "./characters";
+
+export interface MatchConfig {
+  teams: [CharacterDef[], CharacterDef[]];
+  stage: StageDef;
+  difficulty: Difficulty;
+  player2: "cpu" | "human" | "dummy";
+  /** Supervivencia: el rival se renueva sin parar y cada vez es más duro. */
+  survival?: boolean;
+  /** Entrenamiento: vida infinita, sin tiempo, rival inmóvil. */
+  training?: boolean;
+  /** Formato de equipos: 2v2 o 3v3 con relevos. */
+  teamSize?: 2 | 3;
+}
+
+export type Phase = "intro" | "fight" | "ko" | "end";
+
+export interface Effect {
+  x: number;
+  y: number;
+  t: number;
+  kind: "hit" | "block" | "shot" | "super" | "max";
+}
+
+export interface Popup {
+  x: number;
+  y: number;
+  t: number;
+  text: string;
+  color: string;
+}
+
+export interface EngineEvent {
+  type: "matchEnd";
+  winner: 0 | 1;
+  wins: number;
+}
+
+const clampX = (x: number) => Math.max(LEFT_WALL + 30, Math.min(RIGHT_WALL - 30, x));
+
+/** Short, non-random presentation lines keep intros consistent on every device. */
+export function introLine(name: string): string {
+  const lines = ["Estoy listo.", "Que comience el desafío.", "No daré un paso atrás.", "Demuestra tu fuerza."];
+  return lines[name.length % lines.length];
+}
+
+function rivalryLine(a: string, b: string): string | null {
+  const pair = [a, b].sort().join("|");
+  const rivalries: Record<string, string> = {
+    [ ["Rey Aldric", "Rey Oscuro"].sort().join("|") ]: "Una antigua rivalidad decidirá este combate.",
+    [ ["Brom", "Titán Esmeralda"].sort().join("|") ]: "La fuerza contra la resistencia: nadie retrocede.",
+    [ ["Lyra", "Ícaro Fénix"].sort().join("|") ]: "Dos llamas se enfrentan por la supremacía.",
+    [ ["Comandante Vex", "Cyra"].sort().join("|") ]: "Una disputa táctica llega al campo de batalla.",
+    [ ["Samurai Hideo", "Asesino Sombrío"].sort().join("|") ]: "Honor y sombras se cruzan una vez más.",
+    [ ["Reina del Hielo", "Guerrera Glacia Celeste"].sort().join("|") ]: "El poder glacial será puesto a prueba.",
+  };
+  return rivalries[pair] ?? null;
+}
+
+function victoryLine(name: string): string {
+  const lines = ["¡La victoria es mía!", "Mi fuerza prevaleció.", "Este combate ha terminado.", "¡Aún queda mucho por demostrar!"];
+  return lines[name.length % lines.length];
+}
+
+/** A 3 vs 3 match: each battle is a 1 vs 1 fight; losers are eliminated, winners keep their damage. */
+export class FightEngine {
+  readonly config: MatchConfig;
+  readonly teams: [Fighter[], Fighter[]];
+  fighters: [Fighter, Fighter];
+  projectiles: Projectile[] = [];
+  effects: Effect[] = [];
+  popups: Popup[] = [];
+  /** Hits and damage of the combo each side is currently landing. */
+  comboHits: [number, number] = [0, 0];
+  comboDamage: [number, number] = [0, 0];
+  comboShow: [number, number] = [0, 0];
+  /** Survival mode: opponents beaten so far. */
+  wins = 0;
+  phase: Phase = "intro";
+  phaseTime = 0;
+  battle = 0;
+  timeLeft = ROUND_TIME;
+  message = "";
+  messageSub = "";
+  paused = false;
+  shake = 0;
+  flashTime = 0;
+  flashColor = "#ffffff";
+  matchWinner: 0 | 1 | null = null;
+  onEvent: ((e: EngineEvent) => void) | null = null;
+  private brain: CpuBrain | null;
+  private difficulty: Difficulty;
+  private baseDifficulty: Difficulty;
+  private input: InputManager;
+  private roundWinner: 0 | 1 | null = null;
+  private clock = 0;
+  private tapC: [number, number] = [-10, -10];
+  private tapD: [number, number] = [-10, -10];
+  private swapCooldown: [number, number] = [0, 0];
+  private assistCooldown: [number, number] = [0, 0];
+  private teamAttackCooldown: [number, number] = [0, 0];
+  private bossAreaClock = 0;
+  private bossAreaWarned = false;
+  /** Tracks the last distinct special landed by each side for two-power fusion. */
+  private lastPowerHit: [ { id: string; time: number } | null, { id: string; time: number } | null ] = [null, null];
+  /** Presentación cinematográfica del remate final. */
+  finisher: { name: string; color: string; time: number } | null = null;
+  /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
+  stageHazardTime = 0;
+  stageHazardWarning = false;
+  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist", characterId?: string) => void) | null = null;
+
+  constructor(config: MatchConfig, input: InputManager) {
+    this.config = config;
+    this.input = input;
+    const teamSize = config.teamSize ?? 3;
+    const t0 = config.teams[0].slice(0, teamSize).map((c) => new Fighter(c, 0, LEFT_WALL + 180, 1));
+    const t1 = config.teams[1].slice(0, teamSize).map((c) => new Fighter(c, 1, RIGHT_WALL - 180, -1));
+    this.baseDifficulty = config.difficulty;
+    this.difficulty = { ...config.difficulty };
+    const cpuScale = config.player2 === "cpu" ? config.difficulty.damageScale : 1;
+    for (const f of t1) f.damageScale = cpuScale * (f.char.boss ? 1.1 : 1);
+    this.teams = [t0, t1];
+    this.fighters = [t0[0], t1[0]];
+    this.brain = config.player2 === "cpu" ? new CpuBrain(this.difficulty) : null;
+    this.startBattle();
+  }
+
+  setPaused(value: boolean) {
+    this.paused = value;
+  }
+
+  /** Restarts a training drill without rebuilding the React scene. */
+  resetTraining() {
+    if (!this.config.training) return;
+    const [a, b] = this.fighters;
+    a.enter(LEFT_WALL + 180, 1);
+    b.enter(RIGHT_WALL - 180, -1);
+    a.hp = a.maxHp;
+    b.hp = b.maxHp;
+    a.power = POWER_MAX;
+    b.power = POWER_MAX;
+    a.eliminated = false;
+    b.eliminated = false;
+    this.projectiles = [];
+    this.effects = [];
+    this.popups = [];
+    this.comboHits = [0, 0];
+    this.comboDamage = [0, 0];
+    this.comboShow = [0, 0];
+    this.timeLeft = ROUND_TIME;
+    this.phase = "fight";
+    this.phaseTime = 0;
+    this.message = "PRÁCTICA REINICIADA";
+    this.messageSub = "Vida y energía restauradas";
+    this.matchWinner = null;
+    this.roundWinner = null;
+    this.paused = false;
+  }
+
+  private startBattle() {
+    const a = !this.fighters[0].eliminated
+      ? this.fighters[0]
+      : (this.teams[0].find((f) => !f.eliminated) ?? this.teams[0][0]);
+    const b = !this.fighters[1].eliminated
+      ? this.fighters[1]
+      : (this.teams[1].find((f) => !f.eliminated) ?? this.teams[1][0]);
+    this.fighters = [a, b];
+    a.enter(LEFT_WALL + 180, 1);
+    b.enter(RIGHT_WALL - 180, -1);
+    this.projectiles = [];
+    this.effects = [];
+    this.timeLeft = ROUND_TIME;
+    this.phase = "intro";
+    this.phaseTime = 0;
+    this.roundWinner = null;
+    this.shake = 0;
+    this.battle += 1;
+    this.comboHits = [0, 0];
+    this.comboDamage = [0, 0];
+    this.comboShow = [0, 0];
+    this.popups = [];
+    this.message = this.battleLabel();
+    const rivalry = rivalryLine(a.char.name, b.char.name);
+    this.messageSub = rivalry
+      ? `¡RIVALIDAD! ${rivalry}`
+      : `EQUIPO ${this.teams[0].filter((f) => !f.eliminated).map((f) => f.char.name).join(" / ")}  VS  ${this.teams[1].filter((f) => !f.eliminated).map((f) => f.char.name).join(" / ")}`;
+    this.brain?.reset();
+    this.lastPowerHit = [null, null];
+    this.finisher = null;
+    this.stageHazardTime = 0;
+    this.stageHazardWarning = false;
+    this.bossAreaClock = 0;
+    this.bossAreaWarned = false;
+  }
+
+  battleLabel(): string {
+    if (this.config.training) return "ENTRENAMIENTO";
+    if (this.fighters[1].char.boss) return "¡JEFE FINAL!";
+    if (this.config.survival) return `RACHA ${this.wins}`;
+    return `COMBATE ${this.battle}`;
+  }
+
+  step(dt: number) {
+    if (this.paused || this.phase === "end") {
+      this.input.consumePresses();
+      return;
+    }
+
+    this.phaseTime += dt;
+    if (this.finisher) this.finisher.time += dt;
+    this.flashTime = Math.max(0, this.flashTime - dt);
+    for (const e of this.effects) e.t += dt;
+    this.effects = this.effects.filter((e) => e.t < 0.5);
+    for (const p of this.popups) p.t += dt;
+    this.popups = this.popups.filter((p) => p.t < 0.9);
+    for (const i of [0, 1] as const) this.comboShow[i] = Math.max(0, this.comboShow[i] - dt);
+    this.shake = Math.max(0, this.shake - dt * 30);
+
+    if (this.phase === "intro") {
+      this.message = this.phaseTime < 1.2 ? this.battleLabel() : "¡PELEA!";
+      this.updateFighters(dt, noCommand(), noCommand());
+      if (this.phaseTime >= 1.9) {
+        this.phase = "fight";
+        this.phaseTime = 0;
+        this.message = "";
+      }
+    } else if (this.phase === "ko") {
+      this.updateFighters(dt, noCommand(), noCommand());
+      this.updateProjectiles(dt);
+      if (this.phaseTime >= 2.2) this.finishBattle();
+    } else {
+      if (this.config.training) this.refillTraining(dt);
+      else this.timeLeft = Math.max(0, this.timeLeft - dt);
+      const [c1, c2] = this.readCommands(dt);
+      this.clock += dt;
+      this.handleSwap(0, dt, c1);
+      this.handleAssist(0, dt, c1);
+      this.handleTeamAttack(0, dt, c1);
+      if (this.config.player2 === "human") { this.handleSwap(1, dt, c2); this.handleAssist(1, dt, c2); this.handleTeamAttack(1, dt, c2); }
+      this.updateFighters(dt, c1, c2);
+      this.spawnShots();
+      this.updateProjectiles(dt);
+      this.resolveHits();
+      this.updateStageHazard(dt);
+      this.separate();
+      this.checkRoundEnd();
+    }
+
+    this.processEvents();
+    this.input.consumePresses();
+  }
+
+  private humanCommand(p: 0 | 1): Command {
+    const i = this.input;
+    const left = i.isHeld(p, "left");
+    const right = i.isHeld(p, "right");
+    const moveX: -1 | 0 | 1 = right && !left ? 1 : left && !right ? -1 : 0;
+    const s1 = i.wasPressed(p, "s1");
+    const s2 = i.wasPressed(p, "s2");
+    const s3 = i.wasPressed(p, "s3");
+    const s4 = i.wasPressed(p, "s4");
+    const d1 = i.wasPressed(p, "d1");
+    const d2 = i.wasPressed(p, "d2");
+    const d3 = i.wasPressed(p, "d3");
+    const d4 = i.wasPressed(p, "d4");
+    return {
+      moveX,
+      down: i.isHeld(p, "down"),
+      jump: i.wasPressed(p, "up"),
+      a: i.wasPressed(p, "a"),
+      b: i.wasPressed(p, "b"),
+      c: i.wasPressed(p, "c"),
+      d: i.wasPressed(p, "d"),
+      special: s1 ? 0 : s2 ? 1 : s3 ? 2 : s4 ? 3 : -1,
+      defense: d1 ? 0 : d2 ? 1 : d3 ? 2 : d4 ? 3 : -1,
+      super: i.wasPressed(p, "sup"),
+      grab: i.wasPressed(p, "grab"),
+      evade: i.wasPressed(p, "evade"),
+      parry: i.wasPressed(p, "parry"),
+      assist: i.wasPressed(p, "assist"),
+      team: i.wasPressed(p, "team"),
+    };
+  }
+
+  private readCommands(dt: number): [Command, Command] {
+    const c1 = this.humanCommand(0);
+    const c2 = this.brain
+      ? this.brain.decide(dt, this.fighters[1], this.fighters[0])
+      : this.config.player2 === "dummy"
+        ? noCommand()
+        : this.humanCommand(1);
+    return [c1, c2];
+  }
+
+  private updateFighters(dt: number, c1: Command, c2: Command) {
+    this.fighters[0].update(dt, c1, this.fighters[1]);
+    this.fighters[1].update(dt, c2, this.fighters[0]);
+  }
+
+  /** Training: the player never runs out of health or power, the dummy heals once the combo ends. */
+  private refillTraining(dt: number) {
+    this.timeLeft = ROUND_TIME;
+    const [a, b] = this.fighters;
+    a.hp = a.maxHp;
+    a.power = POWER_MAX;
+    if (b.stun <= 0 && b.downTimer <= 0 && b.blockStun <= 0 && !b.downPending) {
+      b.hp = Math.min(b.maxHp, b.hp + 120 * dt);
+      if (b.hp > b.maxHp - 1) b.hp = b.maxHp;
+    }
+    for (const i of [0, 1] as const) {
+      const f = this.fighters[i];
+      if (f.power < POWER_MAX) f.power = Math.min(POWER_MAX, f.power + 40 * dt);
+    }
+  }
+
+  private spawnShots() {
+    for (const idx of [0, 1] as const) {
+      const f = this.fighters[idx];
+      const m = f.wantShot;
+      if (!m) continue;
+      const x = f.x + f.facing * 46;
+      this.projectiles.push(new Projectile(m, idx, x, f.facing));
+      this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
+      f.wantShot = null;
+    }
+  }
+
+  private updateProjectiles(dt: number) {
+    for (const p of this.projectiles) p.update(dt);
+    this.projectiles = this.projectiles.filter((p) => p.alive);
+  }
+
+  private resolveHits() {
+    // Collect every hit first so simultaneous attacks both land (fair trades).
+    const pending: Array<{ att: 0 | 1; dir: 1 | -1; move: MoveDef }> = [];
+
+    for (const idx of [0, 1] as const) {
+      const att = this.fighters[idx];
+      const def = this.fighters[1 - idx];
+      const m = att.move;
+      if (!m || m.kind === "projectile") continue;
+      const slice = att.activeSlice();
+      if (slice < 0 || slice < att.hitsDone) continue;
+      if (m.grab && (!def.grounded || def.downTimer > 0)) continue;
+      const hb = att.hitRect();
+      if (!hb || !overlaps(hb, def.hurtbox)) continue;
+      att.hitsDone = slice + 1;
+      pending.push({ att: idx, dir: att.facing, move: m });
+    }
+
+    // Projectiles from opposite sides collide: the stronger one survives, equals cancel out.
+    for (let i = 0; i < this.projectiles.length; i++) {
+      for (let j = i + 1; j < this.projectiles.length; j++) {
+        const a = this.projectiles[i];
+        const b = this.projectiles[j];
+        if (!a.alive || !b.alive || a.owner === b.owner || !overlaps(a.box, b.box)) continue;
+        if (a.move.cost > b.move.cost) b.alive = false;
+        else if (a.move.cost < b.move.cost) a.alive = false;
+        else {
+          a.alive = false;
+          b.alive = false;
+        }
+        this.effects.push({ x: (a.x + b.x) / 2, y: GROUND_Y - a.height, t: 0, kind: "block" });
+      }
+    }
+
+    for (const p of this.projectiles) {
+      // quien está rodando, caído o invulnerable deja pasar el proyectil
+      const target = this.fighters[1 - p.owner];
+      if (target.invuln > 0 || target.downTimer > 0) continue;
+      if (!p.alive) continue;
+      const def = this.fighters[1 - p.owner];
+      if (overlaps(p.box, def.hurtbox)) {
+        p.alive = false;
+        pending.push({ att: p.owner, dir: p.dir, move: p.move });
+      }
+    }
+
+    for (const h of pending) this.applyHit(h.att, h.dir, h.move);
+    this.projectiles = this.projectiles.filter((p) => p.alive);
+  }
+
+  private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef) {
+    if (this.phase !== "fight") return;
+    const att = this.fighters[attIdx];
+    const def = this.fighters[1 - attIdx];
+    if (def.ko || def.downTimer > 0 || def.invuln > 0) return;
+
+    // Defensas especiales activas.
+    const dd = def.defense;
+    const isProj = move.kind === "projectile";
+    if (dd && def.facing === -dir && !move.grab && !move.unblockable) {
+      if (dd.type === "counter") {
+        this.counterHit(attIdx, move, dd);
+        return;
+      }
+      if (dd.type === "shield") {
+        this.guardHit(attIdx, dir, move, dd, isProj);
+        return;
+      }
+    }
+    const buffMult = def.buff ? 1 - (def.buff.reduction ?? 0) : 1;
+
+    // Highs/lows: lows must be blocked crouching, overheads standing. Throws ignore blocking.
+    const wrongGuard =
+      (move.level === "low" && !def.crouching) || (move.level === "overhead" && def.crouching);
+    const facingAttack = def.facing === -dir;
+    const perfectParry = def.parryWindow > 0 && facingAttack && !move.unblockable && !wrongGuard;
+    const blocked = (def.blocking && facingAttack && !move.unblockable && !wrongGuard) || perfectParry;
+    const fx = def.x - dir * 30;
+    const fy = def.y - 90;
+    const counter = !blocked && def.move !== null && def.moveTime < def.move.startup;
+    const fresh = def.stun <= 0 && def.blockStun <= 0;
+    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (counter ? 1.25 : 1);
+
+    if (att.move === move) att.connected = true;
+
+    if (blocked) {
+      this.onSound?.("block", att.char.id);
+      if (perfectParry) {
+        def.parryWindow = 0;
+        def.blockStun = 0;
+        def.power = Math.min(POWER_MAX, def.power + 22);
+        att.stun = Math.max(att.stun, 0.34);
+        att.blockStun = 0;
+        att.move = null;
+        att.vx = -dir * 95;
+        this.popups.push({ x: def.x, y: def.y - 155, t: 0, text: "¡DEFENSA PERFECTA!", color: "#67e8f9" });
+        this.effects.push({ x: fx, y: fy, t: 0, kind: "max" });
+      } else {
+        const chip = Math.max(1, Math.round(move.damage * 0.15 * mult * buffMult));
+        def.hp = Math.max(0, def.hp - chip);
+        def.blockStun = move.blockstun;
+        def.vx = dir * move.knockback * 0.35;
+        def.power = Math.min(POWER_MAX, def.power + 4);
+        att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
+        this.effects.push({ x: fx, y: fy, t: 0, kind: "block" });
+      }
+    } else {
+      this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id);
+      // Combo bookkeeping: damage shrinks with every hit so long combos cannot kill from full health.
+      if (fresh) {
+        this.comboHits[attIdx] = 0;
+        this.comboDamage[attIdx] = 0;
+      }
+      const n = this.comboHits[attIdx];
+      const comboScale = move.cost > 0 ? Math.max(0.6, 1 - 0.05 * n) : Math.max(0.35, 1 - 0.1 * n);
+      const isPower = !["jab", "hook", "kick", "heavyKick", "crouchJab", "sweep", "airPunch", "airKick", "overhead", "grab"].includes(move.id);
+      const previousPower = this.lastPowerHit[attIdx];
+      const fused = isPower && previousPower !== null && previousPower.id !== move.id && this.clock - previousPower.time <= 1.8;
+      const dmg = Math.max(1, Math.round(move.damage * mult * comboScale * (fused ? 1.28 : 1) * buffMult));
+      if (isPower) this.lastPowerHit[attIdx] = { id: move.id, time: this.clock };
+      def.hp = Math.max(0, def.hp - dmg);
+      if (fused) {
+        this.lastPowerHit[attIdx] = null;
+        this.popups.push({ x: att.x, y: att.y - 198, t: 0, text: "¡FUSIÓN DE DOS PODERES!", color: "#f0abfc" });
+        this.effects.push({ x: (att.x + def.x) / 2, y: def.y - 92, t: 0, kind: "max" });
+        this.shake = Math.max(this.shake, 12);
+      }
+      if (this.config.training && def.hp < 1) def.hp = 1;
+      this.comboHits[attIdx] = n + 1;
+      this.comboDamage[attIdx] += dmg;
+      this.comboShow[attIdx] = 1.6;
+      // Celebrate combo milestones without interrupting combat.
+      const comboCount = this.comboHits[attIdx];
+      if (comboCount === 3 || comboCount === 5 || comboCount === 10 || comboCount === 15) {
+        const text = comboCount >= 15 ? "¡COMBO LEGENDARIO!" : comboCount >= 10 ? "¡COMBO BRUTAL!" : comboCount >= 5 ? "¡BUEN COMBO!" : "¡COMBO!";
+        const color = comboCount >= 10 ? "#fbbf24" : comboCount >= 5 ? "#67e8f9" : "#ffffff";
+        this.popups.push({ x: att.x, y: att.y - 170, t: 0, text, color });
+      }
+
+      def.stun = move.hitstun;
+      if (move.grab) def.grabEscapeWindow = 0.65;
+      def.blockStun = 0;
+      def.blocking = false;
+      def.move = null;
+      def.roll = 0;
+      def.dash = 0;
+      def.vx = def.buff ? 0 : dir * move.knockback;
+      if (def.buff && def.buff.thorns && !isProj) this.thorn(att, def, def.buff.thorns);
+      if (move.launch !== undefined) {
+        def.vy = move.launch;
+        def.downPending = true;
+      } else if (move.knockdown) {
+        def.vy = -260;
+        def.downPending = true;
+      }
+      def.flash = 0.12;
+      def.power = Math.min(POWER_MAX, def.power + 5);
+      att.power = Math.min(POWER_MAX, att.power + move.energy + (counter ? 6 : 0));
+      this.shake = Math.max(this.shake, move.grab ? 14 : 10);
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit" });
+      if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
+      else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
+      else if (wrongGuard && def.blocking)
+        this.popups.push({
+          x: def.x,
+          y: def.y - 150,
+          t: 0,
+          text: move.level === "low" ? "¡GOLPE BAJO!" : "¡GOLPE ALTO!",
+          color: "#93c5fd",
+        });
+    }
+
+    if (def.hp <= 0) {
+      const isSuperFinish = move.cost > 0;
+      if (isSuperFinish) {
+        // A super that closes the round receives a distinct finisher presentation.
+        this.popups.push({
+          x: (att.x + def.x) / 2,
+          y: Math.min(att.y, def.y) - 205,
+          t: 0,
+          text: "¡REMATE SUPREMO!",
+          color: att.char.palette.glow,
+        });
+        this.effects.push({ x: def.x, y: def.y - 90, t: 0, kind: "super" });
+        this.finisher = { name: move.name, color: att.char.palette.glow, time: 0 };
+        this.flashTime = Math.max(this.flashTime, 0.32);
+        this.flashColor = att.char.palette.glow;
+      }
+      this.beginRoundEnd(attIdx, "¡K.O.!", isSuperFinish ? `REMATE: ${move.name}` : "");
+    }
+  }
+
+  /** Daño de rebote para quien golpea a través de un aura con espinas. */
+  private thorn(att: Fighter, def: Fighter, dmg: number) {
+    att.hp = Math.max(this.config.training ? 1 : 0, att.hp - dmg);
+    att.flash = 0.1;
+    this.effects.push({ x: att.x, y: att.y - 80, t: 0, kind: "block" });
+    void def;
+  }
+
+  /** Barrera activa: el golpe casi no hace daño ni empuja y el proyectil se absorbe. */
+  private guardHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, d: DefSpec, isProj: boolean) {
+    const att = this.fighters[attIdx];
+    const def = this.fighters[1 - attIdx];
+    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale;
+    const dmg = Math.max(1, Math.round(move.damage * mult * (1 - (d.reduction ?? 0.7))));
+    def.hp = Math.max(this.config.training ? 1 : 0, def.hp - dmg);
+    def.vx = dir * move.knockback * 0.15;
+    def.power = Math.min(POWER_MAX, def.power + (isProj ? 10 : 4));
+    att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
+    if (att.move === move) att.connected = true;
+    this.onSound?.("block", att.char.id);
+    this.effects.push({ x: def.x - dir * 30, y: def.y - 90, t: 0, kind: "block" });
+    this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: isProj ? "¡ABSORBIDO!" : "¡BARRERA!", color: d.color });
+    if (def.hp <= 0) this.beginRoundEnd(attIdx, "¡K.O.!", "");
+  }
+
+  /** Parada: anula el golpe y contraataca. */
+  private counterHit(attIdx: 0 | 1, move: MoveDef, d: DefSpec) {
+    const att = this.fighters[attIdx];
+    const def = this.fighters[1 - attIdx];
+    const defIdx = (1 - attIdx) as 0 | 1;
+    def.defense = null;
+    def.defTime = 0;
+    def.invuln = Math.max(def.invuln, 0.25);
+    def.power = Math.min(POWER_MAX, def.power + 15);
+    this.shake = Math.max(this.shake, 8);
+    this.onSound?.("block", def.char.id);
+    this.effects.push({ x: def.x + def.facing * 30, y: def.y - 90, t: 0, kind: "max" });
+    if (move.kind === "projectile") {
+      this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡PARADA!", color: d.color });
+      return;
+    }
+    const dmg = Math.max(1, Math.round((d.counterDmg ?? 10) * def.char.power * def.damageScale));
+    att.hp = Math.max(this.config.training ? 1 : 0, att.hp - dmg);
+    att.stun = 0.4;
+    att.blockStun = 0;
+    att.move = null;
+    att.vx = (att.x < def.x ? -1 : 1) * 240;
+    att.flash = 0.12;
+    this.effects.push({ x: att.x, y: att.y - 90, t: 0, kind: "hit" });
+    this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAATAQUE!", color: d.color });
+    if (att.hp <= 0) this.beginRoundEnd(defIdx, "¡K.O.!", "");
+  }
+
+  /** Ráfaga repulsora: aleja y aturde al rival cercano. */
+  private repel(owner: Fighter, d: DefSpec) {
+    const foe = this.fighters[owner === this.fighters[0] ? 1 : 0];
+    this.effects.push({ x: owner.x, y: owner.y - 70, t: 0, kind: "super" });
+    if (foe.ko || foe.invuln > 0 || foe.downTimer > 0 || Math.abs(foe.x - owner.x) > (d.range ?? 120)) return;
+    const dir: 1 | -1 = foe.x >= owner.x ? 1 : -1;
+    foe.vx = dir * (d.force ?? 400);
+    foe.stun = Math.max(foe.stun, d.stun ?? 0.3);
+    foe.blockStun = 0;
+    foe.move = null;
+    foe.dash = 0;
+    foe.flash = 0.1;
+    foe.hp = Math.max(this.config.training ? 1 : 0, foe.hp - Math.round((d.dmg ?? 3) * owner.char.power));
+    this.effects.push({ x: foe.x, y: foe.y - 90, t: 0, kind: "hit" });
+    if (foe.hp <= 0) this.beginRoundEnd(owner === this.fighters[0] ? 0 : 1, "¡K.O.!", "");
+  }
+
+  /** Ciclos de peligro por escenario: aviso claro, impacto localizado y ventana para esquivar. */
+  private updateStageHazard(dt: number) {
+    if (this.config.training) return;
+    // Los jefes lanzan una onda de área con aviso visual y ventana para esquivar.
+    const bossIndex = this.fighters.findIndex((f) => f.char.boss);
+    if (bossIndex >= 0) {
+      this.bossAreaClock += dt;
+      const boss = this.fighters[bossIndex as 0 | 1];
+      const target = this.fighters[(1 - bossIndex) as 0 | 1];
+      if (this.bossAreaClock >= 7.5 && !this.bossAreaWarned) {
+        this.bossAreaWarned = true;
+        this.popups.push({ x: boss.x, y: boss.y - 210, t: 0, text: "¡EL JEFE CARGA UNA ONDA DE ÁREA!", color: boss.char.palette.glow });
+        this.effects.push({ x: boss.x, y: boss.y - 90, t: 0, kind: "max" });
+      }
+      if (this.bossAreaClock >= 8.35) {
+        this.bossAreaClock = 0;
+        this.bossAreaWarned = false;
+        if (Math.abs(target.x - boss.x) < 235 && target.invuln <= 0 && target.downTimer <= 0) {
+          const damage = Math.max(5, Math.round(11 * boss.damageScale));
+          target.hp = Math.max(0, target.hp - damage);
+          target.stun = Math.max(target.stun, 0.28);
+          target.vx = (target.x >= boss.x ? 1 : -1) * 210;
+          target.flash = 0.18;
+          this.popups.push({ x: target.x, y: target.y - 175, t: 0, text: "¡ONDA DE ÁREA!", color: boss.char.palette.glow });
+          this.effects.push({ x: target.x, y: target.y - 85, t: 0, kind: "super" });
+          this.shake = Math.max(this.shake, 13);
+          this.onSound?.("super", boss.char.id);
+        } else {
+          this.popups.push({ x: boss.x, y: boss.y - 170, t: 0, text: "¡ONDA ESQUIVADA!", color: "#86efac" });
+        }
+      }
+    } else {
+      this.bossAreaClock = 0;
+      this.bossAreaWarned = false;
+    }
+    const stage = this.config.stage.id;
+    const profiles: Record<string, { warning: string; impact: string; x: number; radius: number; damage: number; color: string }> = {
+      volcan: { warning: "¡EL CRÁTER VA A ERUPCIONAR!", impact: "eruption", x: 480, radius: 92, damage: 8, color: "#fb923c" },
+      bosque: { warning: "¡RAÍCES SALVAJES! ¡SALTA!", impact: "roots", x: 480, radius: 105, damage: 6, color: "#86efac" },
+      puerto: { warning: "¡RÁFAGA DEL PUERTO! ¡AGÁCHATE!", impact: "gust", x: 480, radius: 150, damage: 5, color: "#7dd3fc" },
+      mazmorra: { warning: "¡ROCAS SOBRE LA ARENA!", impact: "rocks", x: 300, radius: 80, damage: 7, color: "#c4b5fd" },
+    };
+    const profile = profiles[stage];
+    if (!profile) return;
+    this.stageHazardTime = (this.stageHazardTime + dt) % 11;
+    const warning = this.stageHazardTime >= 7.2 && this.stageHazardTime < 8;
+    if (warning && !this.stageHazardWarning) {
+      this.stageHazardWarning = true;
+      this.popups.push({ x: profile.x, y: GROUND_Y - 190, t: 0, text: profile.warning, color: profile.color });
+    }
+    if (this.stageHazardTime >= 8 && this.stageHazardTime < 8.45 && this.stageHazardTime - dt < 8) {
+      this.onSound?.("hazard");
+      this.effects.push({ x: profile.x, y: GROUND_Y - 80, t: 0, kind: "max" });
+      this.shake = Math.max(this.shake, 10);
+      for (const f of this.fighters) {
+        const inZone = Math.abs(f.x - profile.x) < profile.radius;
+        const vulnerable = stage === "puerto" ? f.grounded : f.grounded && f.y >= GROUND_Y - 8;
+        if (inZone && vulnerable && f.invuln <= 0 && f.downTimer <= 0) {
+          // Saltar/esquivar antes del impacto evita el daño: los peligros nunca son inevitables.
+          if (f.roll > 0 || f.vy < -120 || f.blocking && stage === "puerto") continue;
+          f.hp = Math.max(1, f.hp - profile.damage);
+          f.stun = Math.max(f.stun, 0.16);
+          f.vy = stage === "bosque" ? -220 : -160;
+          f.downPending = true;
+          f.flash = 0.12;
+        }
+      }
+    }
+    if (this.stageHazardTime < 7.2) this.stageHazardWarning = false;
+  }
+
+  private processEvents() {
+    for (const f of this.fighters) {
+      for (const ev of f.events) {
+        if (ev === "super") {
+          this.flashTime = 0.4;
+          this.flashColor = f.char.palette.glow;
+          this.onSound?.("super", f.char.id);
+          this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super" });
+        } else if (ev === "max") {
+          this.flashTime = 0.25;
+          this.flashColor = f.char.palette.glow;
+          this.effects.push({ x: f.x, y: f.y - 70, t: 0, kind: "max" });
+        } else if (ev === "def" && f.defense) {
+          this.effects.push({ x: f.x, y: f.y - 70, t: 0, kind: "block" });
+        } else if (ev === "buff" && f.buff) {
+          this.effects.push({ x: f.x, y: f.y - 70, t: 0, kind: "max" });
+          this.popups.push({ x: f.x, y: f.y - 155, t: 0, text: f.buff.name.toUpperCase(), color: f.buff.color });
+        } else if (ev === "repel" && f.defense) {
+          this.repel(f, f.defense);
+        } else if (ev === "throwEscape") {
+          this.popups.push({ x: f.x, y: f.y - 155, t: 0, text: "¡ESCAPE DE AGARRE!", color: "#86efac" });
+          this.effects.push({ x: f.x, y: f.y - 75, t: 0, kind: "block" });
+        }
+      }
+      f.events.length = 0;
+    }
+  }
+
+  /** Asistencia ofensiva normal o rescate defensivo si el activo está aturdido. */
+  private handleAssist(idx: 0 | 1, dt: number, command: Command) {
+    this.assistCooldown[idx] = Math.max(0, this.assistCooldown[idx] - dt);
+    if (!command.assist || this.assistCooldown[idx] > 0) return;
+    const active = this.fighters[idx];
+    const partner = this.teams[idx].find((f) => f !== active && !f.eliminated);
+    if (!partner || active.power < 25) return;
+    const rescue = active.stun > 0 || active.blockStun > 0 || active.downTimer > 0 || active.downPending;
+    if (rescue) {
+      // El compañero corta la presión y entra de inmediato; el luchador rescatado conserva su vida.
+      active.stun = 0;
+      active.blockStun = 0;
+      active.downTimer = 0;
+      active.downPending = false;
+      active.vx = 0;
+      active.vy = 0;
+      active.move = null;
+      active.invuln = Math.max(active.invuln, 0.7);
+      const x = active.x;
+      const facing = active.facing;
+      partner.enter(x, facing);
+      partner.invuln = 0.55;
+      this.fighters[idx] = partner;
+      active.power -= 25;
+      this.assistCooldown[idx] = 8;
+      this.effects.push({ x, y: GROUND_Y - 95, t: 0, kind: "max" });
+      this.popups.push({ x, y: GROUND_Y - 205, t: 0, text: `¡RESCATE ${partner.char.name.toUpperCase()}!`, color: partner.char.palette.glow });
+      this.message = "¡RELEVO DE EMERGENCIA!";
+      this.messageSub = `${active.char.name} fue rescatado por ${partner.char.name}`;
+      this.onSound?.("assist", partner.char.id);
+      return;
+    }
+    if (active.move !== null || active.stun > 0 || active.blockStun > 0 || active.downTimer > 0) return;
+    active.power -= 25;
+    this.assistCooldown[idx] = 6;
+    const dir = active.facing;
+    const glow = partner.char.palette.glow;
+    const assistMove: MoveDef = {
+      id: `assist-${partner.char.id}`, name: `Asistencia ${partner.char.name}`, kind: "projectile", button: "punch", stance: "stand", motion: null,
+      cost: 0, startup: 0, active: 0.1, recovery: 0.1, damage: 9 + partner.char.power * 2, hitstun: 0.22, blockstun: 0.12,
+      knockback: 105, energy: 0, knockdown: false,
+      projectile: { speed: 520 + partner.char.speed * 25, y: 88, w: 58, h: 38, core: "#ffffff", glow, shape: "orb", life: 1.15 },
+      pose: {},
+    };
+    const x = active.x + dir * 52;
+    this.projectiles.push(new Projectile(assistMove, idx, x, dir));
+    this.effects.push({ x, y: GROUND_Y - 88, t: 0, kind: "super" });
+    this.popups.push({ x: active.x, y: active.y - 205, t: 0, text: `¡ASISTENCIA ${partner.char.name.toUpperCase()}!`, color: glow });
+    this.onSound?.("assist", partner.char.id);
+  }
+
+  /** Ataque doble: el activo y su compañero lanzan poderes sincronizados. */
+  private handleTeamAttack(idx: 0 | 1, dt: number, command: Command) {
+    this.teamAttackCooldown[idx] = Math.max(0, this.teamAttackCooldown[idx] - dt);
+    if (!command.team || this.teamAttackCooldown[idx] > 0) return;
+    const active = this.fighters[idx];
+    const partner = this.teams[idx].find((f) => f !== active && !f.eliminated);
+    if (!partner || active.power < 55 || active.move !== null || active.stun > 0 || active.blockStun > 0 || active.downTimer > 0) return;
+    active.power -= 55;
+    this.teamAttackCooldown[idx] = 10;
+    const dir = active.facing;
+    const launch = (owner: 0 | 1, fighter: Fighter, offset: number, scale: number) => {
+      const glow = fighter.char.palette.glow;
+      const move: MoveDef = {
+        id: `duo-${fighter.char.id}-${this.clock.toFixed(2)}`, name: `Ataque combinado ${fighter.char.name}`, kind: "projectile", button: "punch", stance: "stand", motion: null,
+        cost: 0, startup: 0, active: 0.1, recovery: 0.1, damage: Math.round((10 + fighter.char.power * 2) * scale), hitstun: 0.28, blockstun: 0.14,
+        knockback: 125, energy: 0, knockdown: false,
+        projectile: { speed: 500 + fighter.char.speed * 22, y: 88 + offset, w: 62, h: 42, core: "#ffffff", glow, shape: "orb", life: 1.2 }, pose: {},
+      };
+      this.projectiles.push(new Projectile(move, owner, active.x + dir * (48 + offset * 0.2), dir));
+    };
+    launch(idx, active, -13, 1);
+    launch(idx, partner, 13, 1.2);
+    this.effects.push({ x: active.x + dir * 55, y: GROUND_Y - 100, t: 0, kind: "max" });
+    this.popups.push({ x: active.x, y: active.y - 220, t: 0, text: `¡ATAQUE DOBLE ${partner.char.name.toUpperCase()}!`, color: partner.char.palette.glow });
+    this.onSound?.("assist", partner.char.id);
+  }
+
+  /** C+D (pressed together) swaps the active fighter for the next one in the team, keeping its HP. */
+  private handleSwap(idx: 0 | 1, dt: number, c: Command) {
+    this.swapCooldown[idx] = Math.max(0, this.swapCooldown[idx] - dt);
+    if (c.c) this.tapC[idx] = this.clock;
+    if (c.d) this.tapD[idx] = this.clock;
+    const now = this.clock;
+    const pair =
+      Math.abs(this.tapC[idx] - this.tapD[idx]) < 0.07 && now - Math.max(this.tapC[idx], this.tapD[idx]) < 0.07;
+    if (!(c.c || c.d) || !pair || this.swapCooldown[idx] > 0) return;
+
+    const cur = this.fighters[idx];
+    const comboTag = this.comboHits[idx] >= 2 && cur.move !== null && cur.connected;
+    if ((!comboTag && (cur.stun > 0 || cur.blockStun > 0 || cur.downTimer > 0 || cur.roll > 0 || cur.move !== null)) || !cur.grounded) {
+      return;
+    }
+    const next = this.teams[idx].find((f) => f !== cur && !f.eliminated);
+    if (!next) return;
+
+    cur.move = null;
+    cur.blocking = false;
+    cur.crouching = false;
+    cur.vx = 0;
+    cur.vy = 0;
+    const tagX = cur.x;
+    const tagFacing = cur.facing;
+    cur.invuln = Math.max(cur.invuln, 0.25);
+    next.enter(tagX, tagFacing);
+    next.invuln = 0.28;
+    this.fighters[idx] = next;
+    this.swapCooldown[idx] = comboTag ? 1.4 : 0.6;
+    this.effects.push({ x: next.x, y: next.y - 80, t: 0, kind: "shot" });
+    this.popups.push({ x: next.x, y: next.y - 185, t: 0, text: comboTag ? "¡CAMBIO EN COMBO!" : `¡ENTRA ${next.char.name.toUpperCase()}!`, color: next.char.palette.glow });
+    this.message = `¡ENTRA ${next.char.name.toUpperCase()}!`;
+    this.messageSub = `${cur.char.name} sale del combate`;
+    c.c = false;
+    c.d = false;
+  }
+
+  private separate() {
+    const [a, b] = this.fighters;
+    // Con el zoom fijo, ambos deben caber siempre en pantalla.
+    const maxSep = WIDTH / CAM_ZOOM - 150;
+    const gap = Math.abs(b.x - a.x);
+    if (gap > maxSep) {
+      const pull = (gap - maxSep) / 2;
+      const s = b.x >= a.x ? 1 : -1;
+      a.x = clampX(a.x + s * pull);
+      b.x = clampX(b.x - s * pull);
+    }
+    if (!a.grounded || !b.grounded) return;
+    const minDist = 46;
+    const d = b.x - a.x;
+    const ad = Math.abs(d);
+    if (ad >= minDist) return;
+    const push = (minDist - ad) / 2;
+    const dir = d >= 0 ? 1 : -1;
+    a.x = clampX(a.x - dir * push);
+    b.x = clampX(b.x + dir * push);
+  }
+
+  private checkRoundEnd() {
+    const [a, b] = this.fighters;
+    if (a.hp <= 0 && b.hp <= 0) {
+      this.beginRoundEnd(null, "¡DOBLE K.O.!", "");
+    } else if (a.hp <= 0) {
+      this.beginRoundEnd(1, "¡K.O.!", "");
+    } else if (b.hp <= 0) {
+      this.beginRoundEnd(0, "¡K.O.!", "");
+    } else if (this.timeLeft <= 0) {
+      if (a.hp === b.hp) this.beginRoundEnd(null, "¡EMPATE!", "");
+      else this.beginRoundEnd(a.hp > b.hp ? 0 : 1, "¡TIEMPO!", "");
+    }
+  }
+
+  private beginRoundEnd(winner: 0 | 1 | null, message: string, sub: string) {
+    if (this.phase !== "fight") return;
+    this.phase = "ko";
+    this.phaseTime = 0;
+    this.roundWinner = winner;
+    this.message = message;
+    this.messageSub = winner === null
+      ? (sub || `${this.fighters[0].char.name} y ${this.fighters[1].char.name}: combate igualado.`)
+      : `${sub ? `${sub} · ` : ""}${this.fighters[winner].char.name}: ${victoryLine(this.fighters[winner].char.name)} · ${this.fighters[1 - winner].char.name} ha caído.`;
+    this.shake = 22;
+    this.projectiles = [];
+    for (const f of this.fighters) {
+      f.blocking = false;
+      f.won = false;
+    }
+    if (winner !== null) this.fighters[winner].won = true;
+  }
+
+  /** Eliminates the loser of the battle, then starts the next battle or ends the match. */
+  private finishBattle() {
+    const [a, b] = this.fighters;
+    if (this.roundWinner === null) {
+      a.hp = 0;
+      b.hp = 0;
+    } else {
+      this.fighters[1 - this.roundWinner].hp = 0;
+    }
+    a.eliminated = a.hp <= 0;
+    b.eliminated = b.hp <= 0;
+
+    const alive0 = this.teams[0].some((f) => !f.eliminated);
+    const alive1 = this.teams[1].some((f) => !f.eliminated);
+
+    if (this.config.survival) {
+      if (!alive0) {
+        this.matchWinner = 1;
+        this.phase = "end";
+        this.message = "DERROTA";
+        this.messageSub = `Racha: ${this.wins}`;
+        if (this.config.player2 === "cpu") recordCpuMatch(this.fighters[1].char.id, true);
+        this.onEvent?.({ type: "matchEnd", winner: 1, wins: this.wins });
+        return;
+      }
+      if (!alive1) {
+        this.nextSurvivalOpponent();
+        this.startBattle();
+        return;
+      }
+    }
+
+    if (!alive0 && !alive1) {
+      for (const team of this.teams) {
+        for (const f of team) {
+          f.hp = f.maxHp;
+          f.power = 0;
+          f.eliminated = false;
+        }
+      }
+      this.startBattle();
+      this.messageSub = "EMPATE: revancha";
+      return;
+    }
+
+    if (!alive0 || !alive1) {
+      const winner: 0 | 1 = alive0 ? 0 : 1;
+      this.matchWinner = winner;
+      this.phase = "end";
+      this.message = winner === 0 ? "¡VICTORIA!" : "DERROTA";
+      const victor = winner === 0 ? this.teams[0].find((f) => !f.eliminated) : this.teams[1].find((f) => !f.eliminated);
+      this.messageSub = victor ? `${victor.char.name}: ${victoryLine(victor.char.name)}` : "El combate ha terminado.";
+      if (this.config.player2 === "cpu") {
+        recordCpuMatch(this.fighters[1].char.id, winner === 1);
+      }
+      this.onEvent?.({ type: "matchEnd", winner, wins: this.wins });
+      return;
+    }
+
+    this.startBattle();
+  }
+
+  /** Survival: heals the winner a little and brings in a tougher random rival (a boss every 5th win). */
+  private nextSurvivalOpponent() {
+    this.wins += 1;
+    const winner = this.fighters[0];
+    winner.hp = Math.min(winner.maxHp, winner.hp + 30);
+    winner.power = Math.min(POWER_MAX, winner.power + 50);
+
+    const prev = this.fighters[1].char;
+    const pool = CHARACTERS.filter((c) => c !== prev);
+    const char = this.wins % 5 === 0 ? BOSS : pool[Math.floor(Math.random() * pool.length)];
+    const rival = new Fighter(char, 1, RIGHT_WALL - 180, -1);
+    rival.damageScale = Math.min(2, this.baseDifficulty.damageScale * (1 + 0.06 * this.wins)) * (char.boss ? 1.1 : 1);
+    this.difficulty.aggression = Math.min(0.95, this.baseDifficulty.aggression + 0.03 * this.wins);
+    this.difficulty.reaction = Math.min(0.95, this.baseDifficulty.reaction + 0.03 * this.wins);
+    this.teams[1].length = 0;
+    this.teams[1].push(rival);
+    this.fighters[1] = rival;
+  }
+}

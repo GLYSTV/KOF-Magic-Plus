@@ -1,0 +1,18 @@
+KOF ARCADE — FASE 20: IDENTIDAD DE COMBATE Y PRESENTACIÓN
+
+Cambios incluidos en esta actualización:
+1. Rutas de combo características para los 30 luchadores; cada personaje tiene una secuencia de cancelación propia además de las rutas universales.
+2. Fusión de dos poderes: cuando dos movimientos especiales distintos conectan dentro de 1,8 segundos en el mismo combo, el segundo recibe un aumento moderado de daño y aparece el aviso ¡FUSIÓN DE DOS PODERES! con un efecto de impacto.
+3. Transformación visual progresiva del jefe: el aura y las partículas cambian al bajar del 66% y del 33% de vida. El efecto se dibuja tanto con sprites como con el modelo procedural.
+4. Rivalidades narrativas entre seis parejas de personajes; el encuentro muestra una introducción especial.
+5. Animación de victoria y pose de derrota diferenciadas.
+
+Archivos modificados:
+- src/game/characters.ts
+- src/game/fighter.ts
+- src/game/pose.ts
+- src/game/model.ts
+- src/game/engine.ts
+
+Compatibilidad prevista: React + TypeScript + Vite + Capacitor, controles Android táctiles y teclado. No requiere permisos Android adicionales.
+Validación: ZIP comprobado con unzip -t. La compilación completa y la APK deben confirmarse en GitHub Actions.

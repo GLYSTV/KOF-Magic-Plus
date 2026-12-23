@@ -1,0 +1,16 @@
+KOF ARCADE — FASE 3
+
+Mejoras aplicadas al HUD del combate:
+- Identificación visible de Jugador 1, Jugador 2 o CPU y su lado del equipo.
+- Etiqueta de energía/poder y estado MODO MAX ACTIVO.
+- Roster de los tres integrantes con nombre corto debajo de cada insignia.
+- Se conserva el indicador de luchador activo, las barras individuales de reserva, la vida, la energía, los combos y el temporizador existentes.
+
+Archivos modificados:
+- src/game/render.ts
+
+Se mantienen los sprites, escenarios, controles, lógica de combate y demás recursos originales.
+
+Verificación:
+- ZIP comprobado estructuralmente después de generarlo.
+- No se declara compilación verificada si no se logra ejecutar correctamente el build de Vite.

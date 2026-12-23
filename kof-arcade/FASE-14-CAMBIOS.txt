@@ -1,0 +1,19 @@
+KOF ARCADE - FASE 14: DEFENSA PERFECTA Y PARRY
+
+Cambios incluidos:
+- Se incorpora el botón PAR en los controles táctiles de Android.
+- El jugador 1 también puede activar la parada precisa con la tecla E.
+- El jugador 2 puede usar la tecla decimal del teclado numérico.
+- La parada abre una ventana de 0,17 segundos y requiere estar en el suelo, libre de recuperación y mirando hacia el ataque.
+- Si detiene un golpe bloqueable dentro de esa ventana, evita el daño y el aturdimiento de bloqueo, gana 22 puntos de energía y provoca una breve interrupción del atacante.
+- Los agarres y los ataques imbloqueables no se pueden detener con esta técnica.
+- Los ataques bajos y aéreos conservan sus reglas de guardia: la parada no sustituye la posición correcta contra esos golpes.
+
+Controles Android:
+- Pulsa PAR justo antes de que llegue el golpe enemigo.
+- Mantén al rival al frente; la parada no funciona por la espalda.
+- ESQ sigue siendo la esquiva/rodada y BLQ sigue siendo el bloqueo normal.
+
+Validación:
+- ZIP comprobado con unzip -t.
+- No se declara compilación local; confirmar TypeScript y APK en GitHub Actions.

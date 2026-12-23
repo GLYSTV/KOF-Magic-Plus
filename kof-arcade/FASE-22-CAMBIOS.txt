@@ -1,0 +1,21 @@
+KOF ARCADE — FASE 22: ASISTENCIAS DE EQUIPO, ESCENARIOS ACTIVOS Y SONIDO POR PERSONAJE
+
+Cambios incluidos:
+1. Asistencia del compañero: botón AS en controles táctiles y tecla R (Jugador 1); en teclado para Jugador 2 se usa Enter del teclado numérico. Consume 25 puntos de energía y tiene 6 segundos de recarga. Requiere un compañero no eliminado y que el luchador activo pueda actuar.
+2. Ataque de pareja: la asistencia lanza un proyectil con el color, velocidad y fuerza derivados del personaje que entra a ayudar.
+3. Presentación de equipo: la introducción de cada combate identifica a los compañeros disponibles de ambos equipos; se conservan los mensajes especiales de rivalidad.
+4. Escenarios con peligros propios: bosque (raíces), puerto (ráfaga), mazmorra (rocas) y volcán (erupción). Todos muestran aviso previo y permiten evitar el impacto con salto o esquiva; entrenamiento queda libre de peligros.
+5. Sonido individual: golpes, bloqueos, súper y asistencias reciben una firma tonal estable derivada del ID del luchador. No usa archivos externos, red ni permisos Android.
+6. Ayuda de controles actualizada para mostrar la asistencia.
+
+Archivos modificados:
+- src/game/types.ts
+- src/game/input.ts
+- src/game/engine.ts
+- src/game/sound.ts
+- src/components/TouchControls.tsx
+- src/components/FightScreen.tsx
+- src/components/MenuScreen.tsx
+
+Compatibilidad prevista: React + TypeScript + Vite + Capacitor; controles táctiles Android y teclado.
+Validación: comprobación sintáctica TypeScript/TSX pendiente de completar; la instalación de dependencias agotó el tiempo disponible, por lo que no se declara compilación completa. ZIP debe pasar unzip -t.

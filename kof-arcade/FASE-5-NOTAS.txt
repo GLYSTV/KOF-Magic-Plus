@@ -1,0 +1,11 @@
+KOF ARCADE - FASE 5
+
+Asistencias de equipo:
+- Jugador 1: tecla G o botón AS en pantalla táctil.
+- Jugador 2: Numpad 9 / tecla 9.
+- Un compañero de reserva entra como asistencia y lanza un proyectil sin sustituir al luchador activo.
+- Se prioriza el proyectil especial del personaje; si no existe, se genera una onda de energía con su color característico.
+- Enfriamiento: 6 segundos.
+- El relevo C+D sigue funcionando por separado.
+
+El ZIP conserva el proyecto y los recursos completos de la fase anterior.

@@ -1,0 +1,12 @@
+FASE 26 - JEFES SECRETOS JUGABLES Y ELIMINATORIAS
+
+- Se agregan dos jefes secretos seleccionables: Abaddón Ascendido y Señor del Abismo Eterno.
+- El acceso a cada jefe se valida con los desbloqueos guardados del campeonato.
+- Se incorpora el modo Jefes secretos para disputar combates independientes contra el jefe elegido.
+- Se incorpora el modo Eliminatorias con cuadros de 8 o 16 equipos (3 o 4 rondas).
+- Se conserva el torneo Arcade tradicional con Abaddón como jefe final.
+- El panel de resultado muestra el avance de ronda y el recorrido de eliminatorias.
+- Se mantiene el proyecto íntegro y los recursos de las fases anteriores.
+
+Compatibilidad: React/Vite/Capacitor Android; interfaz adaptable a pantallas táctiles.
+Verificación pendiente: build integral y APK en entorno Android.

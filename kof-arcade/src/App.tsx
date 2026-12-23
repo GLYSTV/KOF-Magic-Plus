@@ -1,0 +1,234 @@
+import { useEffect, useState } from "react";
+import { BOSS, CHARACTERS, SECRET_BOSSES } from "./game/characters";
+import type { CharacterDef } from "./game/characters";
+import type { MatchConfig } from "./game/engine";
+import { DIFFICULTIES, STAGES, TEAM_SIZE } from "./game/types";
+import type { Mode } from "./game/types";
+import MenuScreen from "./components/MenuScreen";
+import SelectScreen from "./components/SelectScreen";
+import type { Setup } from "./components/SelectScreen";
+import FightScreen from "./components/FightScreen";
+import { loadChampionshipStats, recordChampionshipMatch, getUnlockedSecretBosses } from "./game/championship";
+import type { ChampionshipStats } from "./game/championship";
+
+type FightState = {
+  name: "fight";
+  mode: Mode;
+  config: MatchConfig;
+  tourIndex: number;
+  playerTeam: CharacterDef[];
+  opponents: CharacterDef[][];
+};
+
+type Screen = { name: "menu" } | { name: "select"; mode: Mode } | FightState;
+
+const TOURNAMENT_TOTAL = 4;
+
+/** Random team of distinct characters for the CPU. */
+function randomTeam(): CharacterDef[] {
+  return CHARACTERS.slice()
+    .sort(() => Math.random() - 0.5)
+    .slice(0, TEAM_SIZE);
+}
+
+/** The n-th tournament match: harder rivals and a new stage each time. The last one is the boss. */
+function tournamentConfig(playerTeam: CharacterDef[], opponents: CharacterDef[][], index: number, isBossFinal = true): MatchConfig {
+  const isBoss = isBossFinal && index === opponents.length - 1;
+  return {
+    teams: [playerTeam, opponents[index]],
+    stage: isBoss ? STAGES[STAGES.length - 1] : STAGES[index % (STAGES.length - 1)],
+    difficulty: DIFFICULTIES[Math.min(index, DIFFICULTIES.length - 1)],
+    player2: "cpu",
+  };
+}
+
+/** En teléfonos y tabletas el juego solo se usa en horizontal. */
+function useLandscapeOnly() {
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (!touch) return;
+    const check = () => setPortrait(window.innerHeight > window.innerWidth);
+    check();
+    const lock = () => {
+      const el = document.documentElement;
+      const orientation = screen.orientation as unknown as { lock?: (o: string) => Promise<void> };
+      const go = async () => {
+        try {
+          if (!document.fullscreenElement) await el.requestFullscreen();
+          await orientation.lock?.("landscape");
+        } catch {
+          /* el navegador no lo permite: se pide girar el teléfono */
+        }
+      };
+      void go();
+    };
+    window.addEventListener("resize", check);
+    window.addEventListener("orientationchange", check);
+    window.addEventListener("pointerdown", lock, { once: true });
+    return () => {
+      window.removeEventListener("resize", check);
+      window.removeEventListener("orientationchange", check);
+      window.removeEventListener("pointerdown", lock);
+    };
+  }, []);
+  return portrait;
+}
+
+function AppInner() {
+  const [screen, setScreen] = useState<Screen>({ name: "menu" });
+  const [run, setRun] = useState(0);
+  const [championshipStats, setChampionshipStats] = useState<ChampionshipStats>(() => loadChampionshipStats());
+  const [runWins, setRunWins] = useState(0);
+  const [runLosses, setRunLosses] = useState(0);
+
+  const launch = (state: FightState) => {
+    setRun((r) => r + 1);
+    setScreen(state);
+  };
+
+  const handleStart = (setup: Setup) => {
+    if (setup.mode === "torneo") {
+      setRunWins(0);
+      setRunLosses(0);
+      const opponents = [randomTeam(), randomTeam(), randomTeam(), [BOSS]];
+      launch({
+        name: "fight",
+        mode: "torneo",
+        config: tournamentConfig(setup.team1, opponents, 0),
+        tourIndex: 0,
+        playerTeam: setup.team1,
+        opponents,
+      });
+    } else if (setup.mode === "eliminatorias") {
+      const count = setup.bracketSize ?? 8;
+      const totalMatches = Math.log2(count);
+      const opponents = Array.from({ length: count - 1 }, () => randomTeam());
+      setRunWins(0); setRunLosses(0);
+      launch({ name: "fight", mode: "eliminatorias", config: { teams: [setup.team1, opponents[0]], stage: setup.stage, difficulty: setup.difficulty, player2: "cpu" }, tourIndex: 0, playerTeam: setup.team1, opponents });
+      // El número de rondas se deriva del tamaño del cuadro (8 o 16 equipos).
+      void totalMatches;
+    } else if (setup.mode === "jefes") {
+      const boss = SECRET_BOSSES.find((b) => b.id === setup.secretBossId);
+      if (!boss || !getUnlockedSecretBosses(championshipStats).includes(boss.name)) return;
+      launch({ name: "fight", mode: "jefes", config: { teams: [setup.team1, [boss]], stage: setup.stage, difficulty: setup.difficulty, player2: "cpu" }, tourIndex: 0, playerTeam: setup.team1, opponents: [[boss]] });
+    } else if (setup.mode === "supervivencia") {
+      const first = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+      launch({
+        name: "fight",
+        mode: "supervivencia",
+        config: {
+          teams: [setup.team1, [first]],
+          stage: setup.stage,
+          difficulty: setup.difficulty,
+          player2: "cpu",
+          survival: true,
+        },
+        tourIndex: 0,
+        playerTeam: setup.team1,
+        opponents: [],
+      });
+    } else if (setup.mode === "entrenamiento") {
+      const me = setup.team1[0];
+      const dummy = CHARACTERS.find((c) => c !== me) ?? me;
+      launch({
+        name: "fight",
+        mode: "entrenamiento",
+        config: {
+          teams: [setup.team1, [dummy]],
+          stage: setup.stage,
+          difficulty: DIFFICULTIES[1],
+          player2: "dummy",
+          training: true,
+        },
+        tourIndex: 0,
+        playerTeam: setup.team1,
+        opponents: [],
+      });
+    } else if (setup.mode === "duelo") {
+      launch({
+        name: "fight",
+        mode: "duelo",
+        config: {
+          teams: [setup.team1.slice(0, 2), randomTeam().slice(0, 2)],
+          teamSize: 2,
+          stage: setup.stage,
+          difficulty: setup.difficulty,
+          player2: "cpu",
+        },
+        tourIndex: 0,
+        playerTeam: setup.team1,
+        opponents: [],
+      });
+    } else {
+      launch({
+        name: "fight",
+        mode: "versus",
+        config: {
+          teams: [setup.team1, setup.team2],
+          stage: setup.stage,
+          difficulty: DIFFICULTIES[1],
+          player2: "human",
+        },
+        tourIndex: 0,
+        playerTeam: setup.team1,
+        opponents: [],
+      });
+    }
+  };
+
+  if (screen.name === "menu") {
+    return <MenuScreen championshipStats={championshipStats} onSelect={(mode) => setScreen({ name: "select", mode })} />;
+  }
+
+  if (screen.name === "select") {
+    return (
+      <SelectScreen mode={screen.mode} unlockedSecretBosses={getUnlockedSecretBosses(championshipStats)} onBack={() => setScreen({ name: "menu" })} onStart={handleStart} />
+    );
+  }
+
+  const s = screen;
+  return (
+    <FightScreen
+      key={run}
+      config={s.config}
+      mode={s.mode}
+      tourIndex={s.tourIndex}
+      tourTotal={s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : s.mode === "torneo" ? TOURNAMENT_TOTAL : 1}
+      championshipStats={championshipStats}
+      runWins={runWins}
+      runLosses={runLosses}
+      onTournamentResult={(playerWon, isFinalBoss, playerTeam, rivalTeam) => {
+        setChampionshipStats((current) => recordChampionshipMatch(current, playerWon, isFinalBoss, playerTeam, rivalTeam));
+        if (playerWon) setRunWins((n) => n + 1); else setRunLosses((n) => n + 1);
+      }}
+      onRestart={() => launch({ ...s })}
+      onNext={() => {
+        const nextIndex = s.tourIndex + 1;
+        const total = s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : TOURNAMENT_TOTAL;
+        const opponent = s.mode === "eliminatorias" ? s.opponents[nextIndex] : s.opponents[nextIndex];
+        launch({ ...s, config: { ...s.config, teams: [s.playerTeam, opponent ?? [BOSS]], stage: s.mode === "eliminatorias" ? STAGES[nextIndex % STAGES.length] : tournamentConfig(s.playerTeam, s.opponents, nextIndex).stage, difficulty: DIFFICULTIES[Math.min(nextIndex, DIFFICULTIES.length - 1)] }, tourIndex: nextIndex });
+        void total;
+      }}
+      onMenu={() => setScreen({ name: "menu" })}
+    />
+  );
+}
+
+export default function App() {
+  const portrait = useLandscapeOnly();
+  return (
+    <>
+      <AppInner />
+      {portrait && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">
+          <div className="text-6xl" aria-hidden>
+            ⟳
+          </div>
+          <p className="text-xl font-black">Gira tu teléfono</p>
+          <p className="max-w-xs text-sm text-slate-300">KOF Magic Plus se juega solo en horizontal.</p>
+        </div>
+      )}
+    </>
+  );
+}
