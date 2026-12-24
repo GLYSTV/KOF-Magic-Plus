@@ -1,0 +1,424 @@
+{
+  "character": "Reina del Hielo",
+  "source_image": "a_high_resolution_character_sprite_sheet_on_a_tran.png",
+  "target_content_height_px": 550,
+  "frames": [
+    {
+      "file": "00_idle_reference.png",
+      "canvas": [
+        337,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        0,
+        0,
+        285,
+        465
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "01_idle_front.png",
+      "canvas": [
+        320,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        250,
+        0,
+        420,
+        300
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "02_idle_three_quarter.png",
+      "canvas": [
+        321,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        405,
+        0,
+        580,
+        300
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "03_walk_step.png",
+      "canvas": [
+        325,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        555,
+        0,
+        735,
+        305
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "04_jump_start.png",
+      "canvas": [
+        340,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        725,
+        0,
+        900,
+        305
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "05_jump_attack.png",
+      "canvas": [
+        354,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        890,
+        0,
+        1070,
+        280
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "06_air_dive.png",
+      "canvas": [
+        387,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        1030,
+        0,
+        1213,
+        260
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "07_cast_ice_bolt.png",
+      "canvas": [
+        420,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        265,
+        285,
+        475,
+        560
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "08_ice_projectile.png",
+      "canvas": [
+        727,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        450,
+        285,
+        820,
+        565
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "09_raise_ice_orb.png",
+      "canvas": [
+        336,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        790,
+        270,
+        970,
+        565
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "10_ice_prison_ultimate.png",
+      "canvas": [
+        427,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        945,
+        225,
+        1213,
+        570
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "11_ground_ice_sweep.png",
+      "canvas": [
+        487,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        0,
+        475,
+        270,
+        780
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "12_spin_ice_slash.png",
+      "canvas": [
+        583,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        235,
+        530,
+        500,
+        780
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "13_heavy_ice_slash.png",
+      "canvas": [
+        712,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        460,
+        525,
+        790,
+        780
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "14_ice_dash.png",
+      "canvas": [
+        600,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        760,
+        570,
+        1000,
+        790
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "15_ice_wave.png",
+      "canvas": [
+        682,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        940,
+        570,
+        1213,
+        790
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "16_ice_vortex.png",
+      "canvas": [
+        591,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        0,
+        770,
+        290,
+        1040
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "17_frost_seal.png",
+      "canvas": [
+        471,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        260,
+        760,
+        500,
+        1040
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "18_crystal_cage.png",
+      "canvas": [
+        540,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        490,
+        755,
+        770,
+        1040
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "19_crystal_rise.png",
+      "canvas": [
+        571,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        730,
+        780,
+        1005,
+        1045
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "20_frost_burst.png",
+      "canvas": [
+        495,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        970,
+        775,
+        1213,
+        1045
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "21_kick_pose.png",
+      "canvas": [
+        453,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        0,
+        1030,
+        220,
+        1297
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "22_recovery_pose.png",
+      "canvas": [
+        471,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        210,
+        1030,
+        430,
+        1297
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "23_low_attack.png",
+      "canvas": [
+        499,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        400,
+        1060,
+        615,
+        1297
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "24_victory_ultimate.png",
+      "canvas": [
+        811,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        600,
+        1080,
+        920,
+        1297
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    },
+    {
+      "file": "25_final_magic_pose.png",
+      "canvas": [
+        691,
+        600
+      ],
+      "character": "Reina del Hielo",
+      "source_crop": [
+        890,
+        1040,
+        1213,
+        1297
+      ],
+      "content_height_px": 550,
+      "notes": "Crop from generated reference atlas; inspect silhouette before gameplay integration."
+    }
+  ],
+  "warning": "These are manually isolated atlas crops, not newly drawn animation frames. Some neighboring effects may remain; review before wiring into the game."
+}
