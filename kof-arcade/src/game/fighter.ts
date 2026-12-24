@@ -470,7 +470,8 @@ export class Fighter {
     this.x = clampX(this.x + this.vx * dt);
   }
 
-  private startMove(m: MoveDef) {
+  private startMove(base: MoveDef) {
+    const m = this.char.normals?.[base.id] ? { ...base, ...this.char.normals[base.id] } : base;
     this.move = m;
     this.moveTime = 0;
     this.hitsDone = 0;

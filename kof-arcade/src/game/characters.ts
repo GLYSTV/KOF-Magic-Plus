@@ -2,6 +2,7 @@ import { defensesOf } from "./defenses";
 import { DESPERATION_COST, POWER_MAX, POWER_STOCK } from "./types";
 import moves from "./moves.json";
 import { diversify } from "./variety";
+import { applyStyle } from "./styles";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -90,6 +91,8 @@ export interface CharacterDef {
   defenses?: string[];
   /** Signature combo route: character-specific normal chain identifiers. */
   comboRoute?: string[];
+  /** Golpes normales propios, por id. */
+  normals?: Record<string, Partial<MoveDef>>;
   specials: MoveDef[];
   super: MoveDef;
   desperation: MoveDef;
@@ -432,7 +435,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
