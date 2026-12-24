@@ -180,6 +180,8 @@ export class FightEngine {
     this.fighters = [a, b];
     a.enter(LEFT_WALL + 180, 1);
     b.enter(RIGHT_WALL - 180, -1);
+    // Barra llena al empezar cada combate, para usar los superpoderes.
+    for (const f of this.teams.flat()) f.power = POWER_MAX;
     this.projectiles = [];
     this.effects = [];
     this.timeLeft = ROUND_TIME;

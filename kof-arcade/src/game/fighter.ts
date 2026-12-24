@@ -41,6 +41,7 @@ const NORMAL_IDS = new Set<string>(Object.values(NORMALS).map((m) => m.id));
 const FRICTION_STUN = 1400;
 const FRICTION_MOVE = 1800;
 const ROLL_TIME = 0.4;
+const WEAPON_REACH = { sword: 18, staff: 24, hammer: 14, kunai: 8, none: 0 };
 
 /** Direction code relative to the fighter's facing. */
 export function dirOf(cmd: Command, facing: 1 | -1): Dir {
@@ -208,8 +209,10 @@ export class Fighter {
     const m = this.move;
     if (!m || !m.box || this.activeSlice() < 0) return null;
     const b = m.box;
-    const x = this.facing === 1 ? this.x + b.xo : this.x - b.xo - b.w;
-    return { x, y: this.y - b.yt, w: b.w, h: b.h };
+    // El arma alarga los golpes normales.
+    const w = b.w + (NORMAL_IDS.has(m.id) && !m.grab ? WEAPON_REACH[this.char.weapon] : 0);
+    const x = this.facing === 1 ? this.x + b.xo : this.x - b.xo - w;
+    return { x, y: this.y - b.yt, w, h: b.h };
   }
 
   update(dt: number, cmd: Command, opp: Fighter) {
@@ -298,7 +301,8 @@ export class Fighter {
     // Advance the current move.
     const cur = this.move;
     if (cur) {
-      this.moveTime += dt;
+      // Los golpes normales son más rápidos en luchadores ligeros y más lentos en pesados.
+      this.moveTime += NORMAL_IDS.has(cur.id) ? dt * (1 + (1 - this.char.build) * 0.7) : dt;
       if (cur.kind === "projectile" && !this.shotFired && this.moveTime >= cur.startup) {
         this.shotFired = true;
         this.wantShot = cur;
