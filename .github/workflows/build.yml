@@ -1,41 +1,65 @@
 name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Descomprimir proyecto
         run: |
           unzip -oq KOF-Magic-Plus.zip -d _tmp
           find _tmp -name '*.zip' -execdir unzip -oq {} \;
+
           F=$(find _tmp -name body_sprites.json | head -n 1)
-          if [ -z "$F" ]; then echo "El ZIP no trae body_sprites.json"; exit 1; fi
+
+          if [ -z "$F" ]; then
+            echo "El ZIP no trae body_sprites.json"
+            exit 1
+          fi
+
           mkdir -p kof-arcade
           cp -r "${F%/src/game/body_sprites.json}/." kof-arcade/
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+
+      - name: Validar estructura del proyecto
+        run: node scripts/validate-project.mjs
         working-directory: kof-arcade
-      - run: npm run build
+
+      - name: Instalar dependencias
+        run: npm install
         working-directory: kof-arcade
+
+      - name: Compilar proyecto
+        run: npm run build
+        working-directory: kof-arcade
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: kof-arcade/dist
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
