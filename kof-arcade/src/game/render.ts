@@ -1,4 +1,5 @@
 import { drawPowers } from "./fx";
+import { drawElements } from "./elements";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
 import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
@@ -160,6 +161,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
 
   for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
   for (const p of e.projectiles) drawProjectile(ctx, p, time);
+  drawElements(ctx, e.fighters, e.projectiles, time);
   for (const fx of e.effects) drawEffect(ctx, fx);
   drawStageForeground(ctx, e.config.stage, time);
   drawPowers(ctx, e, time);
