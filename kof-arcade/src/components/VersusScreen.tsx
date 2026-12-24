@@ -6,6 +6,7 @@ interface Props {
   team1: CharacterDef[];
   team2: CharacterDef[];
   stage: StageDef;
+  rivalLabel: string;
   onFight: () => void;
   onBack: () => void;
 }
@@ -28,7 +29,7 @@ function FighterCard({ character, index, side }: { character: CharacterDef; inde
   );
 }
 
-export default function VersusScreen({ team1, team2, stage, onFight, onBack }: Props) {
+export default function VersusScreen({ team1, team2, stage, rivalLabel, onFight, onBack }: Props) {
   const rivalTeam = team2.length ? team2 : [];
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07080d] px-3 py-8 text-white">
@@ -46,7 +47,7 @@ export default function VersusScreen({ team1, team2, stage, onFight, onBack }: P
           </div>
           <div className="text-xl font-black italic text-amber-300 sm:text-3xl">VS</div>
           <div>
-            <div className="mb-3 text-center text-[10px] font-black tracking-[.2em] text-cyan-300 sm:text-xs">{rivalTeam.length ? "JUGADOR 2" : "CPU RIVAL"}</div>
+            <div className="mb-3 text-center text-[10px] font-black tracking-[.2em] text-cyan-300 sm:text-xs">{rivalLabel}</div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">{rivalTeam.map((c, i) => <FighterCard key={c.id} character={c} index={i} side="right" />)}</div>
           </div>
         </section>

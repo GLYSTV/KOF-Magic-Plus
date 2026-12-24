@@ -25,7 +25,7 @@ function PadButton({ action, label, caption, tone = "", onAction }: PadButtonPro
     <button
       type="button"
       aria-label={caption ?? label}
-      className={`${BASE} ${tone} h-14 w-14 text-lg sm:h-16 sm:w-16 landscape:h-12 landscape:w-12`}
+      className={`${BASE} ${tone} h-16 w-16 text-xl sm:h-20 sm:w-20 landscape:h-16 landscape:w-16`}
       style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -173,59 +173,30 @@ function Joystick({ onAction, getFacing }: TouchControlsProps) {
       <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-white/40">◀</span>
       <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-white/40">▶</span>
       <div
-        className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-white/40 bg-white/25 shadow-md landscape:h-14 landscape:w-14"
+        className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-white/40 bg-red-600 shadow-md landscape:h-14 landscape:w-14"
         style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
       />
     </div>
   );
 }
 
-export function TouchControls({ onAction, getFacing, showD4 }: TouchControlsProps) {
-  const [more, setMore] = useState(false);
-  // CAM y MAX equivalen a pulsar dos botones a la vez (C+D y B+C).
-  const pair = (x: Action, y: Action) => (_: Action, down: boolean) => {
-    onAction(x, down);
-    onAction(y, down);
-  };
+export function TouchControls({ onAction, getFacing }: TouchControlsProps) {
   return (
     <div className="flex w-full items-end justify-between gap-4 px-2 pt-3 landscape:pointer-events-none landscape:pt-0 landscape:[&_button]:pointer-events-auto landscape:[&>div]:pointer-events-auto">
       <Joystick onAction={onAction} getFacing={getFacing} />
-      <div className="flex flex-col items-end gap-2">
-        {more && (
-          <div className="grid grid-cols-6 gap-1.5">
-            <PadButton action="s1" label="S1" caption="Especial" tone="bg-slate-400/20" onAction={onAction} />
-            <PadButton action="s2" label="S2" caption="Especial" tone="bg-slate-400/20" onAction={onAction} />
-            <PadButton action="s3" label="S3" caption="Especial" tone="bg-slate-400/25" onAction={onAction} />
-            <PadButton action="s4" label="S4" caption="Especial" tone="bg-slate-400/30" onAction={onAction} />
-            <PadButton action="parry" label="PAR" caption="Parada" tone="bg-cyan-700/50" onAction={onAction} />
-            <PadButton action="team" label="DUO" caption="Doble" tone="bg-fuchsia-800/50" onAction={onAction} />
-            <PadButton action="d1" label="D1" caption="Defensa 1" tone="bg-sky-800/50" onAction={onAction} />
-            <PadButton action="d2" label="D2" caption="Defensa 2" tone="bg-sky-800/50" onAction={onAction} />
-            <PadButton action="d3" label="D3" caption="Defensa 3" tone="bg-sky-800/50" onAction={onAction} />
-            {showD4 && <PadButton action="d4" label="D4" caption="Defensa 4" tone="bg-sky-800/50" onAction={onAction} />}
-            <PadButton action="c" label="CAM" caption="Cambiar" tone="bg-amber-700/50" onAction={pair("c", "d")} />
-            <PadButton action="b" label="MAX" caption="Modo MAX" tone="bg-orange-700/50" onAction={pair("b", "c")} />
-          </div>
-        )}
-        <div className="grid grid-cols-3 gap-2">
-          <PadButton action="a" label="A" caption="Directo" tone="bg-red-900/40" onAction={onAction} />
-          <PadButton action="b" label="B" caption="Patada" tone="bg-zinc-600/40" onAction={onAction} />
-          <PadButton action="c" label="C" caption="Gancho" tone="bg-red-900/50" onAction={onAction} />
-          <PadButton action="d" label="D" caption="Alta" tone="bg-zinc-600/50" onAction={onAction} />
-          <PadButton action="grab" label="GRB" caption="Agarre" tone="bg-white/10" onAction={onAction} />
-          <PadButton action="evade" label="ESQ" caption="Esquiva" tone="bg-cyan-900/40" onAction={onAction} />
-          <PadButton action="sup" label="SUP" caption="Súper" tone="bg-red-700/50" onAction={onAction} />
-          <PadButton action="assist" label="AS" caption="Asistir" tone="bg-emerald-700/50" onAction={onAction} />
-          <button
-            type="button"
-            aria-label="Más botones"
-            className={`${BASE} h-14 w-14 text-lg sm:h-16 sm:w-16 landscape:h-12 landscape:w-12 ${more ? "bg-white/30" : ""}`}
-            style={{ touchAction: "none" }}
-            onClick={() => setMore((v) => !v)}
-          >
-            {more ? "✕" : "⋯"}
-          </button>
+      <div className="flex gap-3">
+        <div data-e className="rounded-full opacity-60">
+          <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-4 !border-slate-300/80 bg-purple-700" onAction={onAction} />
         </div>
+        <div data-f className="rounded-full">
+          <PadButton action="sup" label="F" caption="Súper" tone="!rounded-full border-4 !border-slate-300/80 bg-cyan-600" onAction={onAction} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <PadButton action="a" label="A" caption="Directo" tone="!rounded-full border-4 !border-slate-300/80 bg-blue-600" onAction={onAction} />
+        <PadButton action="b" label="B" caption="Patada" tone="!rounded-full border-4 !border-slate-300/80 bg-red-600" onAction={onAction} />
+        <PadButton action="c" label="C" caption="Gancho" tone="!rounded-full border-4 !border-slate-300/80 bg-amber-500" onAction={onAction} />
+        <PadButton action="d" label="D" caption="Alta" tone="!rounded-full border-4 !border-slate-300/80 bg-green-600" onAction={onAction} />
       </div>
     </div>
   );

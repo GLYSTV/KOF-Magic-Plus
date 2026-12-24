@@ -1,3 +1,4 @@
+import { STAGE_IMAGES } from "../game/stage";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import sheet from "../game/body_sheet.webp";
@@ -37,28 +38,14 @@ const MODE_TITLES: Record<Mode, string> = {
   entrenamiento: "Entrenamiento",
 };
 
-import f9Portrait from "../game/f9_portrait.webp";
-import f24Portrait from "../game/f24_portrait.webp";
-import f11Portrait from "../game/f11_portrait.webp";
-import f13Portrait from "../game/f13_portrait.webp";
-import f29Portrait from "../game/f29_portrait.webp";
-import f28Portrait from "../game/f28_portrait.webp";
-import f27Portrait from "../game/f27_portrait.webp";
-import f26Portrait from "../game/f26_portrait.webp";
 import f25Portrait from "../game/f25_portrait.webp";
-import f23Portrait from "../game/f23_portrait.webp";
 import f22Portrait from "../game/f22_portrait.webp";
-import f21Portrait from "../game/f21_portrait.webp";
-import f20Portrait from "../game/f20_portrait.webp";
-import f19Portrait from "../game/f19_portrait.webp";
 import f17Portrait from "../game/f17_portrait.webp";
 import f16Portrait from "../game/f16_portrait.webp";
 
-import f10Portrait from "../game/f10_portrait.webp";
 import f18Portrait from "../game/f18_portrait.webp";
-import f3Portrait from "../game/f3_portrait.webp";
 
-export const ART: Record<string, string> = { ...NEW_ART, f10: f10Portrait, f18: f18Portrait, f3: f3Portrait, f12: hideoPortrait, f15: arqueroPortrait, f9: f9Portrait, f24: f24Portrait, f11: f11Portrait, f13: f13Portrait, f29: f29Portrait, f28: f28Portrait, f27: f27Portrait, f26: f26Portrait, f25: f25Portrait, f23: f23Portrait, f22: f22Portrait, f21: f21Portrait, f20: f20Portrait, f19: f19Portrait, f17: f17Portrait, f16: f16Portrait };
+export const ART: Record<string, string> = { ...NEW_ART, f18: f18Portrait, f12: hideoPortrait, f15: arqueroPortrait, f25: f25Portrait, f22: f22Portrait, f17: f17Portrait, f16: f16Portrait };
 
 /** Retrato recortado de la lámina (10 x 3). El nº 7 usa el dibujo del juego. */
 function Card({ char, index }: { char: CharacterDef; index: number }) {
@@ -303,7 +290,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
                   <div
                     className="h-20 w-full"
                     style={{
-                      background: `linear-gradient(to bottom, ${s.skyTop}, ${s.skyBottom} 62%, ${s.ground} 62%)`,
+                      background: STAGE_IMAGES[s.id] ? `center / cover url("${STAGE_IMAGES[s.id]}")` : `linear-gradient(to bottom, ${s.skyTop}, ${s.skyBottom} 62%, ${s.ground} 62%)`,
                     }}
                   />
                   <div className="bg-white/5 px-4 py-2 font-semibold">{s.name}</div>

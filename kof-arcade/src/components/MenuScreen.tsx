@@ -162,7 +162,7 @@ export default function MenuScreen({ onSelect, championshipStats }: MenuScreenPr
             </button>
           ))}
           <button type="button" onClick={() => setShowRankings(true)} className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-5 py-3 text-left font-bold text-amber-100 transition hover:bg-amber-300/20">
-            Clasificación, récords y campeones <span className="block text-xs font-normal text-amber-100/70">Tabla de los 30 luchadores · títulos · jefes secretos</span>
+            Clasificación, récords y campeones <span className="block text-xs font-normal text-amber-100/70">Tabla de los 27 luchadores · títulos · jefes secretos</span>
           </button>
           <button
             type="button"
@@ -181,7 +181,7 @@ export default function MenuScreen({ onSelect, championshipStats }: MenuScreenPr
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[['Puntos',championshipStats.points],['Victorias',championshipStats.wins],['Derrotas',championshipStats.losses],['Títulos',championshipStats.titles]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-white/5 p-3"><div className="text-2xl font-black text-amber-200">{value}</div><div className="text-xs uppercase text-slate-400">{label}</div></div>)}
             </div>
-            <h3 className="mt-6 font-black text-white">Clasificación individual · 30 luchadores</h3>
+            <h3 className="mt-6 font-black text-white">Clasificación individual · 27 luchadores</h3>
             <div className="mt-2 max-h-72 overflow-auto rounded-xl border border-white/10">
               <table className="w-full text-sm"><thead className="sticky top-0 bg-zinc-900 text-xs uppercase text-slate-400"><tr><th className="p-2 text-left"># / Luchador</th><th className="p-2">V</th><th className="p-2">D</th><th className="p-2">Pts</th></tr></thead><tbody>{standings.map((f,i)=><tr key={f.id} className="border-t border-white/5"><td className="p-2"><b className="mr-2 text-amber-300">{i+1}.</b>{f.name}</td><td className="p-2 text-center text-emerald-300">{f.wins}</td><td className="p-2 text-center text-rose-300">{f.losses}</td><td className="p-2 text-center font-bold">{f.points}</td></tr>)}</tbody></table>
             </div>

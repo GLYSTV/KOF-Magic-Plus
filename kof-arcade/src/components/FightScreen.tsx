@@ -6,7 +6,11 @@ import { FightEngine } from "../game/engine";
 import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene } from "../game/render";
-import { ArcadeSound } from "../game/sound";
+import { preloadSprites } from "../game/sprite";
+import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
+import { drawTransBars } from "../game/render";
+import { createCombatAudio } from "../game/combatAudio";
+import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
@@ -64,6 +68,8 @@ export default function FightScreen({
   const engineRef = useRef<FightEngine | null>(null);
   const inputRef = useRef<InputManager | null>(null);
   const [paused, setPaused] = useState(false);
+  const [musicOn, setMusicOn] = useState(musicEnabled);
+  const musicRef = useRef<ArcadeMusic | null>(null);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const tournamentRecorded = useRef(false);
   const [wins, setWins] = useState(0);
@@ -79,10 +85,15 @@ export default function FightScreen({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    preloadSprites(config.teams.flat().map((c) => c.id));
     const input = new InputManager();
     const engine = new FightEngine(config, input);
     const sound = new ArcadeSound();
-    engine.onSound = (kind, characterId) => sound.play(kind, characterId);
+    engine.onSound = (kind, characterId, strength = 0) => {
+      sound.play(kind, characterId, strength);
+      // Vibración solo al conectar golpes, proporcional a su fuerza.
+      if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate([15, 30, 60][strength] ?? 15);
+    };
     engine.onEvent = (ev) => {
       setWins(ev.wins);
       setWinner(ev.winner);
@@ -91,6 +102,7 @@ export default function FightScreen({
         onTournamentResult(ev.winner === 0, mode === "torneo" && tourIndex === tourTotal - 1, config.teams[0], config.teams[1]);
       }
     };
+    engine.onMagic = (kind) => sound.magic(kind);
     engineRef.current = engine;
     inputRef.current = input;
     input.attach();
@@ -98,6 +110,11 @@ export default function FightScreen({
     let raf = 0;
     let last = performance.now();
     let acc = 0;
+    const music = new ArcadeMusic();
+    musicRef.current = music;
+    if (musicEnabled()) music.start();
+    let announced = "";
+    const combat = createCombatAudio(sound);
     const frame = (now: number) => {
       acc += Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -105,7 +122,40 @@ export default function FightScreen({
         engine.step(STEP);
         acc -= STEP;
       }
+      // Fanfarria cuando aparece un anuncio nuevo.
+      combat(engine.fighters, now / 1000);
+      const [p1, p2] = engine.fighters;
+      if (engine.message !== "¡VICTORIA!" && engine.message !== "DERROTA") music.mood(p1.transTime > 0 || p2.transTime > 0 ? "trans" : p2.char.boss ? "boss" : "normal");
+      if (engine.message !== announced) {
+        announced = engine.message;
+        const round = /^ROUND (\d+)/.exec(announced);
+        const boss = announced === "¡JEFE FINAL!";
+        if (round || boss) {
+          const last = engine.isFinalRound() && Number(round?.[1]) > 3;
+          sound.narrate(boss ? "finalfight" : last ? "finalround" : (`round${Math.min(7, Number(round![1]))}` as Clip));
+        }
+        else if (announced === "¡PELEA!") sound.narrate("fight");
+        else if (announced.includes("K.O")) {
+          const alive = p1.hp > 0 ? p1 : p2;
+          sound.shout(alive.char.id, "win", 1100);
+        } else if (announced === "¡PERFECTO!") sound.narrate("perfect");
+        else if (announced === "¡VICTORIA!") {
+          sound.narrate("win");
+          sound.shout(p1.char.id, "cheer", 2800);
+          music.ending(true);
+        } else if (announced === "DERROTA") {
+          sound.narrate("lose");
+          sound.shout(p1.char.id, "ko", 3000);
+          music.ending(false);
+        }
+        if (announced === "¡PELEA!") music.stinger(false);
+        else if (announced.includes("K.O")) music.stinger(true);
+      }
       drawScene(ctx, engine, now / 1000);
+      drawTransBars(ctx, engine.fighters, now / 1000);
+      const me = engine.fighters[0];
+      document.body.classList.toggle("trans-ready", me.trans >= 100);
+      document.body.classList.toggle("ult-ready", me.transTime > 0 && me.novaReady);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -114,6 +164,8 @@ export default function FightScreen({
       cancelAnimationFrame(raf);
       input.detach();
       sound.dispose();
+      music.dispose();
+      musicRef.current = null;
       engineRef.current = null;
       inputRef.current = null;
     };
@@ -122,6 +174,14 @@ export default function FightScreen({
   useEffect(() => {
     engineRef.current?.setPaused(paused);
   }, [paused]);
+
+  // La música se detiene en pausa, al terminar el combate o si se desactiva.
+  useEffect(() => {
+    const music = musicRef.current;
+    if (!music) return;
+    if (musicOn && !paused && winner === null) music.start();
+    else music.stop();
+  }, [musicOn, paused, winner, config, mode, tourIndex]);
 
   // Compact live training telemetry; sampled at 4 Hz to keep Android rendering light.
   useEffect(() => {
@@ -372,6 +432,9 @@ export default function FightScreen({
             </button>
           )}
         </div>
+        <button type="button" className={SECONDARY_BTN} onClick={() => { saveMusicEnabled(!musicOn); setMusicOn(!musicOn); }}>
+          {musicOn ? "♪ Música: sí" : "♪ Música: no"}
+        </button>
         {isTouch && (
           <button type="button" className={SECONDARY_BTN} onClick={goFullscreen}>
             ⛶ Pantalla completa
