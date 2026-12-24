@@ -17,20 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Descomprimir proyecto
+      - name: Comprobar estructura del proyecto
         run: |
-          unzip -oq KOF-Magic-Plus.zip -d _tmp
-          find _tmp -name '*.zip' -execdir unzip -oq {} \;
-
-          F=$(find _tmp -name body_sprites.json | head -n 1)
-
-          if [ -z "$F" ]; then
-            echo "El ZIP no trae body_sprites.json"
+          if [ ! -d "kof-arcade" ]; then
+            echo "ERROR: No existe la carpeta kof-arcade"
             exit 1
           fi
 
-          mkdir -p kof-arcade
-          cp -r "${F%/src/game/body_sprites.json}/." kof-arcade/
+          if [ ! -f "kof-arcade/package.json" ]; then
+            echo "ERROR: Falta kof-arcade/package.json"
+            exit 1
+          fi
+
+          echo "Estructura encontrada correctamente"
 
       - uses: actions/setup-node@v4
         with:
