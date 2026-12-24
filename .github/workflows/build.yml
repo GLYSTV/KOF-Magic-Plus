@@ -36,12 +36,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validar estructura del proyecto
-        run: node scripts/validate-project.mjs
-        working-directory: kof-arcade
-
       - name: Instalar dependencias
         run: npm install
+        working-directory: kof-arcade
+
+      - name: Validar estructura del proyecto
+        run: node scripts/validate-project.mjs
         working-directory: kof-arcade
 
       - name: Compilar proyecto
