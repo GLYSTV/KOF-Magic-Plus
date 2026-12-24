@@ -1,0 +1,164 @@
+/** Criaturas visibles al lanzar un súperpoder. */
+import type { Fighter, Projectile } from "./fighter";
+import { GROUND_Y } from "./types";
+
+type Ctx = CanvasRenderingContext2D;
+type Beast = "dragon" | "fenix" | "lobo" | "espada" | "titan" | "parca";
+
+const GROUPS: Record<Beast, string[]> = {
+  dragon: ["Rey Aldric", "Samurai Hideo", "Maestra Carmesí", "Guerrero Cósmico", "Rey Dorado", "Reina del Hielo"],
+  fenix: ["Lyra", "Ícaro Fénix", "Ángel de Luz", "Nayra", "Hechicera Divina"],
+  lobo: ["Vel", "Ryn", "Torbellino", "Arquero Verde", "Kunoichi Serena"],
+  espada: ["Arcángel Celestial", "Caballero de la Luz", "Espadachín Valiente"],
+  titan: ["Brom", "Titán Esmeralda", "Dios del Trueno", "Cyra"],
+  parca: ["Rey Oscuro", "Sombra Letal", "Asesino Sombrío"],
+};
+
+/** Imagen opcional: public/powers/rey-aldric.png (mirando a la derecha, fondo transparente). */
+const images = new Map<string, HTMLImageElement>();
+function customImage(name: string): HTMLImageElement | null {
+  let img = images.get(name);
+  if (!img) {
+    img = new Image();
+    const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ /g, "-");
+    img.src = `powers/${slug}.png`;
+    images.set(name, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+function shape(ctx: Ctx, pts: number[], fill: string | CanvasGradient, edge: string) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function eye(ctx: Ctx, x: number, y: number) {
+  ctx.save();
+  ctx.shadowColor = "#ff3b1f";
+  ctx.shadowBlur = 16;
+  shape(ctx, [x - 8, y, x, y - 4, x + 9, y + 1, x, y + 3], "#fff3b0", "#ff3b1f");
+  ctx.restore();
+}
+
+/** Dibuja la criatura centrada en (0,0), mirando a la derecha; mide unos 300 px. */
+function beast(ctx: Ctx, kind: Beast, color: string, t: number) {
+  const skin = ctx.createLinearGradient(0, -90, 0, 90);
+  skin.addColorStop(0, color);
+  skin.addColorStop(0.55, "#1b1024");
+  skin.addColorStop(1, "#050308");
+  const flap = Math.sin(t * 9);
+
+  if (kind === "dragon") {
+    for (let i = 14; i >= 0; i--) {
+      const x = 30 - i * 15;
+      const y = Math.sin(t * 8 - i * 0.55) * 22;
+      const r = 30 - i * 1.6;
+      shape(ctx, [x - r * 0.4, y - r, x - r, y - r * 1.8, x + r * 0.4, y - r * 0.8], color, "#000");
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = skin;
+      ctx.fill();
+      ctx.stroke();
+    }
+    shape(ctx, [20, -34, -55, -95, -20, -52, -5, -28], "#e9dcc0", "#000"); // cuerno
+    shape(ctx, [44, -36, -10, -88, 18, -44], "#e9dcc0", "#000");
+    shape(ctx, [20, -30, 70, -42, 150, -14, 138, 0, 70, 4, 20, 12], skin, color); // hocico
+    shape(ctx, [25, 14, 72, 14 + flap * 5, 132, 38 + flap * 9, 75, 46, 30, 32], skin, color); // mandíbula
+    for (let i = 0; i < 6; i++) {
+      const x = 75 + i * 11;
+      shape(ctx, [x, 3 - i, x + 4, 17 - i, x + 8, 2 - i], "#fff", "#555");
+    }
+    eye(ctx, 70, -22);
+  } else if (kind === "fenix") {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        const x = -20 - i * 24;
+        const y = side * (45 + i * 17 + flap * 22);
+        shape(ctx, [20, side * 5, x, y, x - 55, y + side * 8, -35, side * 4], skin, color);
+      }
+    }
+    for (let i = -2; i <= 2; i++) shape(ctx, [-30, i * 6, -170, i * 24 + flap * 8, -60, i * 10 + 8], color, "#7a1500");
+    shape(ctx, [-45, 0, 0, -24, 50, -20, 72, -30, 92, -20, 130, -4, 90, -6, 45, 14, 0, 24], skin, color);
+    shape(ctx, [62, -28, 20, -68, 80, -34], color, "#000");
+    eye(ctx, 78, -18);
+  } else if (kind === "lobo") {
+    for (let i = 0; i < 7; i++) shape(ctx, [-20, -50 + i * 17, -150 - (i % 2) * 40, -70 + i * 26 + flap * 7, -15, -30 + i * 17], skin, color);
+    shape(ctx, [-50, -40, -38, -115, -5, -62, 15, -108, 35, -52, 80, -30, 150, -6, 138, 8, 75, 8, 20, 30, -40, 50], skin, color);
+    shape(ctx, [30, 30, 75, 26 + flap * 4, 128, 40 + flap * 9, 70, 60, 5, 55], skin, color);
+    for (let i = 0; i < 5; i++) shape(ctx, [78 + i * 12, 7, 82 + i * 12, i % 4 ? 20 : 30, 86 + i * 12, 7], "#fff", "#555");
+    eye(ctx, 52, -22);
+  } else if (kind === "espada") {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 24;
+    shape(ctx, [-70, -20, 120, -20, 175, 0, 120, 20, -70, 20], "#dfe7f5", color);
+    shape(ctx, [-70, -4, 130, 0, -70, 4], "#7d8aa8", "#4a5570");
+    shape(ctx, [-95, -70, -68, -28, -68, 28, -95, 70, -84, 0], "#c9982f", "#3b2a05");
+    shape(ctx, [-90, -9, -145, -9, -162, 0, -145, 9, -90, 9], "#2a1a10", "#c9982f");
+    for (const side of [-1, 1])
+      for (let i = 0; i < 4; i++) shape(ctx, [-80, side * 25, -120 - i * 22, side * (75 + i * 14 + flap * 8), -135, side * 30], color, "#fff");
+    ctx.shadowBlur = 0;
+  } else if (kind === "titan") {
+    shape(ctx, [-100, -20, -75, -90, -35, -55, -20, -105, 25, -105, 40, -55, 80, -90, 85, -20, 45, 10, 35, 95, -55, 95, -60, 10], skin, color);
+    shape(ctx, [-22, -100, -40, -140, -8, -112, 12, -112, 45, -140, 26, -100, 18, -66, -12, -66], skin, color);
+    eye(ctx, -8, -90);
+    eye(ctx, 18, -90);
+    const reach = 20 + Math.abs(flap) * 30;
+    shape(ctx, [50, -55, 90 + reach, -40, 90 + reach, 0, 45, -5], skin, color);
+    shape(ctx, [85 + reach, -65, 155 + reach, -55, 165 + reach, -10, 140 + reach, 25, 85 + reach, 15], skin, color);
+    for (let i = 0; i < 3; i++) shape(ctx, [150 + reach, -48 + i * 22, 172 + reach, -42 + i * 22, 150 + reach, -30 + i * 22], color, "#000");
+  } else {
+    shape(ctx, [-30, -105, 45, -85, 70, -20, 40, 0, 75, 100, 25, 70, 0, 120, -25, 75, -80, 105 + flap * 8, -130, 40, -70, -20, -65, -75], "#0a0610", color);
+    shape(ctx, [-12, -75, 25, -78, 48, -55, 45, -30, 25, -22, 22, -5, -5, -10, -10, -30, -28, -48], "#d8d0bd", "#000");
+    eye(ctx, 2, -48);
+    eye(ctx, 33, -48);
+    ctx.strokeStyle = "#6b4a2a";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(40, 80);
+    ctx.lineTo(100, -115);
+    ctx.stroke();
+    shape(ctx, [100, -118, 145, -100, 170, -45, 130, -82, 93, -96], "#cfd8e8", color);
+  }
+}
+
+function summon(ctx: Ctx, f: Fighter, x: number, y: number, dir: number, scale: number, alpha: number, t: number) {
+  const img = customImage(f.char.name);
+  const kind = (Object.keys(GROUPS) as Beast[]).find((k) => GROUPS[k].includes(f.char.name)) ?? "parca";
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * scale, scale);
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  if (img) {
+    const w = 320;
+    const h = (w * img.naturalHeight) / img.naturalWidth;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  } else beast(ctx, kind, f.char.palette.glow, t);
+  ctx.restore();
+}
+
+export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projectile[], t: number) {
+  // Súper a distancia: la criatura es el propio disparo.
+  for (const p of projectiles) {
+    if (p.move.cost < 200 || !p.move.projectile) continue;
+    const scale = Math.min(1.2, 0.7 + p.age);
+    summon(ctx, fighters[p.owner], p.x, GROUND_Y - Math.max(p.height, 80), p.dir, scale, 1, t);
+  }
+  // Carga y súper cuerpo a cuerpo: la criatura surge detrás y ataca.
+  for (const f of fighters) {
+    const m = f.move;
+    if (!m || m.cost < 200) continue;
+    const charge = Math.min(1, f.moveTime / m.startup);
+    const after = f.moveTime - m.startup;
+    if (m.kind === "projectile" && after >= 0) continue;
+    const push = after > 0 ? Math.min(1, after / 0.25) * 110 : -60;
+    const fade = after > m.active ? Math.max(0, 1 - (after - m.active) / 0.4) : 1;
+    summon(ctx, f, f.x + f.facing * push, f.y - 130, f.facing, 0.5 + charge * 0.6, charge * fade * 0.93, t);
+  }
+}
