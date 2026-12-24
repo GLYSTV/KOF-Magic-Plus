@@ -64,31 +64,6 @@ function getGrain(): HTMLCanvasElement {
 /** Cinematic finishing: cooler shadows, desaturation, film grain and vignette. */
 function postFX(ctx: Ctx, e: FightEngine, time: number) {
   ctx.save();
-  // Desaturate slightly for a grittier look.
-  ctx.globalCompositeOperation = "saturation";
-  ctx.globalAlpha = 0.2;
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // Teal shadows / warm lights.
-  ctx.globalCompositeOperation = "soft-light";
-  const grade = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  grade.addColorStop(0, "rgba(30,70,120,0.55)");
-  grade.addColorStop(1, "rgba(150,80,30,0.45)");
-  ctx.globalAlpha = 0.6;
-  ctx.fillStyle = grade;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // Grain.
-  ctx.globalCompositeOperation = "overlay";
-  ctx.globalAlpha = 0.11;
-  const grain = getGrain();
-  const ox = Math.floor(Math.random() * 256);
-  const oy = Math.floor(Math.random() * 256);
-  for (let x = -ox; x < WIDTH; x += 256) {
-    for (let y = -oy; y < HEIGHT; y += 256) ctx.drawImage(grain, x, y);
-  }
-
   // Vignette.
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
@@ -477,8 +452,8 @@ function drawEffect(ctx: Ctx, fx: Effect) {
   } else if (fx.kind === "super") {
     const flash = Math.max(0, 1 - k * 2);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 170);
-    g.addColorStop(0, `rgba(255,255,230,${flash * 0.9})`);
-    g.addColorStop(0.3, `rgba(255,200,90,${flash * 0.45})`);
+    g.addColorStop(0, `rgba(255,255,230,${flash * 0.25})`);
+    g.addColorStop(0.3, `rgba(255,200,90,${flash * 0.15})`);
     g.addColorStop(1, "rgba(255,120,30,0)");
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -491,7 +466,7 @@ function drawEffect(ctx: Ctx, fx: Effect) {
       ctx.arc(0, 0, 20 + k * (140 + i * 26), 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.strokeStyle = `rgba(255,240,200,${0.5 * (1 - k)})`;
+    ctx.strokeStyle = `rgba(255,240,200,${0.2 * (1 - k)})`;
     ctx.lineWidth = 1.4;
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2;
@@ -525,7 +500,7 @@ function drawEffect(ctx: Ctx, fx: Effect) {
   if (fx.kind === "hit" || fx.kind === "block" || fx.kind === "shot" || fx.kind === "super") {
     const alpha = Math.max(0, 1 - k);
     const base = fx.kind === "block" ? "150,215,255" : fx.kind === "super" ? "255,220,125" : "185,225,255";
-    ctx.globalAlpha = alpha * 0.9;
+    ctx.globalAlpha = alpha * (fx.kind === "super" ? 0.35 : 0.9);
     ctx.strokeStyle = `rgba(${base},${alpha * 0.85})`;
     ctx.lineWidth = fx.kind === "super" ? 3.5 : 2;
     ctx.beginPath();

@@ -261,7 +261,7 @@ export class FightEngine {
       if (this.phaseTime >= 2.2) this.finishBattle();
     } else {
       if (this.config.training) this.refillTraining(dt);
-      else this.timeLeft = Math.max(0, this.timeLeft - dt);
+      else this.timeLeft = Math.max(0, this.timeLeft - dt / 1.3); // el reloj sigue en segundos reales
       const [c1, c2] = this.readCommands(dt);
       this.clock += dt;
       this.handleSwap(0, dt, c1);
@@ -724,10 +724,10 @@ export class FightEngine {
           const nova = ev === "nova";
           this.flashTime = 0.5;
           this.flashColor = f.char.palette.glow;
-          this.shake = 22;
-          this.hitstop = 0.35;
+          this.shake = 10;
+          this.hitstop = 0.15;
           this.onMagic?.("transform");
-          for (const size of [1.6, 2.4, 3.2]) this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", size });
+          for (const size of [1, 1.3]) this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", size });
           this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : "¡TRANSFORMACIÓN!", color: "#fde047" });
           const o = this.fighters[f === this.fighters[0] ? 1 : 0];
           if (nova && Math.abs(o.x - f.x) < 380 && o.invuln <= 0) {
