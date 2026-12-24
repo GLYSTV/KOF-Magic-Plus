@@ -1,3 +1,4 @@
+import { AudioPanel } from "./components/AudioPanel";
 import { useEffect, useState } from "react";
 import { BOSS, CHARACTERS, SECRET_BOSSES } from "./game/characters";
 import type { CharacterDef } from "./game/characters";
@@ -7,6 +8,7 @@ import type { Mode } from "./game/types";
 import MenuScreen from "./components/MenuScreen";
 import SelectScreen from "./components/SelectScreen";
 import type { Setup } from "./components/SelectScreen";
+import VersusScreen from "./components/VersusScreen";
 import FightScreen from "./components/FightScreen";
 import { loadChampionshipStats, recordChampionshipMatch, getUnlockedSecretBosses } from "./game/championship";
 import type { ChampionshipStats } from "./game/championship";
@@ -78,12 +80,14 @@ function useLandscapeOnly() {
 function AppInner() {
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
   const [run, setRun] = useState(0);
+  const [intro, setIntro] = useState(false);
   const [championshipStats, setChampionshipStats] = useState<ChampionshipStats>(() => loadChampionshipStats());
   const [runWins, setRunWins] = useState(0);
   const [runLosses, setRunLosses] = useState(0);
 
   const launch = (state: FightState) => {
     setRun((r) => r + 1);
+    setIntro(true);
     setScreen(state);
   };
 
@@ -188,6 +192,18 @@ function AppInner() {
   }
 
   const s = screen;
+  if (intro) {
+    return (
+      <VersusScreen
+        team1={s.config.teams[0]}
+        team2={s.config.teams[1]}
+        rivalLabel={s.config.player2 === "human" ? "JUGADOR 2" : "CPU RIVAL"}
+        stage={s.config.stage}
+        onFight={() => setIntro(false)}
+        onBack={() => setScreen({ name: "menu" })}
+      />
+    );
+  }
   return (
     <FightScreen
       key={run}
@@ -202,7 +218,7 @@ function AppInner() {
         setChampionshipStats((current) => recordChampionshipMatch(current, playerWon, isFinalBoss, playerTeam, rivalTeam));
         if (playerWon) setRunWins((n) => n + 1); else setRunLosses((n) => n + 1);
       }}
-      onRestart={() => launch({ ...s })}
+      onRestart={() => { launch({ ...s }); setIntro(false); }}
       onNext={() => {
         const nextIndex = s.tourIndex + 1;
         const total = s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : TOURNAMENT_TOTAL;
@@ -220,6 +236,7 @@ export default function App() {
   return (
     <>
       <AppInner />
+      <AudioPanel />
       {portrait && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">
           <div className="text-6xl" aria-hidden>

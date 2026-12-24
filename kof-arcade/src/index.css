@@ -47,3 +47,7 @@ canvas {
   touch-action: pan-y;
   overscroll-behavior: contain;
 }
+
+.trans-ready [data-e] { opacity: 1; animation: e-glow 0.6s infinite alternate; }
+@keyframes e-glow { to { box-shadow: 0 0 24px 10px #d946ef; } }
+.ult-ready [data-f] { animation: e-glow 0.4s infinite alternate; }
