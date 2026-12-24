@@ -1,0 +1,24 @@
+FASE 40 - REINA DEL HIELO: RESPUESTA DE COMBATE Y ANIMACIONES DE ATAQUE
+
+CAMBIOS
+- Se amplió el selector de poses PNG de f13 en src/game/sprite.ts.
+- Patada: separa anticipación y ejecución usando poses distintas.
+- Puñetazo: separa preparación y golpe fuerte.
+- Especiales: usan tres etapas visuales (barrido inicial, giro de hielo y ola final).
+- Defensa: usa la pose Frost Seal.
+- Impacto/aturdimiento: usa una pose de reacción/recuperación.
+- Caída: usa la pose de descenso como recurso visual de caída.
+- Se conserva el renderizado por atlas como fallback mientras cargan los PNG.
+- No se alteraron daño, hitstun, blockstun, rutas de combo, IA, controles, selección ni sistema 3 vs 3; esas reglas ya existían y permanecen intactas.
+
+LIMITACIONES
+- Las poses son ilustraciones estáticas seleccionadas por estado/fase; no son una animación de fotogramas continuos.
+- Los ataques y combos siguen usando los tiempos y reglas actuales del motor.
+- No se pudo ejecutar la compilación en este entorno porque node_modules no está instalado y no se dispone de una validación completa de npm install.
+
+PRUEBAS PENDIENTES
+1. Ejecutar npm ci y npm run build.
+2. Probar f13 atacando, pateando, bloqueando y recibiendo impactos.
+3. Verificar que la pose de caída no tape ni desplace la línea del suelo.
+4. Probar ambos lados, CPU, reflejo y combate 3 vs 3.
+5. Si alguna pose queda desalineada, desactivar únicamente el selector PNG de f13 para volver al atlas.

@@ -1,0 +1,6 @@
+FASE 30
+- Cuenta 1, 2, 3 antes de pelear
+- Sin voces en los golpes
+- "He perdido" al caer un luchador
+- Sonido de transformación y de poderes
+- 4 botones + joystick; A+B = súper

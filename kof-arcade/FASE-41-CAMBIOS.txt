@@ -1,0 +1,22 @@
+FASE 41 - REINA DEL HIELO: PRISION GLACIAL Y PRESENTACION
+
+CAMBIOS
+- Fighter incorpora iceLock como estado temporal de inmovilizacion.
+- Al conectar el super de f13 (Reina del Hielo), el objetivo queda inmovilizado 0.82 segundos.
+- La inmovilizacion detiene movimiento horizontal/vertical, dash, roll y acciones mientras dura; al terminar, el combate continua.
+- fx.ts dibuja un contorno glacial y fragmentos alrededor del luchador congelado.
+- sprite.ts utiliza la pose final magica como victoria de f13 y una pose de caida cuando queda KO/derribada.
+- Se mantienen el daño, el costo del super, el sistema de combos, las entradas, los controles, el equipo 3 vs 3 y los demas personajes.
+
+LIMITACIONES / REGLAS
+- La congelacion se aplica al conectar el super; un super bloqueado no congela.
+- La duracion es fija (0.82 s) y no se acumula por encima de ese valor.
+- La pose de victoria/caida sigue siendo una ilustracion estatica, no una secuencia de fotogramas.
+- No se pudo afirmar compilacion hasta ejecutar npm ci y npm run build en un entorno con dependencias.
+
+PRUEBAS PENDIENTES
+1. npm ci && npm run build.
+2. Probar super de f13 contra CPU y jugador humano.
+3. Confirmar que el rival se inmoviliza solo al recibir el impacto y vuelve a moverse al terminar.
+4. Probar bloqueo, KO, entrenamiento, relevos 3 vs 3 y reflejo.
+5. Revisar que el efecto glacial no tape barras ni indicadores de combate.

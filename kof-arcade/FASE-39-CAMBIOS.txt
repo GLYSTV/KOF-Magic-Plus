@@ -1,0 +1,20 @@
+FASE 39 - REINA DEL HIELO: MOVIMIENTO Y ATAQUES BASICOS
+
+CAMBIOS
+- Se amplió src/game/sprite.ts para seleccionar poses PNG individuales de Reina del Hielo (f13) en espera, caminar, salto, descenso, ataques básicos, especial y recuperación.
+- Se mantiene la secuencia de cuatro fases del súper de la fase 33.
+- Se precargan las poses del piloto cuando f13 está en el combate.
+- Los demás luchadores conservan su renderizado original y f13 conserva su atlas como fallback si una imagen PNG no ha cargado.
+- Se conservan controles, entradas, lógica de daño y datos de movimientos.
+
+LIMITACIONES
+- Las poses son imágenes estáticas seleccionadas por estado, no una secuencia completa de fotogramas animados.
+- Las imágenes provienen de recortes de una lámina generada; revisar bordes y anclaje visual en el juego.
+- npm ci excedió el tiempo disponible en este entorno; no se pudo ejecutar npm run build ni validar en navegador/Android.
+
+PRUEBAS PENDIENTES
+1. Ejecutar npm ci y npm run build.
+2. Probar f13 en ambos lados de la pantalla y verificar orientación.
+3. Comprobar caminar, saltar, ataques, bloqueo, daño, caída y súper.
+4. Confirmar que reflejo, CPU y 3 vs 3 siguen funcionando.
+5. Si las poses PNG no encajan, volver al atlas desactivando el selector f13 sin tocar el motor.

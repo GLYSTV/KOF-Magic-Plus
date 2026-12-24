@@ -1,0 +1,4 @@
+FASE 32
+- Narrador, voces por personaje, efectos de combate
+- Música normal/jefe/transformación/victoria/derrota
+- 3 volúmenes y activar/desactivar

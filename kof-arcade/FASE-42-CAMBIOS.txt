@@ -1,0 +1,25 @@
+FASE 42 - REY ALDRIC: JUICIO DEL REY CELESTIAL
+
+OBJETIVO
+Diferenciar visualmente el definitivo de Aldric del proyectil esferico usado por otros luchadores, conservando el motor y sus reglas actuales.
+
+CAMBIOS
+- El definitivo de Aldric conserva su nombre, comando, costo y daño base.
+- El proyectil de Juicio del Rey Celestial cambia de esfera grande a onda/tajo electrico horizontal (shape wave), con mayor anchura y menor altura.
+- La version de desesperacion Ultima Tormenta conserva el mismo estilo de onda y tiene un arco visual mayor.
+- fx.ts agrega una presentacion exclusiva para f1 durante el definitivo: tres descargas zigzagueantes sobre el rival y un arco de espada azul entre ambos luchadores.
+- Se reutilizan el sprite atlas original de Aldric, el sistema de proyectiles, el daño, el bloqueo, el hitstop, el costo de barra y las reglas de KO.
+
+NO SE CAMBIA
+- Plantel activo, controles, comandos, equipo 3 vs 3, sistema de misiones, IA general ni estructura de rondas.
+- No se reemplaza el atlas de Aldric ni se insertan poses nuevas sin recorte/transparencia verificados.
+
+PRUEBAS PENDIENTES
+1. npm ci && npm run build.
+2. Activar el super de Aldric con barra completa.
+3. Confirmar que la onda se desplaza hacia el rival y respeta bloqueo/impacto.
+4. Probar Ultima Tormenta y KO.
+5. Verificar rendimiento y legibilidad de efectos en Android.
+
+NOTA DE ASSETS
+La nueva hoja generada como referencia visual no se integra como sprites de juego: una de sus seis poses no conserva la identidad de Aldric y el fondo no está validado como transparencia. Se mantiene el atlas original hasta contar con recortes limpios y coherentes de 500-600 px de alto.

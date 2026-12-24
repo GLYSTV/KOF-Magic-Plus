@@ -1,0 +1,30 @@
+FASE 43 - BROM: COLERA DEL DESTRUCTOR
+
+OBJETIVO
+Diferenciar el combate de Brom (f2) con ataques pesados y un definitivo de onda de choque rasante, sin reemplazar el motor ni alterar el plantel.
+
+CAMBIOS
+- Puño Demoledor: golpe pesado de corto alcance, con mayor preparación, daño y retroceso.
+- Martillo de Guerra: golpe descendente con lanzamiento y derribo.
+- Embestida de Hierro: avance de corto recorrido con impacto contundente.
+- Doble Impacto: especial de tres impactos que consume una barra.
+- Cólera del Destructor: definitivo exclusivo con proyectil de tipo quake, visual de ondas carmesí y fragmentos de roca.
+- Ruina Absoluta: versión de desesperación más ancha y potente del mismo estilo.
+- render.ts agrega la forma quake sin cambiar los tipos de proyectiles existentes.
+- fx.ts agrega presentación de grietas, anillos de choque y rocas para el definitivo de Brom.
+- Se conserva el atlas brom_sheet.webp y su mapeo existente en sheets.ts.
+
+NO SE CAMBIA
+- Identidad visual, atlas, retratos ni sprites existentes de Brom.
+- Controles, comandos generales, selección, equipo 3 vs 3, misiones, rondas, daño base de los demás personajes o IA general.
+- No se incorporan sprites nuevos de 500-600 px: el atlas existente contiene fotogramas de aproximadamente 300 px de alto. No se reescala artificialmente ni se declara cumplido ese requisito.
+
+PRUEBAS PENDIENTES
+1. npm ci && npm run build.
+2. Probar los cuatro especiales de Brom, sus comandos, coste y ventanas.
+3. Probar Cólera del Destructor contra rival quieto, en movimiento y bloqueando.
+4. Probar Ruina Absoluta con la condición de desesperación.
+5. Probar combate 3 vs 3, CPU y rendimiento en Android.
+
+NOTA
+El ZIP de entrada pasó unzip -t. La instalación npm ci no terminó dentro del tiempo disponible en este entorno; por tanto la compilación y las pruebas de juego quedan pendientes.

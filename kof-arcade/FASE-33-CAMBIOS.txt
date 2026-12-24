@@ -1,0 +1,24 @@
+FASE 33 - INTEGRACION INICIAL DE REINA DEL HIELO
+
+OBJETIVO
+Conectar recursos PNG individuales de Reina del Hielo (f13) al renderizador actual sin sustituir el motor ni alterar controles, roster o movimientos existentes.
+
+CAMBIOS
+- src/game/sprite.ts: precarga los cuatro recursos PNG de la secuencia del super de Reina del Hielo.
+- src/game/sprite.ts: durante move.button === "super" para f13, reproduce por fases: lanzamiento/preparacion de hielo, orbe, prision cristalina y pose final.
+- Los sprites originales del resto del combate permanecen como fallback cuando los PNG no estan cargados.
+- Se conserva el renderizado original para todos los demas luchadores.
+- Recursos: public/sprites/reina-hielo/ (26 PNG y manifest.json).
+
+LIMITACIONES DE ESTA FASE
+- La secuencia usa cuatro poses estaticas temporizadas, no una animacion cuadro a cuadro dibujada.
+- Los recortes atlas son referencias manuales; algunos incluyen particulas/cristales vecinos.
+- No se modificaron todavia los ataques normales, caminar, saltar, daño o defensa de Reina del Hielo.
+- No se pudo ejecutar el build de Vite en este entorno porque npm ci no termino y faltan dependencias locales (incluidos @types/node). Verificar `npm ci` y `npm run build` en el entorno de desarrollo antes de publicar.
+
+PRUEBA MANUAL RECOMENDADA
+1. Instalar dependencias con `npm ci`.
+2. Ejecutar `npm run build`.
+3. Iniciar combate con Reina del Hielo (f13).
+4. Activar el super y comprobar las cuatro fases, escala, anclaje al suelo y orientacion hacia ambos lados.
+5. Probar reflejo, CPU, cambio de luchador y combate 3 vs 3.

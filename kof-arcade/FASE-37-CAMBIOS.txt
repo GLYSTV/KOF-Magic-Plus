@@ -1,0 +1,3 @@
+FASE 37
+- Inicio: solo Round, 1, 2, 3, Fight
+- F = ataque definitivo estando transformado

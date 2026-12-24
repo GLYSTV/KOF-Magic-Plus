@@ -1,0 +1,4 @@
+FASE 31
+- E: transformación (Espacio / LB)
+- F: súper (O / RB)
+- Barra de energía y efectos

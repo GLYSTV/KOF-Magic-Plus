@@ -1,0 +1,24 @@
+FASE 47 - PIPELINE REPRODUCIBLE DE DEPENDENCIAS
+
+ENTRADA
+- KOF-Magic-Plus-Fase46-validacion.zip
+
+CAMBIOS
+- Se ajustó .github/workflows/validate-build.yml para sincronizar package-lock.json con package.json en GitHub Actions antes de instalar.
+- Después de sincronizar, el flujo usa npm ci para instalar exactamente las dependencias fijadas por el lockfile actualizado.
+- Se mantienen los pasos de TypeScript y compilación Vite.
+- No se modificó la lógica de combate, personajes, controles, misiones ni recursos gráficos.
+
+MOTIVO
+- La validación de Fase 46 encontró tres dependencias ausentes en la raíz del lockfile: @capacitor/core, @capacitor/cli y @capacitor/android.
+- El entorno de trabajo no pudo acceder de forma estable al registro npm, por lo que no fue posible generar aquí un lockfile completo ni ejecutar npm ci.
+- El workflow de GitHub realizará la sincronización con acceso a npm y luego una instalación reproducible.
+
+ESTADO HONESTO
+- Validación estática de Fase 46: completada.
+- Sincronización real del lockfile: pendiente de ejecutar en GitHub Actions.
+- TypeScript, Vite y Android: pendientes hasta que el workflow termine correctamente.
+
+SIGUIENTE ACCIÓN
+- Subir este proyecto a GitHub y ejecutar Actions > KOF-Magic-Plus - Validar proyecto > Run workflow.
+- Si falla, compartir el log de Actions para corregir el error exacto.

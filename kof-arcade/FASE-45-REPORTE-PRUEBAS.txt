@@ -1,0 +1,35 @@
+FASE 45 - DIAGNOSTICO TECNICO Y OPTIMIZACION
+
+PROYECTO DE ENTRADA
+- KOF-Magic-Plus-Brom-fase43.zip
+- El archivo ZIP pasó `unzip -t` sin errores.
+
+REVISION REALIZADA
+- package.json: JSON válido.
+- src/game/moves.json: JSON válido.
+- tsconfig.json: configuración TypeScript con comentarios JSONC válidos para TypeScript.
+- Se confirmó en characters.ts la configuración de los especiales de Brom y los definitivos Cólera del Destructor y Ruina Absoluta.
+- Se confirmó en render.ts el caso visual `quake`.
+- Se conservan los módulos originales del juego; esta fase no sustituye el motor ni cambia controles.
+
+RESULTADO DE COMPILACION
+- `npm ci --no-audit --no-fund`: no terminó dentro del tiempo disponible.
+- `tsc --noEmit`: no pudo completar porque no están instaladas las dependencias/tipos locales (`@types/node`).
+- `npm run build`: no ejecutable de forma fiable sin dependencias instaladas.
+- No se declara compilación exitosa.
+
+REVISION DE SPRITES
+- brom_sheet.webp: 2912 x 1600, RGBA (atlas, no sprites individuales de 500-600 px de alto).
+- brom_trans.webp: 864 x 1152, RGBA.
+- f1_art.webp y f13_art.webp: 400 x 600, RGB.
+- Los sprites individuales de Brom a 500-600 px de altura siguen pendientes. No se reescaló artificialmente el atlas ni se cambió su apariencia.
+
+PRUEBAS DE JUEGO PENDIENTES
+1. Activar y comprobar los cuatro especiales de Brom.
+2. Confirmar daño, bloqueo, hitstun, knockdown y consumo de barra.
+3. Probar Cólera del Destructor y Ruina Absoluta contra rival quieto, en movimiento y bloqueando.
+4. Probar Rey Aldric, Reina del Hielo y Brom en combate 3 vs 3.
+5. Probar CPU, controles táctiles, FPS y ejecución en Android.
+
+CONCLUSION
+Esta fase es un informe de diagnóstico, no una certificación de funcionamiento. No se modificó la lógica del juego porque no fue posible completar la instalación de dependencias y la compilación en este entorno. El proyecto de entrada se conserva y se añade este reporte para guiar la siguiente verificación en un entorno con npm operativo.

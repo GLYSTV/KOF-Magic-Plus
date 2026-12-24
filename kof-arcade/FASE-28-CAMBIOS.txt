@@ -4,3 +4,6 @@ FASE 28 - ILUSTRACIONES NUEVAS
 - La pantalla VS muestra el retrato de cada luchador (antes solo la inicial).
 - Los sprites de combate no cambian: para animarlos hacen falta láminas con las poses.
 - Verificación pendiente: compilación completa (GitHub Actions).
+- Segunda tanda: Maestra Carmesí, Sombra Letal, Reina del Hielo, Hechicera Divina, Dios del Trueno, Asesino Sombrío, Espadachín Valiente y Torbellino.
+- Retirados del plantel: Ninja del Viento, Psíquica y Ninja Maestro (quedan 27).
+- Retratos nuevos para Vel y Ángel de Luz.

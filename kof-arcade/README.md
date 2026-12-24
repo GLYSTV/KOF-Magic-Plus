@@ -1,6 +1,6 @@
 # KOF Arcade — KOF Magic Plus
 
-Juego de peleas 3 contra 3 hecho con React + Canvas + Vite. Luchadores originales.
+Juego de peleas 3 contra 3 hecho con React + Canvas + Vite. Luchadores originales: 26 en el plantel.
 
 **Estilo visual v2 (semi-realista):** luchadores con sombreado y músculos, escenarios con iluminación y niebla, chispas y destellos en los golpes, reflejos en el suelo, grano de película, viñeta y marcador oscuro.
 
@@ -31,7 +31,7 @@ Juego de peleas 3 contra 3 hecho con React + Canvas + Vite. Luchadores originale
 ```bash
 npm install
 npm run dev     # servidor local
-npm run build   # genera dist/index.html (archivo único)
+npm run build   # genera dist/ (index.html + carpeta assets)
 ```
 
 

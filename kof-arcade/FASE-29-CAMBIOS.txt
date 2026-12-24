@@ -1,0 +1,5 @@
+FASE 29
+- Voces del locutor (Round 1-7, Fight, KO, Perfect, You win/lose, Final boss)
+- Quejido del golpeado
+- Música más suave (108 BPM)
+- 4 escenarios nuevos

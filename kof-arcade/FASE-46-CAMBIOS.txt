@@ -1,0 +1,27 @@
+FASE 46 - AUTOMATIZACION DE VALIDACION Y COMPILACION
+
+ENTRADA
+- KOF-Magic-Plus-Fase45-diagnostico.zip
+
+TRABAJO REALIZADO
+- Se añadió .github/workflows/validate-build.yml para ejecutar validación en GitHub Actions con Node 22.
+- El flujo instala dependencias con npm install (no npm ci), porque el package-lock recibido no refleja tres dependencias presentes en package.json.
+- El flujo ejecuta TypeScript (npx tsc --noEmit) y Vite (npm run build).
+- Se añadió scripts/validate-project.mjs para revisar JSON, módulos principales y discrepancias del lockfile.
+
+HALLAZGOS CONFIRMADOS
+- package.json declara @capacitor/core, @capacitor/android y @capacitor/cli.
+- La raíz de package-lock.json no declara esas tres dependencias. Por eso npm ci no es apropiado hasta sincronizar el lockfile.
+- En este entorno no se pudieron instalar dependencias desde npm; npm install agotó el tiempo y el modo offline falló por paquetes no almacenados en caché.
+- tsc --noEmit no pudo continuar porque falta @types/node en node_modules.
+- El ZIP de entrada pasa unzip -t sin errores.
+
+NO DECLARADO COMO TERMINADO
+- No se declara compilación exitosa.
+- No se declara prueba en Android ni prueba de combate.
+- No se modificó la lógica de los personajes ni se reemplazaron controles, misiones o recursos.
+
+SIGUIENTE ACCION
+1. Subir el contenido del proyecto a GitHub conservando la carpeta kof-arcade y .github.
+2. Ejecutar Actions > KOF-Magic-Plus - Validar proyecto > Run workflow.
+3. Revisar el resultado de TypeScript y Vite. Si falla, compartir el log para corregir errores concretos.
