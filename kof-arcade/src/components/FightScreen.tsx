@@ -116,7 +116,8 @@ export default function FightScreen({
     let announced = "";
     const combat = createCombatAudio(sound);
     const frame = (now: number) => {
-      acc += Math.min(0.1, (now - last) / 1000);
+      // 1.3 = velocidad del juego. Súbelo para ir más rápido.
+      acc += Math.min(0.1, (now - last) / 1000) * 1.3;
       last = now;
       while (acc >= STEP) {
         engine.step(STEP);
