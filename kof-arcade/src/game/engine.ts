@@ -23,6 +23,8 @@ export interface MatchConfig {
 export type Phase = "intro" | "fight" | "ko" | "end";
 
 export interface Effect {
+  /** Tamaño del destello según la fuerza del golpe. */
+  size?: number;
   x: number;
   y: number;
   t: number;
@@ -91,6 +93,8 @@ export class FightEngine {
   messageSub = "";
   paused = false;
   shake = 0;
+  /** Pausa breve al conectar un golpe: da peso al impacto. */
+  hitstop = 0;
   flashTime = 0;
   flashColor = "#ffffff";
   matchWinner: 0 | 1 | null = null;
@@ -115,7 +119,8 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist", characterId?: string) => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist", characterId?: string, strength?: number) => void) | null = null;
+  onMagic: ((kind: "transform" | "power") => void) | null = null;
 
   constructor(config: MatchConfig, input: InputManager) {
     this.config = config;
@@ -182,6 +187,7 @@ export class FightEngine {
     this.phaseTime = 0;
     this.roundWinner = null;
     this.shake = 0;
+    this.hitstop = 0;
     this.battle += 1;
     this.comboHits = [0, 0];
     this.comboDamage = [0, 0];
@@ -201,16 +207,26 @@ export class FightEngine {
     this.bossAreaWarned = false;
   }
 
+  /** Último luchador en pie de cada equipo. */
+  isFinalRound(): boolean {
+    return this.battle > 1 && this.teams.every((t) => t.filter((f) => !f.eliminated).length === 1);
+  }
+
   battleLabel(): string {
     if (this.config.training) return "ENTRENAMIENTO";
     if (this.fighters[1].char.boss) return "¡JEFE FINAL!";
     if (this.config.survival) return `RACHA ${this.wins}`;
-    return `COMBATE ${this.battle}`;
+    return `ROUND ${this.battle}`;
   }
 
   step(dt: number) {
     if (this.paused || this.phase === "end") {
       this.input.consumePresses();
+      return;
+    }
+    // Congelado por impacto: no se consumen las pulsaciones, así no se pierden botones.
+    if (this.hitstop > 0) {
+      this.hitstop -= dt;
       return;
     }
 
@@ -225,9 +241,9 @@ export class FightEngine {
     this.shake = Math.max(0, this.shake - dt * 30);
 
     if (this.phase === "intro") {
-      this.message = this.phaseTime < 1.2 ? this.battleLabel() : "¡PELEA!";
+      this.message = this.phaseTime < 1.7 ? this.battleLabel() : "¡PELEA!";
       this.updateFighters(dt, noCommand(), noCommand());
-      if (this.phaseTime >= 1.9) {
+      if (this.phaseTime >= 2.5) {
         this.phase = "fight";
         this.phaseTime = 0;
         this.message = "";
@@ -235,6 +251,8 @@ export class FightEngine {
     } else if (this.phase === "ko") {
       this.updateFighters(dt, noCommand(), noCommand());
       this.updateProjectiles(dt);
+      // Victoria sin recibir daño.
+      if (this.roundWinner !== null && this.phaseTime >= 1.1 && this.fighters[this.roundWinner].hp >= this.fighters[this.roundWinner].maxHp) this.message = "¡PERFECTO!";
       if (this.phaseTime >= 2.2) this.finishBattle();
     } else {
       if (this.config.training) this.refillTraining(dt);
@@ -282,6 +300,7 @@ export class FightEngine {
       special: s1 ? 0 : s2 ? 1 : s3 ? 2 : s4 ? 3 : -1,
       defense: d1 ? 0 : d2 ? 1 : d3 ? 2 : d4 ? 3 : -1,
       super: i.wasPressed(p, "sup"),
+      trans: i.wasPressed(p, "trans"),
       grab: i.wasPressed(p, "grab"),
       evade: i.wasPressed(p, "evade"),
       parry: i.wasPressed(p, "parry"),
@@ -291,12 +310,16 @@ export class FightEngine {
   }
 
   private readCommands(dt: number): [Command, Command] {
+    this.input.poll();
     const c1 = this.humanCommand(0);
     const c2 = this.brain
       ? this.brain.decide(dt, this.fighters[1], this.fighters[0])
       : this.config.player2 === "dummy"
         ? noCommand()
         : this.humanCommand(1);
+    if (this.brain && this.fighters[1].trans >= 100) c2.trans = true;
+    const cpu = this.fighters[1];
+    if (this.brain && cpu.transTime > 0 && cpu.novaReady && Math.abs(cpu.x - this.fighters[0].x) < 300) c2.super = true;
     return [c1, c2];
   }
 
@@ -311,6 +334,7 @@ export class FightEngine {
     const [a, b] = this.fighters;
     a.hp = a.maxHp;
     a.power = POWER_MAX;
+    a.gainTrans(40 * dt);
     if (b.stun <= 0 && b.downTimer <= 0 && b.blockStun <= 0 && !b.downPending) {
       b.hp = Math.min(b.maxHp, b.hp + 120 * dt);
       if (b.hp > b.maxHp - 1) b.hp = b.maxHp;
@@ -329,7 +353,9 @@ export class FightEngine {
       const x = f.x + f.facing * 46;
       this.projectiles.push(new Projectile(m, idx, x, f.facing));
       this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
+      if (f.transTime > 0) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
       f.wantShot = null;
+      this.onMagic?.("power");
     }
   }
 
@@ -419,7 +445,7 @@ export class FightEngine {
     const fy = def.y - 90;
     const counter = !blocked && def.move !== null && def.moveTime < def.move.startup;
     const fresh = def.stun <= 0 && def.blockStun <= 0;
-    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (counter ? 1.25 : 1);
+    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (counter ? 1.25 : 1) * (att.transTime > 0 ? 1.4 : 1);
 
     if (att.move === move) att.connected = true;
 
@@ -443,9 +469,9 @@ export class FightEngine {
         def.power = Math.min(POWER_MAX, def.power + 4);
         att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
         this.effects.push({ x: fx, y: fy, t: 0, kind: "block" });
+        this.hitstop = 0.04;
       }
     } else {
-      this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id);
       // Combo bookkeeping: damage shrinks with every hit so long combos cannot kill from full health.
       if (fresh) {
         this.comboHits[attIdx] = 0;
@@ -478,6 +504,14 @@ export class FightEngine {
       }
 
       def.stun = move.hitstun;
+      // El definitivo de Reina del Hielo aplica una prisión glacial breve al conectar.
+      // No altera daño ni reglas de bloqueo: solo inmoviliza al objetivo tras el impacto.
+      if (att.char.id === "f13" && move.button === "super" && move.cost >= 200) {
+        def.iceLock = Math.max(def.iceLock, 0.82);
+        def.vx = 0;
+        def.vy = 0;
+        def.downPending = false;
+      }
       if (move.grab) def.grabEscapeWindow = 0.65;
       def.blockStun = 0;
       def.blocking = false;
@@ -494,10 +528,17 @@ export class FightEngine {
         def.downPending = true;
       }
       def.flash = 0.12;
+      def.gainTrans(9);
+      att.gainTrans(8 + Math.min(8, this.comboShow[0] > 0 || this.comboShow[1] > 0 ? 4 : 0) + (counter ? 4 : 0));
       def.power = Math.min(POWER_MAX, def.power + 5);
       att.power = Math.min(POWER_MAX, att.power + move.energy + (counter ? 6 : 0));
-      this.shake = Math.max(this.shake, move.grab ? 14 : 10);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit" });
+      // Fuerza del golpe: 0 ligero, 1 fuerte, 2 especial con barra.
+      const strength = move.cost > 0 ? 2 : move.knockdown || move.grab || counter || move.damage >= 13 ? 1 : 0;
+      this.shake = Math.max(this.shake, [8, 13, 18][strength]);
+      // Los ataques de varios impactos usan una pausa corta para no trabarse.
+      this.hitstop = (move.hits ?? 1) > 1 ? 0.045 : [0.06, 0.1, 0.14][strength];
+      this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id, strength);
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength] });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -542,7 +583,7 @@ export class FightEngine {
   private guardHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, d: DefSpec, isProj: boolean) {
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
-    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale;
+    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (att.transTime > 0 ? 1.4 : 1);
     const dmg = Math.max(1, Math.round(move.damage * mult * (1 - (d.reduction ?? 0.7))));
     def.hp = Math.max(this.config.training ? 1 : 0, def.hp - dmg);
     def.vx = dir * move.knockback * 0.15;
@@ -674,6 +715,30 @@ export class FightEngine {
   private processEvents() {
     for (const f of this.fighters) {
       for (const ev of f.events) {
+        if (ev === "transform" || ev === "nova") {
+          const nova = ev === "nova";
+          this.flashTime = 0.5;
+          this.flashColor = f.char.palette.glow;
+          this.shake = 22;
+          this.hitstop = 0.35;
+          this.onMagic?.("transform");
+          for (const size of [1.6, 2.4, 3.2]) this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", size });
+          this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : "¡TRANSFORMACIÓN!", color: "#fde047" });
+          const o = this.fighters[f === this.fighters[0] ? 1 : 0];
+          if (nova && Math.abs(o.x - f.x) < 380 && o.invuln <= 0) {
+            const dmg = o.maxHp * (o.blocking ? 0.07 : 0.3);
+            o.hp = Math.max(1, o.hp - dmg);
+            if (!o.blocking) {
+              o.move = null;
+              o.stun = 0.6;
+              o.vx = f.facing * 300;
+              o.vy = -320;
+              o.downPending = true;
+            }
+          }
+          continue;
+        }
+        if (ev === "super" || ev === "max" || ev === "buff") this.onMagic?.("transform");
         if (ev === "super") {
           this.flashTime = 0.4;
           this.flashColor = f.char.palette.glow;
@@ -861,6 +926,7 @@ export class FightEngine {
       ? (sub || `${this.fighters[0].char.name} y ${this.fighters[1].char.name}: combate igualado.`)
       : `${sub ? `${sub} · ` : ""}${this.fighters[winner].char.name}: ${victoryLine(this.fighters[winner].char.name)} · ${this.fighters[1 - winner].char.name} ha caído.`;
     this.shake = 22;
+    this.hitstop = 0.3;
     this.projectiles = [];
     for (const f of this.fighters) {
       f.blocking = false;

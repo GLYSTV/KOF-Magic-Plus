@@ -21,7 +21,7 @@ export interface ProjectileDef {
   h: number;
   core: string;
   glow: string;
-  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb";
+  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb" | "quake";
   life: number;
 }
 
@@ -260,7 +260,8 @@ Guerrero Cósmico|Campeón Estelar|8b5cf6|312e81|0f0a2a|1e1b4b|hood|none|c|1.1
 Ninja del Viento|Maestro del Aire|22d3ee|1e3a5f|0b1220|111827|helm|kunai|s|0.98
 Psíquica|Maestra Mental|e879f9|7e22ce|1f0a33|581c87|long|none||0.9
 Ninja Maestro|Sombra Azul|06b6d4|18181b|09090b|09090b|hood|sword|s|1.02
-Rey Dorado|Soberano Solar|fbbf24|ca8a04|713f12|a16207|crown|sword|c|1.2`;
+Rey Dorado|Soberano Solar|fbbf24|ca8a04|713f12|a16207|crown|sword|c|1.2
+Nayra|Tejedora del Alba|fbbf24|b45309|7c2d12|111827|ponytail|none||0.95`;
 
 const SLOTS: Array<{ motion: Dir[]; button: Btn }> = [
   { motion: QCF, button: "punch" },
@@ -349,11 +350,50 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
       pose: { windup: { fArm: [-0.5, 2.5], fLeg: [0.8, 0.5] }, hit: { fArm: [1.8, 2.7], fLeg: [1.5, 1.6], lean: 0.4 } },
     };
   }
+  // Brom (f2): arquetipo pesado. Sus técnicas priorizan golpes contundentes,
+  // embestidas cortas y ondas de choque; se conservan comandos y reglas del motor.
+  if (i === 1) {
+    atk[0] = {
+      ...atk[0], id: "brom-puno-demoledor", name: "Puño Demoledor", kind: "strike",
+      button: "punch", motion: QCF, startup: 0.22, active: 0.16, recovery: 0.48,
+      damage: 17, hitstun: 0.42, blockstun: 0.24, knockback: 185, energy: 11,
+      knockdown: true, box: { xo: 8, yt: 105, w: 100, h: 88 },
+      pose: { windup: { fArm: [2.6, 2.9], bArm: [2.2, 2.5], lean: -0.12 }, hit: { fArm: [1.8, 2.0], bArm: [1.5, 1.8], lean: 0.42 } },
+    };
+    atk[1] = {
+      ...atk[1], id: "brom-martillo-de-guerra", name: "Martillo de Guerra", kind: "strike",
+      button: "punch", motion: DP, startup: 0.3, active: 0.18, recovery: 0.58,
+      damage: 20, hitstun: 0.48, blockstun: 0.28, knockback: 130, energy: 13,
+      launch: -330, rise: -300, knockdown: true, box: { xo: 0, yt: 65, w: 122, h: 105 },
+      pose: { windup: { fArm: [-0.7, -0.9], lean: -0.2 }, hit: { fArm: [2.8, 3.05], lean: 0.48 } },
+    };
+    atk[2] = {
+      ...atk[2], id: "brom-embestida-hierro", name: "Embestida de Hierro", kind: "strike",
+      button: "kick", motion: QCB, startup: 0.16, active: 0.22, recovery: 0.52,
+      damage: 16, hitstun: 0.4, blockstun: 0.22, knockback: 260, energy: 12,
+      lunge: 470, knockdown: true, box: { xo: 4, yt: 72, w: 112, h: 100 },
+      pose: { windup: { fArm: [2.2, 2.6], lean: -0.22 }, hit: { fArm: [1.7, 2.0], lean: 0.5 } },
+    };
+    atk[3] = {
+      ...atk[3], id: "brom-doble-impacto", name: "Doble Impacto", kind: "strike",
+      button: "kick", motion: QCF, cost: POWER_STOCK, startup: 0.2, active: 0.42, recovery: 0.56,
+      damage: 8, hits: 3, hitstun: 0.24, blockstun: 0.16, knockback: 85, energy: 0,
+      lunge: 105, knockdown: true, box: { xo: 0, yt: 88, w: 132, h: 92 },
+      pose: { windup: { fArm: [2.4, 2.8], lean: -0.1 }, hit: { fArm: [1.9, 2.2], lean: 0.46 } },
+    };
+  }
   const isAldric = i === 0;
+  const isBrom = i === 1;
   const specialUltimate = isAldric ? {
     ...ultimate("Juicio del Rey Celestial", true, "#60a5fa", id),
     id: "aldric-juicio-celestial", startup: 0.48, damage: 48, recovery: 0.82,
-    projectile: { speed: 460, y: 82, w: 150, h: 116, core: "#ffffff", glow: "#2563eb", shape: "bigorb" as const, life: 2.8 },
+    projectile: { speed: 510, y: 82, w: 210, h: 92, core: "#eff6ff", glow: "#2563eb", shape: "wave" as const, life: 2.5 },
+  } : isBrom ? {
+    ...ultimate("Cólera del Destructor", true, "#dc2626", id),
+    id: "brom-colera-destructor", startup: 0.52, active: 0.08, recovery: 0.9,
+    damage: 46, knockback: 330,
+    projectile: { speed: 430, y: 26, w: 238, h: 58, core: "#fee2e2", glow: "#991b1b", shape: "quake" as const, life: 2.1 },
+    pose: { windup: { fArm: [2.9, 3.1], bArm: [2.7, 2.9], lean: -0.2 }, hit: { fArm: [1.9, 2.2], bArm: [1.8, 2.1], lean: 0.5 } },
   } : ultimate(data.u, data.a[0][1] === "p", `#${glow}`, id);
   return {
     id, name, title, blurb: atk.slice(0, 2).map((m) => m.name).join(" y ") + ".",
@@ -382,12 +422,16 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
     specials: atk.slice(0, 4),
     super: specialUltimate,
     desperation: isAldric
-      ? { ...specialUltimate, id: "aldric-ultima-tormenta", name: "Última Tormenta", cost: DESPERATION_COST, damage: 58, motion: DOUBLE_QCB, window: 1, projectile: { ...specialUltimate.projectile!, w: 190, h: 150, speed: 420, life: 3 } }
-      : ultimate(data.u, data.a[0][1] === "p", `#${glow}`, id),
+      ? { ...specialUltimate, id: "aldric-ultima-tormenta", name: "Última Tormenta", cost: DESPERATION_COST, damage: 58, motion: DOUBLE_QCB, window: 1, projectile: { ...specialUltimate.projectile!, w: 250, h: 118, speed: 455, life: 2.8 } }
+      : isBrom
+        ? { ...specialUltimate, id: "brom-ruina-absoluta", name: "Ruina Absoluta", cost: DESPERATION_COST, damage: 60, motion: DOUBLE_QCB, window: 1, projectile: { ...specialUltimate.projectile!, w: 290, h: 72, speed: 390, life: 2.45 } }
+        : ultimate(data.u, data.a[0][1] === "p", `#${glow}`, id),
   };
 });
 
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS;
+// Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
+const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 

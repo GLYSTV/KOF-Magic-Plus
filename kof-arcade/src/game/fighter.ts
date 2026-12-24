@@ -61,6 +61,14 @@ export class Fighter {
   hp: number;
   maxHp: number;
   power = 0;
+  /** Energía de transformación (0-100) y segundos restantes transformado. */
+  trans = 0;
+  transTime = 0;
+  novaReady = false;
+
+  gainTrans(v: number) {
+    if (this.transTime <= 0) this.trans = Math.min(100, this.trans + v);
+  }
   damageScale = 1;
   eliminated = false;
   move: MoveDef | null = null;
@@ -72,6 +80,8 @@ export class Fighter {
   connected = false;
   stun = 0;
   blockStun = 0;
+  /** Bloqueo glacial temporal aplicado por el súper de Reina del Hielo. */
+  iceLock = 0;
   blocking = false;
   /** Defensa especial activa, aura temporal y enfriamientos (ver defenses.ts). */
   defense: DefSpec | null = null;
@@ -121,6 +131,7 @@ export class Fighter {
 
   /** Puts the fighter on the stage for a new battle. Keeps HP and power. */
   enter(x: number, facing: 1 | -1) {
+    this.transTime = 0;
     this.x = x;
     this.y = GROUND_Y;
     this.vx = 0;
@@ -202,14 +213,47 @@ export class Fighter {
   }
 
   update(dt: number, cmd: Command, opp: Fighter) {
+    if (this.transTime > 0) {
+      this.transTime = Math.max(0, this.transTime - dt);
+      if (this.move) this.moveTime += dt * 0.2;
+    }
+    // Transformado, F lanza el ataque definitivo (una vez); después vuelve a ser el súper.
+    if (cmd.super && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
+      this.novaReady = false;
+      this.events.push("nova");
+      cmd = { ...cmd, super: false };
+    }
+    if (cmd.trans && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
+      if (this.transTime <= 0 && this.trans >= 100) {
+        this.trans = 0;
+        this.transTime = 12;
+        this.novaReady = true;
+        this.invuln = Math.max(this.invuln, 0.8);
+        this.events.push("transform");
+      }
+    }
     this.time += dt;
     this.animTime += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.wantShot = null;
     this.stun = Math.max(0, this.stun - dt);
     this.blockStun = Math.max(0, this.blockStun - dt);
+    this.iceLock = Math.max(0, this.iceLock - dt);
     this.parryWindow = Math.max(0, this.parryWindow - dt);
     this.grabEscapeWindow = Math.max(0, this.grabEscapeWindow - dt);
+    // Reina del Hielo: durante la prisión glacial el rival queda inmovilizado.
+    // Se mantienen los temporizadores y la física se reanuda al terminar el efecto.
+    if (this.iceLock > 0 && !this.ko) {
+      this.vx = 0;
+      this.vy = 0;
+      this.move = null;
+      this.dash = 0;
+      this.roll = 0;
+      this.blocking = false;
+      this.pose = lerpPose(this.pose, targetPose(this), Math.min(1, dt * 18));
+      return;
+    }
+
     // Throw tech: tap GRAB during the short window after an enemy throw connects.
     // It breaks the throw, cancels the knockdown and creates a brief separation.
     if (this.grabEscapeWindow > 0 && cmd.grab && !this.ko) {
@@ -379,7 +423,7 @@ export class Fighter {
     }
 
     // Horizontal movement.
-    const speed = BASE_SPEED * this.char.speed * (this.maxMode ? 1.1 : 1);
+    const speed = BASE_SPEED * this.char.speed * (this.maxMode ? 1.1 : 1) * (this.transTime > 0 ? 1.3 : 1);
     const mv = this.move;
     if (this.roll > 0) this.vx = this.rollVx;
     else if (this.dash > 0) this.vx = this.dashVx;

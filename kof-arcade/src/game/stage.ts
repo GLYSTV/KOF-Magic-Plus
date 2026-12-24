@@ -1,4 +1,11 @@
 import castleUrl from "./castle_stage.webp";
+import torneoUrl from "./bg_torneo.webp";
+import temploUrl from "./bg_templo.webp";
+import playaUrl from "./bg_playa.webp";
+import dragonUrl from "./bg_dragon.webp";
+
+export const STAGE_IMAGES: Record<string, string> = { torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl };
+const loaded: Record<string, HTMLImageElement> = {};
 import { GROUND_Y, HEIGHT, WIDTH } from "./types";
 import type { StageDef } from "./types";
 import { shade } from "./model";
@@ -1021,6 +1028,22 @@ function animVolcano(ctx: Ctx, t: number) {
 }
 
 export function drawStage(ctx: Ctx, stage: StageDef, t: number) {
+  const url = STAGE_IMAGES[stage.id];
+  if (url) {
+    let img = loaded[stage.id];
+    if (!img) { img = loaded[stage.id] = new Image(); img.src = url; }
+    if (img.complete && img.naturalWidth > 0) {
+      const res = ctx.canvas.width / 960;
+      ctx.save();
+      ctx.setTransform(res, 0, 0, res, 0, 0);
+      ctx.drawImage(img, 0, 0, 960, 540);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = stage.skyTop;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+    return;
+  }
   // Escenario pintado del castillo; el suelo de la imagen queda bajo los pies.
   if (stage.id === "castillo" && castleArt.complete && castleArt.naturalWidth > 0) {
     // Fondo fijo en pantalla: la cámara se acerca sin recortar el castillo.

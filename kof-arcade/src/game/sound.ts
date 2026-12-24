@@ -1,3 +1,62 @@
+import hit1Sfx from "./voice/hit1.mp3";
+import hit2Sfx from "./voice/hit2.mp3";
+import hit3Sfx from "./voice/hit3.mp3";
+import blockSfx from "./voice/block.mp3";
+import superhitSfx from "./voice/superhit.mp3";
+import fallSfx from "./voice/fall.mp3";
+import wallSfx from "./voice/wall.mp3";
+import snapSfx from "./voice/snap.mp3";
+import ready from "./voice/ready.mp3";
+import finalround from "./voice/finalround.mp3";
+import finalfight from "./voice/finalfight.mp3";
+import winner from "./voice/winner.mp3";
+import victory from "./voice/victory.mp3";
+import defeat from "./voice/defeat.mp3";
+import gameover from "./voice/gameover.mp3";
+import a_atk from "./voice/a_atk.mp3";
+import a_hurt from "./voice/a_hurt.mp3";
+import a_spec from "./voice/a_spec.mp3";
+import a_ko from "./voice/a_ko.mp3";
+import a_win from "./voice/a_win.mp3";
+import a_cheer from "./voice/a_cheer.mp3";
+import a_intro from "./voice/a_intro.mp3";
+import k_atk from "./voice/k_atk.mp3";
+import k_hurt from "./voice/k_hurt.mp3";
+import k_spec from "./voice/k_spec.mp3";
+import k_ko from "./voice/k_ko.mp3";
+import k_win from "./voice/k_win.mp3";
+import k_cheer from "./voice/k_cheer.mp3";
+import k_intro from "./voice/k_intro.mp3";
+import s_atk from "./voice/s_atk.mp3";
+import s_hurt from "./voice/s_hurt.mp3";
+import s_spec from "./voice/s_spec.mp3";
+import s_ko from "./voice/s_ko.mp3";
+import s_win from "./voice/s_win.mp3";
+import s_cheer from "./voice/s_cheer.mp3";
+import s_intro from "./voice/s_intro.mp3";
+import { audioContext, bus } from "./audio";
+import round1 from "./voice/round1.mp3";
+import round2 from "./voice/round2.mp3";
+import round3 from "./voice/round3.mp3";
+import round4 from "./voice/round4.mp3";
+import round5 from "./voice/round5.mp3";
+import round6 from "./voice/round6.mp3";
+import round7 from "./voice/round7.mp3";
+import fight from "./voice/fight.mp3";
+import ko from "./voice/ko.mp3";
+import perfect from "./voice/perfect.mp3";
+import win from "./voice/win.mp3";
+import lose from "./voice/lose.mp3";
+import boss from "./voice/boss.mp3";
+import uno from "./voice/uno.mp3";
+import dos from "./voice/dos.mp3";
+import tres from "./voice/tres.mp3";
+const CLIPS = { hit1: hit1Sfx, hit2: hit2Sfx, hit3: hit3Sfx, block: blockSfx, superhit: superhitSfx, fall: fallSfx, wall: wallSfx, snap: snapSfx, round1, round2, round3, round4, round5, round6, round7, fight, ko, perfect, win, lose, boss, uno, dos, tres, ready, finalround, finalfight, winner, victory, defeat, gameover, a_atk, a_hurt, a_spec, a_ko, a_win, a_cheer, a_intro, k_atk, k_hurt, k_spec, k_ko, k_win, k_cheer, k_intro, s_atk, s_hurt, s_spec, s_ko, s_win, s_cheer, s_intro };
+export type Clip = keyof typeof CLIPS;
+
+// Luchadoras (ids del elenco): Lyra, Glacia, Carmesí, Sombra Letal, Reina del Hielo, Cyra, Hechicera, Serena, Ángel, Psíquica y Nayra.
+const FEMALE = new Set(["f5", "f7", "f9", "f11", "f13", "f17", "f19", "f22", "f26", "f28", "f31"]);
+
 type SoundKind = "hit" | "block" | "super" | "hazard" | "assist";
 
 /** Tiny synthesized arcade SFX: no external files, network or Android permissions. */
@@ -5,14 +64,148 @@ export class ArcadeSound {
   private context: AudioContext | null = null;
   private muted = false;
 
+  private buffers = new Map<Clip, Promise<AudioBuffer>>();
+  private unlock = () => { void this.context?.resume(); };
+
+  constructor() {
+    void this.preload(); window.addEventListener("pointerdown", this.unlock); }
+
+  private async preload() {
+    const ctx = (this.context ??= audioContext());
+    for (const name of Object.keys(CLIPS) as Clip[]) {
+      if (!this.buffers.has(name)) this.buffers.set(name, fetch(CLIPS[name]).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d)));
+    }
+  }
+
+  private free = 0;
+  private last = new Map<string, number>();
+
+  /** Anuncios en fila, sin pisarse. */
+  narrate(...names: Clip[]) {
+    if (this.muted) return;
+    const ctx = (this.context ??= audioContext());
+    for (const name of names) {
+      void this.buffers.get(name)?.then((b) => {
+        const src = ctx.createBufferSource();
+        src.buffer = b;
+        src.connect(bus("voice"));
+        this.free = Math.max(this.free, ctx.currentTime);
+        src.start(this.free);
+        this.free += b.duration + 0.05;
+      }).catch(() => {});
+    }
+  }
+
+  /** Voz de personaje: timbre propio y sin repetirse de más. */
+  shout(id: string, line: "atk" | "hurt" | "spec" | "ko" | "win" | "cheer" | "intro", delay = 0) {
+    let sum = 0;
+    for (const c of id) sum = (sum * 31 + c.charCodeAt(0)) >>> 0;
+    const base = FEMALE.has(id) ? "s" : sum % 2 ? "a" : "k";
+    const now = performance.now();
+    if (now - (this.last.get(id + line) ?? 0) < 900) return;
+    this.last.set(id + line, now);
+    window.setTimeout(() => this.voice(`${base}_${line}` as Clip, base === "s" ? 1 : 0.9, base === "s" ? 0.94 + (sum % 16) / 100 : 0.8 + (sum % 45) / 100), delay);
+  }
+
+  /** Efectos cortos: barrido de tono. */
+  fx(from: number, to: number, len: number, type: OscillatorType = "triangle", vol = 0.2) {
+    if (this.muted) return;
+    const ctx = (this.context ??= audioContext());
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(bus("sfx"));
+    o.start(t);
+    o.stop(t + len);
+  }
+
+  /** Efecto grabado; cada golpe usa su propia fuente, así no se cortan entre sí. */
+  sample(name: Clip, vol = 1) {
+    if (this.muted) return;
+    const ctx = (this.context ??= audioContext());
+    void this.buffers.get(name)?.then((b) => {
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = b;
+      src.playbackRate.value = 0.95 + Math.random() * 0.1;
+      g.gain.value = vol;
+      src.connect(g).connect(bus("sfx"));
+      src.start();
+    }).catch(() => {});
+  }
+
   setMuted(value: boolean) { this.muted = value; }
 
-  play(kind: SoundKind, characterId = "") {
+  /** Voz del locutor o quejido; `rate` cambia el tono. */
+  voice(name: Clip, volume = 1, rate = 1) {
+    if (this.muted) return;
+    try {
+      this.context ??= audioContext();
+      const ctx = this.context;
+      void ctx.resume();
+      let buffer = this.buffers.get(name);
+      if (!buffer) {
+        buffer = fetch(CLIPS[name]).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d));
+        this.buffers.set(name, buffer);
+      }
+      void buffer.then((b) => {
+        if (ctx !== this.context) return;
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = b;
+        src.playbackRate.value = rate;
+        gain.gain.value = volume;
+        src.connect(gain).connect(bus("voice"));
+        src.start();
+      }).catch(() => {});
+    } catch {
+      // El audio es opcional.
+    }
+  }
+
+  /** Transformación (tono que sube) o lanzamiento de un poder (ráfaga). */
+  magic(kind: "transform" | "power") {
+    if (this.muted) return;
+    try {
+      this.context ??= audioContext();
+      const ctx = this.context;
+      void ctx.resume();
+      const now = ctx.currentTime;
+      const long = kind === "transform";
+      const len = long ? 1.1 : 0.35;
+      for (const mult of long ? [1, 1.5, 2.01] : [1, 1.03]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime((long ? 90 : 700) * mult, now);
+        osc.frequency.exponentialRampToValueAtTime((long ? 720 : 140) * mult, now + len);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + (long ? 0.7 : 0.03));
+        gain.gain.exponentialRampToValueAtTime(0.001, now + len);
+        osc.connect(gain).connect(bus("sfx"));
+        osc.start(now);
+        osc.stop(now + len);
+      }
+    } catch {
+      // El audio es opcional.
+    }
+  }
+
+  play(kind: SoundKind, characterId = "", strength = 0) {
     if (this.muted || typeof window === "undefined") return;
+    // Golpes grabados; el resto de efectos sigue sintetizado.
+    if (kind === "block") return this.sample("block");
+    if (kind === "super") return this.sample("superhit");
+    if (kind === "hit") return this.sample((["hit1", "hit2", "hit3"] as const)[strength] ?? "hit1");
     try {
       const AudioCtor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) return;
-      this.context ??= new AudioCtor();
+      this.context ??= audioContext();
       if (this.context.state === "suspended") void this.context.resume();
       const ctx = this.context;
       const now = ctx.currentTime;
@@ -32,15 +225,44 @@ export class ArcadeSound {
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(kind === "super" ? 0.22 : 0.12, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + (profile[2] as number));
-      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.connect(filter).connect(gain).connect(bus("sfx"));
       osc.start(now);
       osc.stop(now + (profile[2] as number) + 0.02);
+
+      if (kind === "hit" || kind === "super" || kind === "block") {
+        // Chasquido de ruido y, en golpes fuertes, un grave que da sensación de peso.
+        const len = kind === "block" ? 0.04 : [0.06, 0.1, 0.16][strength] ?? 0.06;
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const band = ctx.createBiquadFilter();
+        band.type = "bandpass";
+        band.frequency.value = kind === "block" ? 2600 : [1500, 950, 650][strength] ?? 1500;
+        const level = ctx.createGain();
+        level.gain.value = kind === "block" ? 0.12 : [0.22, 0.34, 0.45][strength] ?? 0.22;
+        noise.connect(band).connect(level).connect(bus("sfx"));
+        noise.start(now);
+        if (kind !== "block" && strength > 0) {
+          const low = ctx.createOscillator();
+          const vol = ctx.createGain();
+          low.frequency.setValueAtTime(110, now);
+          low.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+          vol.gain.setValueAtTime(strength > 1 ? 0.4 : 0.25, now);
+          vol.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          low.connect(vol).connect(bus("sfx"));
+          low.start(now);
+          low.stop(now + 0.22);
+        }
+      }
     } catch {
       // Audio is optional: unsupported devices continue playing silently.
     }
   }
 
   dispose() {
+    window.removeEventListener("pointerdown", this.unlock);
     if (this.context) void this.context.close();
     this.context = null;
   }

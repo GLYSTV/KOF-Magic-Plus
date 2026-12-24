@@ -21,6 +21,7 @@ export const P1_KEYS: Bindings = {
   d3: ["KeyB"],
   d4: ["KeyY"],
   sup: ["KeyO"],
+  trans: ["Space"],
   grab: ["KeyH"],
   evade: ["KeyQ"],
   parry: ["KeyE"],
@@ -46,6 +47,7 @@ export const P2_KEYS: Bindings = {
   d3: ["Backslash"],
   d4: ["Equal"],
   sup: ["Numpad0", "Digit0"],
+  trans: ["ShiftRight"],
   grab: ["Numpad3", "Digit3"],
   evade: ["Numpad9", "Digit9"],
   parry: ["NumpadDecimal"],
@@ -96,6 +98,28 @@ export class InputManager {
     this.touchPressed.clear();
   }
 
+  private padHeld: Array<Set<Action>> = [new Set(), new Set()];
+  private padPressed: Array<Set<Action>> = [new Set(), new Set()];
+
+  /** Mando (disposición estándar): A B C D, LB = transformación, RB = súper. */
+  poll() {
+    const pads = navigator.getGamepads?.() ?? [];
+    for (const p of [0, 1] as const) {
+      const pad = pads[p];
+      const now = new Set<Action>();
+      if (pad) {
+        const map: Array<[number, Action]> = [[0, "a"], [1, "b"], [2, "c"], [3, "d"], [4, "trans"], [5, "sup"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]];
+        for (const [i, a] of map) if (pad.buttons[i]?.pressed) now.add(a);
+        if (pad.axes[0] < -0.5) now.add("left");
+        if (pad.axes[0] > 0.5) now.add("right");
+        if (pad.axes[1] < -0.5) now.add("up");
+        if (pad.axes[1] > 0.5) now.add("down");
+      }
+      for (const a of now) if (!this.padHeld[p].has(a)) this.padPressed[p].add(a);
+      this.padHeld[p] = now;
+    }
+  }
+
   /** Called from on-screen (touch) buttons. Touch controls always drive player 1. */
   setTouch(action: Action, down: boolean) {
     if (down) {
@@ -108,13 +132,13 @@ export class InputManager {
 
   isHeld(player: 0 | 1, action: Action): boolean {
     const codes = player === 0 ? P1_KEYS[action] : P2_KEYS[action];
-    if (codes.some((c) => this.held.has(c))) return true;
+    if (codes.some((c) => this.held.has(c)) || this.padHeld[player].has(action)) return true;
     return player === 0 && this.touchHeld.has(action);
   }
 
   wasPressed(player: 0 | 1, action: Action): boolean {
     const codes = player === 0 ? P1_KEYS[action] : P2_KEYS[action];
-    if (codes.some((c) => this.pressed.has(c))) return true;
+    if (codes.some((c) => this.pressed.has(c)) || this.padPressed[player].has(action)) return true;
     return player === 0 && this.touchPressed.has(action);
   }
 
@@ -122,5 +146,6 @@ export class InputManager {
   consumePresses() {
     this.pressed.clear();
     this.touchPressed.clear();
+    this.padPressed.forEach((s) => s.clear());
   }
 }

@@ -158,7 +158,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     ctx.restore();
   }
 
-  for (const f of e.fighters) drawFighter(ctx, f, time, false, lostOf(e, f));
+  for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
   for (const p of e.projectiles) drawProjectile(ctx, p, time);
   for (const fx of e.effects) drawEffect(ctx, fx);
   drawStageForeground(ctx, e.config.stage, time);
@@ -297,6 +297,34 @@ function drawProjectile(ctx: Ctx, p: Projectile, t: number) {
       ctx.stroke();
       break;
     }
+    case "quake": {
+      // Onda de choque rasante: tres arcos carmesí y fragmentos de roca.
+      const pulse = 0.72 + 0.28 * Math.sin(t * 34 + p.x * 0.02);
+      ctx.globalAlpha = 0.82;
+      ctx.strokeStyle = def.glow;
+      ctx.shadowColor = def.glow;
+      ctx.shadowBlur = 20;
+      ctx.lineWidth = 7;
+      for (let i = 0; i < 3; i++) {
+        const spread = 0.55 + i * 0.23;
+        ctx.beginPath();
+        ctx.ellipse(0, 5 + i * 3, def.w * spread * 0.5, Math.max(5, def.h * (0.22 + i * 0.08)) * pulse, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = def.core;
+      for (let i = 0; i < 7; i++) {
+        const x = -def.w * 0.42 + i * (def.w * 0.14);
+        const h = 8 + ((i * 13) % 17);
+        ctx.beginPath();
+        ctx.moveTo(x - 7, 8);
+        ctx.lineTo(x, -h);
+        ctx.lineTo(x + 8, 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      break;
+    }
     case "kunai": {
       ctx.strokeStyle = "rgba(96,165,250,0.6)";
       ctx.lineWidth = 3;
@@ -357,6 +385,7 @@ function drawEffect(ctx: Ctx, fx: Effect) {
   const seed = fx.x * 31 + fx.y * 17 + (fx.kind === "hit" ? 1 : 2);
   ctx.save();
   ctx.translate(fx.x, fx.y);
+  if (fx.size) ctx.scale(fx.size, fx.size);
   ctx.globalCompositeOperation = "lighter";
 
   if (fx.kind === "hit") {
@@ -550,7 +579,7 @@ function drawHUD(ctx: Ctx, e: FightEngine, dt: number) {
   ctx.fillText(txt, 480, 47);
 
   ctx.font = `600 10px ${UI}`;
-  const label = e.config.training ? "ENTRENAMIENTO" : e.config.survival ? `RACHA ${e.wins}` : `COMBATE ${e.battle}`;
+  const label = e.config.training ? "ENTRENAMIENTO" : e.config.survival ? `RACHA ${e.wins}` : `ROUND ${e.battle}`;
   ctx.fillStyle = "rgba(226,232,240,0.85)";
   ctx.fillText(label, 480, 88);
   ctx.restore();
@@ -738,7 +767,9 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
 
 function drawMessage(ctx: Ctx, e: FightEngine) {
   if (!e.message) return;
-  const pop = Math.min(1, 0.6 + e.phaseTime * 6);
+  // Los anuncios entran en grande y se asientan de golpe.
+  const age = e.message === "¡PELEA!" ? e.phaseTime - 1.2 : e.message === "¡PERFECTO!" ? e.phaseTime - 1.1 : e.phaseTime;
+  const pop = 1 + Math.max(0, 1 - age * 7) * 1.2;
   const bad = e.message.includes("K.O") || e.message.includes("DERROTA");
   ctx.save();
   ctx.translate(WIDTH / 2, 230);
@@ -778,5 +809,65 @@ function drawMessage(ctx: Ctx, e: FightEngine) {
     ctx.font = `600 20px ${UI}`;
     fitText(ctx, e.messageSub, 0, 58, "center", "#e2e8f0");
   }
+  ctx.restore();
+}
+
+/** Luchador con su forma transformada: más grande, más brillante, con aura y rayos. */
+function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFighter>[1], t: number, lost: Parameters<typeof drawFighter>[4]) {
+  if (f.transTime <= 0) return drawFighter(ctx, f, t, false, lost);
+  const color = f.char.palette.glow;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = color;
+  for (let i = 0; i < 26; i++) {
+    const k = (t * 1.6 + i / 26) % 1;
+    ctx.globalAlpha = (1 - k) * 0.45;
+    ctx.beginPath();
+    ctx.ellipse(f.x + Math.sin(i * 7.3 + t * 5) * 48 * (1 - k * 0.5), f.y - k * 190, 5, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#fff";
+  ctx.globalAlpha = 0.8;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    let x = f.x + Math.sin(t * 13 + i * 2) * 50;
+    ctx.beginPath();
+    ctx.moveTo(x, f.y - 170);
+    for (let y = 140; y >= 0; y -= 35) ctx.lineTo((x += Math.sin(t * 31 + y + i) * 14), f.y - y);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(1.14, 1.14);
+  ctx.translate(-f.x, -f.y);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 24;
+  ctx.filter = "saturate(1.7) brightness(1.2)";
+  drawFighter(ctx, f, t, false, lost);
+  ctx.restore();
+}
+
+/** Barras de energía de transformación, abajo, en coordenadas de pantalla (960x540). */
+export function drawTransBars(ctx: CanvasRenderingContext2D, fighters: Array<{ trans: number; transTime: number; novaReady: boolean }>, t: number) {
+  const res = ctx.canvas.width / 960;
+  ctx.save();
+  ctx.setTransform(res, 0, 0, res, 0, 0);
+  fighters.forEach((f, i) => {
+    const x = i === 0 ? 215 : 575;
+    const active = f.transTime > 0;
+    const full = f.trans >= 100;
+    const fill = active ? f.transTime / 12 : f.trans / 100;
+    ctx.shadowBlur = full || active ? 12 + Math.sin(t * 9) * 8 : 0;
+    ctx.shadowColor = "#fde047";
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(x, 515, 170, 14);
+    ctx.fillStyle = full ? (Math.sin(t * 12) > 0 ? "#fff" : "#fde047") : active ? "#f97316" : "#22d3ee";
+    ctx.fillRect(x + 2, 517, 166 * fill, 10);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(active ? (f.novaReady ? "PULSA F: DEFINITIVO" : "TRANSFORMADO") : full ? "¡LISTO! PULSA E" : `ENERGÍA ${Math.floor(f.trans)}%`, x, 511);
+  });
   ctx.restore();
 }

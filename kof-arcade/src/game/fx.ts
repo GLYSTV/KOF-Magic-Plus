@@ -60,6 +60,32 @@ function burst(ctx: Ctx, el: string, color: string, x: number, y: number, radius
 export function drawPowers(ctx: Ctx, e: FightEngine, t: number) {
   for (const f of e.fighters) defenseAura(ctx, f, t);
   e.fighters.forEach((f, idx) => {
+    // Prisión glacial: anillos, fragmentos y contorno de hielo alrededor del objetivo.
+    if (f.iceLock > 0) {
+      const q = Math.max(0, Math.min(1, f.iceLock / 0.82));
+      const pulse = 0.5 + 0.5 * Math.sin(t * 18);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = `rgba(125,220,255,${0.48 + pulse * 0.32})`;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#67e8f9";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - 68, 34 + pulse * 4, 68, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(220,250,255,${0.35 + q * 0.35})`;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + t * 0.35;
+        const x1 = f.x + Math.cos(a) * 28;
+        const y1 = f.y - 68 + Math.sin(a) * 54;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + Math.cos(a) * 17, y1 + Math.sin(a) * 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     const m = f.move;
     if (!m || !m.motion) return;
     const el = elementOf(f.char.id);
@@ -82,7 +108,70 @@ export function drawPowers(ctx: Ctx, e: FightEngine, t: number) {
           ctx.fillRect(x - 9, GROUND_Y - 340, 18, 340);
           burst(ctx, el, color, x, GROUND_Y - 20 - rnd(i + 5) * 110, 55, t + i, 9);
         }
-        ctx.restore();
+        // Aldric: el definitivo se representa como un tajo de espada atravesado
+        // por relámpagos, en lugar de la tormenta genérica de otros personajes.
+        if (f.char.id === "f1") {
+          const pulse = 0.65 + 0.35 * Math.sin(t * 26);
+          ctx.strokeStyle = "#dbeafe";
+          ctx.shadowColor = "#38bdf8";
+          ctx.shadowBlur = 24;
+          ctx.lineWidth = 5 + pulse * 3;
+          for (let bolt = 0; bolt < 3; bolt++) {
+            const bx = rival.x + (bolt - 1) * 54;
+            const top = GROUND_Y - 350 - bolt * 18;
+            ctx.beginPath();
+            ctx.moveTo(bx - 18, top);
+            ctx.lineTo(bx + 8, top + 54);
+            ctx.lineTo(bx - 12, top + 91);
+            ctx.lineTo(bx + 20, top + 142);
+            ctx.lineTo(bx, GROUND_Y - 22);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "#60a5fa";
+          ctx.lineWidth = 11;
+          ctx.beginPath();
+          ctx.moveTo(f.x + f.facing * 18, f.y - 112);
+          ctx.quadraticCurveTo((f.x + rival.x) / 2, f.y - 245, rival.x - f.facing * 20, rival.y - 92);
+          ctx.stroke();
+          ctx.restore();
+        } else if (f.char.id === "f2") {
+          // Brom: grietas y ondas de choque a ras del suelo, sin columnas mágicas genéricas.
+          const pulse = 0.7 + 0.3 * Math.sin(t * 24);
+          ctx.globalAlpha = 0.8;
+          ctx.strokeStyle = "#ef4444";
+          ctx.shadowColor = "#dc2626";
+          ctx.shadowBlur = 22;
+          ctx.lineWidth = 8;
+          for (let ring = 0; ring < 3; ring++) {
+            ctx.beginPath();
+            ctx.ellipse(rival.x, GROUND_Y - 8, 48 + ring * 48 + pulse * 12, 12 + ring * 5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "#fee2e2";
+          ctx.lineWidth = 3;
+          for (let crack = -3; crack <= 3; crack++) {
+            const cx = rival.x + crack * 24;
+            ctx.beginPath();
+            ctx.moveTo(cx - 16, GROUND_Y - 5);
+            ctx.lineTo(cx, GROUND_Y - 22 - (Math.abs(crack) % 2) * 12);
+            ctx.lineTo(cx + 12, GROUND_Y - 3);
+            ctx.stroke();
+          }
+          for (let rock = 0; rock < 9; rock++) {
+            const rx = rival.x + (rock - 4) * 28;
+            const lift = 18 + ((rock * 17 + Math.floor(t * 30)) % 42);
+            ctx.fillStyle = rock % 2 ? "#7f1d1d" : "#b91c1c";
+            ctx.beginPath();
+            ctx.moveTo(rx - 7, GROUND_Y - 4);
+            ctx.lineTo(rx, GROUND_Y - lift);
+            ctx.lineTo(rx + 9, GROUND_Y - 5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        } else {
+          ctx.restore();
+        }
       }
       ctx.save();
       ctx.font = "italic 900 22px Impact, sans-serif";

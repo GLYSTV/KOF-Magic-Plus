@@ -3,6 +3,31 @@ import type { Fighter } from "./fighter";
 import { GROUND_Y } from "./types";
 
 const cache: Record<string, HTMLImageElement> = {};
+
+// Recursos exclusivos de Reina del Hielo. Son poses individuales RGBA de 600 px
+// de alto, no una hoja de cuadros; se reproducen por fases del movimiento súper.
+const ICE_QUEEN_POSES = {
+  idle: "/sprites/reina-hielo/01_idle_front.png",
+  walk: "/sprites/reina-hielo/03_walk_step.png",
+  jump: "/sprites/reina-hielo/04_jump_start.png",
+  air: "/sprites/reina-hielo/06_air_dive.png",
+  light: "/sprites/reina-hielo/23_low_attack.png",
+  kick: "/sprites/reina-hielo/21_kick_pose.png",
+  heavy: "/sprites/reina-hielo/13_heavy_ice_slash.png",
+  special: "/sprites/reina-hielo/12_spin_ice_slash.png",
+  specialStart: "/sprites/reina-hielo/11_ground_ice_sweep.png",
+  specialEnd: "/sprites/reina-hielo/15_ice_wave.png",
+  guard: "/sprites/reina-hielo/17_frost_seal.png",
+  hit: "/sprites/reina-hielo/22_recovery_pose.png",
+  knockdown: "/sprites/reina-hielo/06_air_dive.png",
+  recover: "/sprites/reina-hielo/22_recovery_pose.png",
+} as const;
+const ICE_QUEEN_SUPER = [
+  "/sprites/reina-hielo/07_cast_ice_bolt.png",
+  "/sprites/reina-hielo/09_raise_ice_orb.png",
+  "/sprites/reina-hielo/10_ice_prison_ultimate.png",
+  "/sprites/reina-hielo/25_final_magic_pose.png",
+] as const;
 function load(url: string): HTMLImageElement {
   let img = cache[url];
   if (!img) {
@@ -12,6 +37,20 @@ function load(url: string): HTMLImageElement {
     cache[url] = img;
   }
   return img;
+}
+
+/** Descarga por adelantado las hojas de los luchadores del combate. */
+export function preloadSprites(ids: string[]) {
+  for (const id of ids) {
+    const sheet = SHEETS[id];
+    if (!sheet) continue;
+    load(sheet.url);
+    if (sheet.ex) load(sheet.ex.url);
+    if (id === "f13") {
+      ICE_QUEEN_SUPER.forEach(load);
+      Object.values(ICE_QUEEN_POSES).forEach(load);
+    }
+  }
 }
 
 /** Último instante en el aire y comienzo de cada caída. */
@@ -90,6 +129,118 @@ export function drawSprite(
   const sheet = SHEETS[f.char.id];
   const img = sheet ? load(sheet.url) : undefined;
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;
+
+  // Súper híbrido exclusivo de Reina del Hielo: preparación, orbe, prisión
+  // cristalina y pose final. Si un PNG aún carga, se conserva el sprite normal.
+  if (!reflection && f.char.id === "f13" && f.move?.button === "super") {
+    const move = f.move;
+    const elapsed = Math.max(0, f.moveTime);
+    const activeStart = move.startup;
+    const activeEnd = move.startup + move.active;
+    const phase = elapsed < activeStart
+      ? 0
+      : elapsed < activeEnd
+        ? (elapsed < activeStart + move.active * 0.42 ? 1 : 2)
+        : 3;
+    const iceImage = load(ICE_QUEEN_SUPER[phase]);
+    if (iceImage.complete && iceImage.naturalWidth > 0) {
+      const scale = 0.26 * (0.96 + f.char.build * 0.04);
+      const w = iceImage.naturalWidth * (600 / iceImage.naturalHeight) * scale;
+      const h = 600 * scale;
+      if (!reflection) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(f.x, GROUND_Y + 2, Math.max(22, w * 0.22), 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.scale(f.facing, 1);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(iceImage, -w / 2, -h, w, h);
+      if (f.flash > 0) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.min(0.42, f.flash * 1.5);
+        ctx.drawImage(iceImage, -w / 2, -h, w, h);
+      }
+      ctx.restore();
+      return true;
+    }
+  }
+
+  // Fase 2 del piloto: poses PNG para locomoción y ataques básicos de f13.
+  // Se mantiene el atlas original como fallback mientras cada recurso carga.
+  if (!reflection && f.char.id === "f13" && f.move?.button !== "super") {
+    const move = f.move;
+    let poseUrl: string | undefined;
+    if (f.won) {
+      poseUrl = ICE_QUEEN_SUPER[3];
+    } else if (f.ko || f.downTimer > 0) {
+      poseUrl = ICE_QUEEN_POSES.knockdown;
+    } else if (move) {
+      const t = Math.max(0, f.moveTime);
+      const startup = Math.max(0.01, move.startup);
+      const activeEnd = move.startup + move.active;
+      if (move.button === "kick") {
+        poseUrl = t < startup ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.kick;
+      } else if (move.motion) {
+        poseUrl = t < startup
+          ? ICE_QUEEN_POSES.specialStart
+          : t < activeEnd
+            ? ICE_QUEEN_POSES.special
+            : ICE_QUEEN_POSES.specialEnd;
+      } else if (move.button === "punch") {
+        poseUrl = t < startup ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.heavy;
+      } else {
+        poseUrl = t < startup ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.heavy;
+      }
+    } else if (!f.grounded) {
+      poseUrl = f.vy < 0 ? ICE_QUEEN_POSES.jump : ICE_QUEEN_POSES.air;
+    } else if (f.downTimer > 0) {
+      poseUrl = ICE_QUEEN_POSES.knockdown;
+    } else if (f.blocking) {
+      poseUrl = ICE_QUEEN_POSES.guard;
+    } else if (f.stun > 0 || f.blockStun > 0 || f.flash > 0) {
+      poseUrl = ICE_QUEEN_POSES.hit;
+    } else if (f.dash > 0 || Math.abs(f.vx) > 18) {
+      poseUrl = ICE_QUEEN_POSES.walk;
+    } else {
+      poseUrl = ICE_QUEEN_POSES.idle;
+    }
+    if (poseUrl) {
+      const pose = load(poseUrl);
+      if (pose.complete && pose.naturalWidth > 0) {
+        const scale = 0.26 * (0.96 + f.char.build * 0.04);
+        const w = pose.naturalWidth * (600 / pose.naturalHeight) * scale;
+        const h = 600 * scale;
+        if (!reflection) {
+          ctx.save();
+          const air = Math.max(0, GROUND_Y - f.y);
+          ctx.fillStyle = `rgba(0,0,0,${Math.max(0.12, 0.42 - air * 0.002)})`;
+          ctx.beginPath();
+          ctx.ellipse(f.x, GROUND_Y + 2, Math.max(22, w * 0.2), 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.scale(f.facing, 1);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(pose, -w / 2, -h, w, h);
+        if (f.flash > 0) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = Math.min(0.42, f.flash * 1.5);
+          ctx.drawImage(pose, -w / 2, -h, w, h);
+        }
+        ctx.restore();
+        return true;
+      }
+    }
+  }
 
   let extra = slashFrame(f, time);
   const exImg = sheet.ex ? load(sheet.ex.url) : undefined;

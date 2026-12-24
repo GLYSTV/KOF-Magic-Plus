@@ -16,11 +16,12 @@ export const DESPERATION_HP = 0.35;
 export const MAX_MODE_TIME = 8;
 export const TEAM_SIZE = 3;
 
-export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "d1" | "d2" | "d3" | "d4" | "sup" | "grab" | "evade" | "parry" | "assist" | "team";
+export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "grab" | "evade" | "parry" | "assist" | "team";
 export type Mode = "torneo" | "eliminatorias" | "jefes" | "duelo" | "versus" | "supervivencia" | "entrenamiento";
 
 export interface Command {
   moveX: -1 | 0 | 1;
+  trans?: boolean;
   down: boolean;
   jump: boolean;
   a: boolean;
@@ -77,6 +78,10 @@ export interface StageDef {
 }
 
 export const STAGES: StageDef[] = [
+  { id: "torneo", name: "Torneo KOF", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "templo", name: "Templo de los Leones", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "playa", name: "Playa al Atardecer", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "dragon", name: "Palacio del Dragón", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   {
     id: "castillo",
     name: "Patio del Castillo",
