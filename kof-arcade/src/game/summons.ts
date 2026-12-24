@@ -27,6 +27,9 @@ function customImage(name: string): HTMLImageElement | null {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+// Carga las imágenes al abrir el juego para que salgan desde el primer súper.
+if (typeof Image !== "undefined") Object.values(GROUPS).flat().forEach(customImage);
+
 function shape(ctx: Ctx, pts: number[], fill: string | CanvasGradient, edge: string) {
   ctx.beginPath();
   for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);

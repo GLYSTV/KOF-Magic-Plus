@@ -71,20 +71,30 @@ function ultimateStyle(u: MoveDef, style: number, glow: string): MoveDef {
   return { ...base, ...styles[style % styles.length] };
 }
 
+/** Iguala el daño total de los definitivos; los difíciles de esquivar pegan menos. */
+function balance(u: MoveDef, total: number): MoveDef {
+  const hard = u.grab || (u.box !== undefined && u.box.w >= 300);
+  return { ...u, damage: n((hard ? total * 0.82 : total) / (u.hits ?? 1)) };
+}
+
+function balanced(c: CharacterDef): CharacterDef {
+  return { ...c, super: balance(c.super, 44), desperation: balance(c.desperation, 40) };
+}
+
 export function diversify(c: CharacterDef, index: number): CharacterDef {
   // Rey Aldric y Brom ya tienen técnicas propias.
-  if (index < 2) return c;
+  if (index < 2) return balanced(c);
   const specials = c.specials.map((m, slot) => {
     const kind = kindOf(m);
     if (!kind) return m;
     return { ...m, ...FLAVORS[kind][(index + slot) % 3](m) };
   });
   const style = index - 2;
-  return {
+  return balanced({
     ...c,
     specials,
     blurb: specials.slice(0, 2).map((m) => m.name).join(" y ") + ".",
     super: ultimateStyle(c.super, style, c.palette.glow),
     desperation: ultimateStyle(c.desperation, style, c.palette.glow),
-  };
+  });
 }

@@ -139,7 +139,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
 
   ctx.save();
   if (e.shake > 0.5) {
-    const s = Math.min(e.shake, 18);
+    const s = Math.min(e.shake, 10);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
   ctx.translate(WIDTH / 2, CAM_ANCHOR);
@@ -160,11 +160,19 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     ctx.restore();
   }
 
+  // Durante un súper se oscurece el escenario y la criatura queda DETRÁS,
+  // para que se vean siempre los luchadores y los golpes.
+  const bigPower = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200) || e.projectiles.some((p) => p.move.cost >= 200);
+  if (bigPower) {
+    ctx.fillStyle = "rgba(3,2,10,0.55)";
+    ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
+  }
+  drawSummons(ctx, e.fighters, e.projectiles, time);
   for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
   for (const p of e.projectiles) if (p.move.cost < 200) drawProjectile(ctx, p, time);
   drawElements(ctx, e.fighters, e.projectiles, time);
-  drawSummons(ctx, e.fighters, e.projectiles, time);
   for (const fx of e.effects) drawEffect(ctx, fx);
+  for (const f of e.fighters) if (f.flash > 0) drawImpact(ctx, f.x, f.y - 80, f.flash);
   drawStageForeground(ctx, e.config.stage, time);
   drawPowers(ctx, e, time);
   for (const p of e.popups) drawPopup(ctx, p);
@@ -172,7 +180,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
 
   if (e.flashTime > 0) {
     ctx.save();
-    ctx.globalAlpha = Math.min(0.45, e.flashTime * 1.2);
+    ctx.globalAlpha = Math.min(0.2, e.flashTime * 0.6);
     ctx.fillStyle = e.flashColor;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.restore();
@@ -183,6 +191,26 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawMessage(ctx, e);
   drawFinisherCinematic(ctx, e, time);
   drawHazardWarning(ctx, e, time);
+}
+
+/** Estallido nítido sobre quien recibe el golpe. */
+function drawImpact(ctx: Ctx, x: number, y: number, strength: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = Math.min(1, strength * 8);
+  ctx.beginPath();
+  for (let i = 0; i < 20; i++) {
+    const r = i % 2 ? 14 : i % 4 ? 38 : 58;
+    const a = (i * Math.PI) / 10;
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#fff7c2";
+  ctx.strokeStyle = "#ff5a1f";
+  ctx.lineWidth = 4;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawFinisherCinematic(ctx: Ctx, e: FightEngine, _time: number) {
