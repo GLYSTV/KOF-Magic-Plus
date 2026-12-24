@@ -8,18 +8,23 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Descomprimir proyecto
+      - name: Comprobar estructura del proyecto
         run: |
-          unzip -oq KOF-Magic-Plus.zip -d _tmp
-          find _tmp -name '*.zip' -execdir unzip -oq {} \;
-          F=$(find _tmp -name body_sprites.json | head -n 1)
-          if [ -z "$F" ]; then echo "El ZIP no trae body_sprites.json"; exit 1; fi
-          mkdir -p kof-arcade
-          cp -r "${F%/src/game/body_sprites.json}/." kof-arcade/
-          ls kof-arcade/src/game
+          if [ ! -f "kof-arcade/package.json" ]; then
+            echo "ERROR: Falta kof-arcade/package.json"
+            exit 1
+          fi
+
+          if [ ! -f "kof-arcade/src/game/body_sprites.json" ]; then
+            echo "ERROR: Falta src/game/body_sprites.json"
+            exit 1
+          fi
+
+          echo "Proyecto encontrado correctamente"
 
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +39,10 @@ jobs:
         run: npm install
         working-directory: kof-arcade
 
+      - name: Validar estructura del proyecto
+        run: node scripts/validate-project.mjs
+        working-directory: kof-arcade
+
       - name: Compilar el juego
         run: npm run build
         working-directory: kof-arcade
@@ -46,7 +55,9 @@ jobs:
         working-directory: kof-arcade
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
+
           sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' "$MANIFEST"
+
           cat > android/app/src/main/java/com/glystv/kofarcade/MainActivity.java <<'JAVA'
           package com.glystv.kofarcade;
 
