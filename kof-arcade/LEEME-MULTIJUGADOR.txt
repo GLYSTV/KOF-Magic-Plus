@@ -1,0 +1,40 @@
+KOF MAGIC PLUS - MULTIJUGADOR WI-FI
+
+INSTALAR EN GITHUB (repo glystv/KOF-Magic-Plus)
+1. Add file > Upload files > sube KOF-Magic-Plus.zip a la raíz > Commit.
+2. Actions > "Descomprimir" > Run workflow. Espera a que termine.
+3. Actions > "Build Android APK" > Run workflow. (El commit de "Descomprimir" no
+   lanza la compilación solo.) Descarga KOF-Arcade-Android-debug.
+4. Instala la MISMA APK en los dos teléfonos. Si Android no deja instalar encima,
+   desinstala la anterior (se borran los récords guardados en ese teléfono).
+
+CONECTAR LOS DOS TELÉFONOS
+- Misma red Wi-Fi, o el teléfono 2 conectado al punto de acceso del teléfono 1.
+  No hace falta Internet.
+- Teléfono 1: Multijugador Wi-Fi > Crear sala (muestra una IP).
+- Teléfono 2: Multijugador Wi-Fi > escribe la IP > Unirse a sala.
+- Cada uno elige 3 luchadores y pulsa "Confirmar equipo".
+- El teléfono 1 elige escenario y pulsa "¡Pelear!".
+- Si no conecta: apaga los datos móviles, y evita redes de invitados o públicas
+  (suelen impedir que dos teléfonos se vean).
+
+CÓMO FUNCIONA
+Los dos teléfonos calculan la misma pelea y solo se envían los botones, con un
+pequeño retraso igual para ambos. Cada segundo comparan el estado; si no coincide,
+se avisa. En red no hay pausa. Puerto TCP 47624. Sin dependencias nuevas.
+
+PRUEBAS HECHAS (en computador, NO en teléfonos)
+Dos copias del juego, cada una con su conexión TCP real usando LanSocket.java
+(misma máquina, con retraso simulado).
+- Combate 3 contra 3 completo, con dibujo simplificado: 143 comparaciones de
+  estado iguales, 0 distintas; un teléfono vio "¡Ganaste!" y el otro "Perdiste".
+- Revancha, caída brusca del jugador 2, crear sala de nuevo y salir: correcto.
+- Con el dibujo completo: la pelea se congeló y desconectó después de unos
+  segundos en la máquina de pruebas (sin tarjeta gráfica). El depurador mostró la
+  página detenida en el dibujo (drawScene), que no se modificó. El juego sin red no
+  se congeló en 150 s. NO está descartado: hay que confirmarlo en teléfonos.
+- NO se compiló la APK; el plugin Android solo se compiló con clases simuladas.
+
+QUÉ PROBAR EN LOS TELÉFONOS
+1) Que conecten.  2) Que peleen 3 minutos sin congelarse.  3) Súper y
+transformación.  4) Revancha.  5) Cerrar un juego y ver el aviso en el otro.
