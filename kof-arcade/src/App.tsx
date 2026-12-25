@@ -6,6 +6,7 @@ import type { MatchConfig } from "./game/engine";
 import { DIFFICULTIES, STAGES, TEAM_SIZE } from "./game/types";
 import type { Mode } from "./game/types";
 import MenuScreen from "./components/MenuScreen";
+import LanScreen from "./components/LanScreen";
 import SelectScreen from "./components/SelectScreen";
 import type { Setup } from "./components/SelectScreen";
 import VersusScreen from "./components/VersusScreen";
@@ -22,7 +23,7 @@ type FightState = {
   opponents: CharacterDef[][];
 };
 
-type Screen = { name: "menu" } | { name: "select"; mode: Mode } | FightState;
+type Screen = { name: "menu" } | { name: "lan" } | { name: "select"; mode: Mode } | FightState;
 
 const TOURNAMENT_TOTAL = 4;
 
@@ -182,7 +183,11 @@ function AppInner() {
   };
 
   if (screen.name === "menu") {
-    return <MenuScreen championshipStats={championshipStats} onSelect={(mode) => setScreen({ name: "select", mode })} />;
+    return <MenuScreen championshipStats={championshipStats} onSelect={(mode) => setScreen({ name: "select", mode })} onLan={() => setScreen({ name: "lan" })} />;
+  }
+
+  if (screen.name === "lan") {
+    return <LanScreen championshipStats={championshipStats} onExit={() => setScreen({ name: "menu" })} />;
   }
 
   if (screen.name === "select") {
