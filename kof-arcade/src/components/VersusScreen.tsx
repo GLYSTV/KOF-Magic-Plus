@@ -36,7 +36,7 @@ export default function VersusScreen({ team1, team2, stage, rivalLabel, onFight,
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_45%,rgba(185,28,28,.28),transparent_42%),radial-gradient(ellipse_at_82%_45%,rgba(8,145,178,.22),transparent_42%)]" />
       <div className="relative z-10 w-full max-w-5xl">
         <header className="text-center">
-          <p className="text-[10px] font-black tracking-[.5em] text-amber-300">KOF ARCADE · MATCH INTRO</p>
+          <p className="text-[10px] font-black tracking-[.5em] text-amber-300">MAGIC BATTLE ARENA · MATCH INTRO</p>
           <h1 className="mt-2 text-5xl font-black italic tracking-tight sm:text-7xl"><span className="text-red-500">V</span><span className="text-white">S</span></h1>
           <p className="mt-1 text-xs font-bold tracking-[.25em] text-slate-400">PREPÁRATE PARA COMBATIR</p>
         </header>
@@ -59,7 +59,7 @@ export default function VersusScreen({ team1, team2, stage, rivalLabel, onFight,
           <button type="button" onClick={onBack} className="rounded-xl border border-white/20 bg-white/5 px-7 py-3 text-sm font-bold text-slate-200 hover:bg-white/10">← Volver</button>
           <button type="button" onClick={onFight} className="rounded-xl border border-red-400/60 bg-gradient-to-b from-red-600 to-red-900 px-10 py-3 text-sm font-black tracking-widest text-white shadow-xl shadow-red-950/60 transition hover:brightness-110">¡COMENZAR COMBATE! ▶</button>
         </div>
-        <p className="mt-5 text-center text-[9px] font-bold tracking-[.25em] text-slate-600">KOF ARCADE · ANDROID READY</p>
+        <p className="mt-5 text-center text-[9px] font-bold tracking-[.25em] text-slate-600">MAGIC BATTLE ARENA · ANDROID READY</p>
       </div>
     </main>
   );

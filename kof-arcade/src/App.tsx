@@ -248,7 +248,7 @@ export default function App() {
             ⟳
           </div>
           <p className="text-xl font-black">Gira tu teléfono</p>
-          <p className="max-w-xs text-sm text-slate-300">KOF Magic Plus se juega solo en horizontal.</p>
+          <p className="max-w-xs text-sm text-slate-300">Magic Battle Arena se juega solo en horizontal.</p>
         </div>
       )}
     </>

@@ -35,3 +35,7 @@ if (!java.includes("LanLinkPlugin")) {
   fs.writeFileSync(mainFile, java);
 }
 console.log("Plugin Wi-Fi (LanLink) instalado.");
+
+// Icono de la aplicación.
+fs.cpSync(path.join(root, "native/android/res"), path.join(root, "android/app/src/main/res"), { recursive: true });
+console.log("Icono instalado.");

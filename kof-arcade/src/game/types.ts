@@ -80,7 +80,7 @@ export interface StageDef {
 }
 
 export const STAGES: StageDef[] = [
-  { id: "torneo", name: "Torneo KOF", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "torneo", name: "Arena del Torneo", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   { id: "templo", name: "Templo de los Leones", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   { id: "playa", name: "Playa al Atardecer", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   { id: "dragon", name: "Palacio del Dragón", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },

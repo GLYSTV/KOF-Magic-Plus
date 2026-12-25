@@ -1,6 +1,7 @@
 import { STAGE_IMAGES } from "../game/stage";
+import logo from "../assets/logo.webp";
+import "./select.css";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import sheet from "../game/body_sheet.webp";
 import duoSheet from "../game/duo_sprites.png";
 import hideoPortrait from "../game/hideo_portrait.webp";
@@ -64,27 +65,6 @@ function Card({ char, index }: { char: CharacterDef; index: number }) {
         style={{ backgroundImage: `url(${ART[char.id] ?? image})`, backgroundSize: ART[char.id] ? "cover" : size, backgroundPosition: ART[char.id] ? "center" : position, backgroundRepeat: "no-repeat", filter }}
       />
     </div>
-  );
-}
-
-function StatBar({ label, value }: { label: string; value: number }) {
-  const pct = Math.max(10, Math.min(100, Math.round(((value - 0.8) / 0.5) * 100)));
-  return (
-    <div>
-      <span className="text-[10px] uppercase tracking-wide text-slate-400">{label}</span>
-      <div className="mt-0.5 h-1.5 rounded-full bg-slate-700">
-        <div className="h-1.5 rounded-full bg-gradient-to-r from-red-600 to-red-900" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-sm font-bold uppercase tracking-widest text-slate-300">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -192,6 +172,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
   const [diff, setDiff] = useState(1);
   const [bracketSize, setBracketSize] = useState<8 | 16>(8);
   const [secretBossId, setSecretBossId] = useState("");
+  const boss = SECRET_BOSSES.find((b) => b.id === secretBossId);
 
   const isVersus = mode === "versus";
   const isDuel = mode === "duelo";
@@ -230,117 +211,185 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
     });
   };
 
+  const pick = (i: number) => {
+    if (isVersus && team2.includes(i)) setTeam2((l) => l.filter((x) => x !== i));
+    else if (isVersus && team1.length >= teamMax && !team1.includes(i)) setTeam2((l) => toggleIn(l, i));
+    else setTeam1((l) => toggleIn(l, i, teamMax));
+  };
+
+  const teamCards = (team: number[], player: 1 | 2, names = true) =>
+    Array.from({ length: teamMax }, (_, k) => {
+      const i = team[k];
+      if (i === undefined) return <div key={k} className="sel-card empty">{k + 1}</div>;
+      return (
+        <button key={k} type="button" aria-label={`Quitar ${CHARACTERS[i].name}`} className={`sel-card p${player}`} style={{ ...thumbStyle(i), ...(ART[CHARACTERS[i].id] ? { backgroundPosition: "center 8%" } : {}) }}
+          onClick={() => (player === 1 ? setTeam1 : setTeam2)((l) => l.filter((x) => x !== i))}>
+          {names && <span>{CHARACTERS[i].name}</span>}
+        </button>
+      );
+    });
+
+  const rivalCards = (names = true) => {
+    if (isVersus) return teamCards(team2, 2, names);
+    const label = isSecretBoss ? (boss?.name ?? "?") : "?";
+    const count = isTraining || isSurvival || isSecretBoss ? 1 : isDuel ? 2 : 3;
+    return Array.from({ length: count }, (_, k) => <div key={k} className="sel-card p2 empty" style={isSecretBoss && boss ? { fontSize: "1em" } : undefined}>{label}</div>);
+  };
+  const rivalCount = isTraining || isSurvival || isSecretBoss ? " one" : "";
+
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#3b0a0a,#050505_60%)] px-3 py-6 text-white">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/10"
-          >
-            ← Volver
-          </button>
-          <h1 className="text-xl font-black uppercase tracking-[0.35em] text-stone-200 sm:text-2xl">{MODE_TITLES[mode]}</h1>
-          <span className="w-20" />
+    <div className="sel">
+      <header className="sel-head">
+        <img src={logo} alt="Magic Battle Arena" />
+        <h1>{MODE_TITLES[mode]}</h1>
+        <p>El torneo de los campeones</p>
+      </header>
+
+      <div className="sel-versus">
+        <section className="sel-panel">
+          {isBracket ? (
+            <>
+              <h2>Configuración del torneo</h2>
+              <div className="sel-fill">
+                {([8, 16] as const).map((n) => (
+                  <button key={n} type="button" className={`sel-opt ${bracketSize === n ? "on" : ""}`} onClick={() => setBracketSize(n)}>
+                    {n} equipos<br />{n === 8 ? 3 : 4} rondas
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : isDuel || isSurvival ? (
+            <>
+              <h2>Dificultad de la CPU</h2>
+              <div className="sel-fill">
+                {DIFFICULTIES.map((d, i) => <button key={d.id} type="button" className={`sel-opt ${diff === i ? "on" : ""}`} onClick={() => setDiff(i)}>{d.name}</button>)}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>{MODE_TITLES[mode]}</h2>
+              <p className="sel-note">
+                {isTorneo ? "3 equipos CPU y el jefe final Abaddón." : isSecretBoss ? "Elige el jefe abajo." : isVersus ? "Primero elige J1 y luego J2." : "Practica con vida infinita."}
+              </p>
+            </>
+          )}
+        </section>
+        <section className="sel-panel" style={{ borderColor: "#ff3b30" }}>
+          <h2>Jugador 1</h2>
+          <div className={`sel-team${isTraining ? " one" : ""}`}>{teamCards(team1, 1)}</div>
+        </section>
+        <div className="vs">VS</div>
+        <section className="sel-panel">
+          <h2>{isVersus ? "Jugador 2" : "CPU rival"}</h2>
+          <div className={`sel-team${rivalCount}`}>{rivalCards()}</div>
+        </section>
+      </div>
+
+      <section className="sel-panel">
+        <h2>Selección de luchadores · elige {teamMax}</h2>
+        <div className="sel-roster">
+          {CHARACTERS.map((c, i) => {
+            const o1 = team1.indexOf(i), o2 = team2.indexOf(i);
+            const art = ART[c.id];
+            return (
+              <button key={c.id} type="button" title={c.name} aria-label={c.name} onClick={() => pick(i)}
+                className={`sel-card ${o1 >= 0 ? "p1" : o2 >= 0 ? "p2" : ""}`}
+                style={{ ...thumbStyle(i), ...(art ? { backgroundSize: "175%", backgroundPosition: c.id === "f31" ? "90% 9%" : "center 9%" } : {}) }}>
+                {(o1 >= 0 || o2 >= 0) && <span className="tag">{o1 >= 0 ? `1P·${o1 + 1}` : `2P·${o2 + 1}`}</span>}
+              </button>
+            );
+          })}
         </div>
+      </section>
 
-        {isBracket && <div className="mt-6 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setBracketSize(8)} className={`rounded-xl border px-5 py-3 font-bold ${bracketSize===8?"border-amber-300 bg-amber-300/20 text-amber-100":"border-white/20 bg-white/5"}`}>8 equipos · 3 rondas</button><button type="button" onClick={() => setBracketSize(16)} className={`rounded-xl border px-5 py-3 font-bold ${bracketSize===16?"border-amber-300 bg-amber-300/20 text-amber-100":"border-white/20 bg-white/5"}`}>16 equipos · 4 rondas</button></div>}
-        {isBracket && <div className="mx-auto mt-5 w-full max-w-5xl overflow-x-auto rounded-2xl border border-amber-300/20 bg-black/30 p-3"><h2 className="mb-3 text-left text-xs font-black uppercase tracking-widest text-amber-200">Vista previa del cuadro · {bracketSize} equipos</h2><div className="flex min-w-[680px] items-stretch gap-3">{Array.from({length: Math.log2(bracketSize)},(_,round)=>{const count=bracketSize/(2**(round+1));const labels=round===0?Array.from({length:count},(_,i)=>`Equipo ${i*2+1} vs ${i*2+2}`):Array.from({length:count},(_,i)=>`Ganador ${i*2+1} / ${i*2+2}`);return <div key={round} className="flex min-w-[145px] flex-1 flex-col justify-around gap-2"><p className="text-center text-[10px] font-bold uppercase text-slate-400">{["Primera ronda","Cuartos","Semifinales","Final"][Math.log2(bracketSize)===3?round+1:round]??`Ronda ${round+1}`}</p>{labels.map((label,i)=><div key={i} className="rounded-lg border border-white/10 bg-white/5 p-2 text-center text-[10px] text-slate-200">{label}</div>)}</div>})}</div><p className="mt-2 text-left text-[10px] text-slate-500">Vista del avance por rondas. En cada victoria avanzas hasta la final.</p></div>}
-        {isSecretBoss && <Section title="Elige el jefe desbloqueado"><div className="grid gap-3 sm:grid-cols-2">{availableBosses.map((boss)=><button key={boss.id} type="button" onClick={()=>setSecretBossId(boss.id)} className={`rounded-xl border p-4 text-left ${secretBossId===boss.id?"border-fuchsia-400 bg-fuchsia-500/15":"border-white/15 bg-white/5"}`}><b>{boss.name}</b><p className="text-xs text-slate-300">{boss.title} · {boss.blurb}</p><p className="mt-1 text-xs text-fuchsia-200">Vida: {boss.maxHp} · Poder: {boss.power}</p></button>)}</div>{availableBosses.length===0&&<p className="rounded-xl bg-white/5 p-3 text-sm text-slate-300">Todavía no has desbloqueado jefes secretos. Gana 10 combates para desbloquear Abaddón Ascendido o consigue 3 títulos para desbloquear al Señor del Abismo Eterno.</p>}</Section>}
-        <p className="mt-4 text-center text-sm text-slate-300">
-          {isTraining
-            ? "Elige 1 luchador para practicar."
-            : `Elige ${TEAM_SIZE} luchadores en orden de combate. Cada combate es 1 contra 1: el que pierde queda eliminado.`}
-        </p>
-
-        <KofSelect
-          team1={team1}
-          team2={team2}
-          versus={isVersus}
-          max={teamMax}
-          onPick={(i) => {
-            if (isVersus && team1.length >= teamMax) setTeam2((l) => toggleIn(l, i));
-            else setTeam1((l) => toggleIn(l, i, teamMax));
-          }}
-          onRemove={(p, i) => (p === 1 ? setTeam1((l) => l.filter((x) => x !== i)) : setTeam2((l) => l.filter((x) => x !== i)))}
-        />
-
-        {isTorneo && (
-          <Section title="Torneo">
-            <p className="text-sm text-slate-300">
-              Te enfrentarás a 3 equipos CPU, uno tras otro, y al final al jefe Abaddón en el Cráter del Volcán. Cada
-              equipo es más difícil que el anterior.
-            </p>
-          </Section>
-        )}
-
-        {!isTorneo && (
-          <Section title="Escenario">
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {STAGES.map((s, i) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setStage(i)}
-                  className={`overflow-hidden rounded-2xl border text-left transition ${
-                    stage === i ? "border-red-600 ring-2 ring-red-600" : "border-white/10 hover:border-white/30"
-                  }`}
-                >
-                  <div
-                    className="h-20 w-full"
-                    style={{
-                      background: STAGE_IMAGES[s.id] ? `center / cover url("${STAGE_IMAGES[s.id]}")` : `linear-gradient(to bottom, ${s.skyTop}, ${s.skyBottom} 62%, ${s.ground} 62%)`,
-                    }}
-                  />
-                  <div className="bg-white/5 px-4 py-2 font-semibold">{s.name}</div>
-                </button>
+      <div className="sel-bottom">
+        <section className="sel-panel">
+          <h2>{isTorneo ? "Recorrido del torneo" : "Escenarios"}</h2>
+          {isTorneo ? (
+            <p className="sel-note">Cada rival es más difícil y el escenario cambia en cada combate.</p>
+          ) : (
+            <div className="sel-stages">
+              {STAGES.map((st, i) => (
+                <button key={st.id} type="button" title={st.name} aria-label={st.name} onClick={() => setStage(i)} className={`sel-opt ${stage === i ? "on" : ""}`}
+                  style={{ background: STAGE_IMAGES[st.id] ? `center / cover url("${STAGE_IMAGES[st.id]}")` : `linear-gradient(${st.skyTop}, ${st.skyBottom} 65%, ${st.ground} 65%)` }} />
               ))}
             </div>
-          </Section>
-        )}
+          )}
+        </section>
 
-        {isSurvival && (
-          <Section title="Supervivencia">
-            <p className="text-sm text-slate-300">
-              Cada victoria cura un poco a tu luchador y trae un rival más duro. Cada 5 victorias aparece Abaddón.
-            </p>
-          </Section>
-        )}
+        <section className="sel-panel">
+          {isBracket ? (
+            <>
+              <h2>Cuadro de eliminatorias</h2>
+              <Bracket teams={bracketSize} />
+            </>
+          ) : isSecretBoss ? (
+            <>
+              <h2>Jefes secretos</h2>
+              {availableBosses.length === 0 ? (
+                <p className="sel-note">Gana 10 combates o consigue 3 títulos para desbloquearlos.</p>
+              ) : (
+                <div className="sel-fill">
+                  {availableBosses.map((b) => (
+                    <button key={b.id} type="button" className={`sel-opt ${secretBossId === b.id ? "on" : ""}`} onClick={() => setSecretBossId(b.id)}>
+                      {b.name}<br /><small>Vida {b.maxHp}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h2>Último elegido</h2>
+              <p className="sel-note">
+                {team1.length === 0 ? "Toca un luchador para elegirlo." : (() => { const c = CHARACTERS[(isVersus && team2.length ? team2 : team1).slice(-1)[0]]; return <><b>{c.name}</b><br />{c.title} · {c.blurb}</>; })()}
+              </p>
+            </>
+          )}
+        </section>
 
-        {(isDuel || isSurvival) && (
-          <Section title="Dificultad de la CPU">
-            <div className="flex flex-wrap gap-3">
-              {DIFFICULTIES.map((d, i) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setDiff(i)}
-                  className={`rounded-xl border px-5 py-2 font-semibold transition ${
-                    diff === i
-                      ? "border-red-600 bg-red-600/20 text-stone-300"
-                      : "border-white/15 bg-white/5 hover:bg-white/10"
-                  }`}
-                >
-                  {d.name}
-                </button>
-              ))}
-            </div>
-          </Section>
-        )}
+        <section className="sel-panel">
+          <h2>Jugadores</h2>
+          <div className="sel-mini">
+            <div>{teamCards(team1, 1, false)}</div>
+            <div>{rivalCards(false)}</div>
+          </div>
+        </section>
+      </div>
 
-        <div className="mt-10 flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={handleStart}
-            disabled={!ready}
-            className="rounded-2xl bg-gradient-to-b from-red-700 to-red-900 px-10 py-4 text-lg font-black text-white shadow-xl shadow-red-900/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {startLabel}
-          </button>
-          {!ready && <p className="text-xs text-slate-400">Elige {isTraining ? 1 : TEAM_SIZE} luchador(es) para continuar.</p>}
-        </div>
+      <div className="sel-actions">
+        <button type="button" className="sel-back" onClick={onBack}>← Volver</button>
+        <button type="button" className="sel-go" onClick={handleStart} disabled={!ready}>
+          {ready ? `⚔ ${startLabel}` : isSecretBoss && team1.length === teamMax ? "Elige un jefe" : `Elige ${teamMax} luchador(es)${isVersus ? " por jugador" : ""}`}
+        </button>
       </div>
     </div>
+  );
+}
+
+/** Dibujo del cuadro: equipos a la izquierda y las rondas hasta la final. */
+function Bracket({ teams }: { teams: 8 | 16 }) {
+  const rounds = Math.log2(teams);
+  const row = 160 / teams;
+  const step = 170 / rounds;
+  const y = (round: number, i: number) => row * (2 ** round) * (i + 0.5);
+  return (
+    <svg className="sel-bracket" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Cuadro de ${teams} equipos`}>
+      {Array.from({ length: teams }, (_, i) => (
+        <g key={i}>
+          <rect x="0" y={y(0, i) - row * 0.42} width="68" height={row * 0.84} rx="3" fill="#0b1f6b" stroke="#3b82ff" />
+          <text x="34" y={y(0, i)} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={row * 0.66} fontWeight="700">Equipo {i + 1}</text>
+        </g>
+      ))}
+      {Array.from({ length: rounds }, (_, r) =>
+        Array.from({ length: teams / 2 ** (r + 1) }, (_, i) => {
+          const x = 68 + r * step;
+          return <path key={`${r}-${i}`} fill="none" stroke="#3b82ff" strokeWidth="1.5" d={`M${x} ${y(r, i * 2)}H${x + step / 2}V${y(r, i * 2 + 1)}H${x} M${x + step / 2} ${y(r + 1, i)}H${x + step}`} />;
+        }),
+      )}
+      <text x="278" y="66" textAnchor="middle" fontSize="42">🏆</text>
+      <rect x="244" y="92" width="70" height="24" rx="5" fill="#3a2600" stroke="#ffd23c" />
+      <text x="279" y="104" textAnchor="middle" dominantBaseline="central" fill="#ffd23c" fontSize="15" fontWeight="900">FINAL</text>
+    </svg>
   );
 }

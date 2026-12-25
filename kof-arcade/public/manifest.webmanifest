@@ -1,6 +1,6 @@
 {
-  "name": "KOF Magic Plus",
-  "short_name": "KOF Magic",
+  "name": "Magic Battle Arena",
+  "short_name": "Magic Arena",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",

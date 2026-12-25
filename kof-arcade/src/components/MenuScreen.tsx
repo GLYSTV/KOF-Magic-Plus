@@ -140,10 +140,10 @@ export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuS
       <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 py-12 text-center">
         <CrownIcon className="h-16 w-16 text-stone-200 drop-shadow-lg" />
         <h1 className="mt-4 bg-gradient-to-b from-stone-100 via-stone-300 to-stone-500 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-7xl">
-          KOF MAGIC PLUS
+          MAGIC BATTLE ARENA
         </h1>
         <p className="mt-3 max-w-md text-slate-300">
-          The King of Fighters · Edición Arcade. Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.
+          Edición Arcade. Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.
         </p>
 
         <div className="mt-10 grid w-full max-w-md gap-3 sm:grid-cols-1">

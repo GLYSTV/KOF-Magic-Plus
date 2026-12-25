@@ -48,8 +48,8 @@ const SECONDARY_BTN =
 
 function Overlay({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/60 p-6 text-center backdrop-blur-sm">
-      {children}
+    <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-black/70 text-center backdrop-blur-sm">
+      <div className="flex min-h-full flex-col items-center justify-center gap-3 p-4">{children}</div>
     </div>
   );
 }
@@ -394,6 +394,18 @@ export default function FightScreen({
           <Overlay>
             <h2 className="text-4xl font-black text-stone-200 drop-shadow sm:text-5xl">{title}</h2>
             <p className="text-slate-200">{subtitle}</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {buttons.map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  className={b.primary ? PRIMARY_BTN : SECONDARY_BTN}
+                  onClick={b.onClick}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
             {(mode === "torneo" || mode === "eliminatorias" || mode === "jefes") && (
               <div className="w-full max-w-lg rounded-2xl border border-amber-300/25 bg-zinc-950/90 p-4 text-left shadow-xl">
                 <div className="mb-3 flex items-center justify-between gap-2">
@@ -416,18 +428,6 @@ export default function FightScreen({
                 <p className="mt-2 text-[10px] text-slate-400">La clasificación y las estadísticas se guardan en este dispositivo.</p>
               </div>
             )}
-            <div className="flex flex-wrap justify-center gap-3">
-              {buttons.map((b) => (
-                <button
-                  key={b.label}
-                  type="button"
-                  className={b.primary ? PRIMARY_BTN : SECONDARY_BTN}
-                  onClick={b.onClick}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
           </Overlay>
         )}
       </div>
@@ -454,7 +454,7 @@ export default function FightScreen({
         </div>
       )}
 
-      {isTouch && (
+      {isTouch && winner === null && (
         <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-20 landscape:max-w-none landscape:opacity-95">
           <TouchControls onAction={handleAction} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} />
         </div>

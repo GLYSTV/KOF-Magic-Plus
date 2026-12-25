@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.glystv.kofarcade",
-  appName: "KOF Arcade",
+  appName: "Magic Battle Arena",
   webDir: "dist",
   bundledWebRuntime: false,
   android: {

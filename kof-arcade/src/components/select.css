@@ -1,0 +1,40 @@
+/* Selección en una sola pantalla horizontal (CSS propio, sin desplazamiento). */
+.sel { position: fixed; inset: 0; display: grid; grid-template-rows: 13fr 25fr 27fr 27fr 12fr; gap: 1vh; padding: 1vh 36px; overflow: hidden; color: #fff; text-align: center;
+  font-size: clamp(9px, 2.9vh, 18px); line-height: 1.15;
+  background: radial-gradient(ellipse at 0% 20%, #b3121f 0%, transparent 42%), radial-gradient(ellipse at 100% 20%, #1238c9 0%, transparent 48%), #060a22; }
+.sel * { box-sizing: border-box; min-width: 0; min-height: 0; }
+.sel button { font: inherit; color: inherit; margin: 0; padding: 0; cursor: pointer; border: 0; background-color: transparent; }
+.sel button:disabled { cursor: default; }
+.sel-panel { border: 2px solid #2f6bff; border-radius: 8px; background: rgba(6, 14, 52, .88); box-shadow: inset 0 0 14px #1746d066; padding: .7vh .7vw; display: flex; flex-direction: column; gap: .6vh; overflow: hidden; }
+.sel-panel > h2 { margin: 0; font-size: .95em; font-weight: 900; font-style: italic; text-transform: uppercase; text-align: left; white-space: nowrap; }
+.sel-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.sel-head img { border-radius: 8px; height: 100%; max-height: 13vh; justify-self: start; object-fit: contain; }
+.sel-head h1 { margin: 0; font-size: 2em; font-weight: 900; font-style: italic; text-transform: uppercase; color: #ffd23c; text-shadow: 0 2px 0 #8a4b00, 0 0 12px #ff9d0099; white-space: nowrap; }
+.sel-head p { margin: 0; justify-self: end; font-weight: 900; font-style: italic; text-transform: uppercase; font-size: .85em; max-width: 14em; }
+.sel-versus { display: grid; grid-template-columns: 30fr 30fr 8fr 30fr; gap: .8vw; align-items: stretch; }
+.sel-versus > .vs { align-self: center; font-size: 2.4em; font-weight: 900; font-style: italic; color: #ffd23c; text-shadow: 0 0 14px #ff5a00; }
+.sel-team { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.sel-team.one { grid-template-columns: 1fr; }
+.sel .sel-card { position: relative; display: block; height: 100%; width: 100%; border: 2px solid #ffffff33; border-radius: 6px; background-color: #0b1030; overflow: hidden; }
+.sel .sel-card.p1 { border-color: #ff3b30; box-shadow: 0 0 8px #ff3b30aa; }
+.sel .sel-card.p2 { border-color: #3b82ff; box-shadow: 0 0 8px #3b82ffaa; }
+.sel-card span { position: absolute; left: 0; right: 0; bottom: 0; background: #000b; font-size: .72em; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.sel-card span.tag { right: auto; top: 0; bottom: auto; background: #f97316; }
+.sel-card.p2 span.tag { background: #2563eb; }
+.sel-card.empty { display: flex; align-items: center; justify-content: center; font-size: 1.6em; font-weight: 900; color: #ffffff30; }
+.sel-roster { flex: 1; display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(2, 1fr); gap: 3px; }
+.sel-bottom { display: grid; grid-template-columns: 34fr 43fr 23fr; gap: .8vw; }
+.sel-stages { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); gap: 3px; }
+.sel .sel-opt { border: 2px solid #ffffff2b; border-radius: 6px; background-color: #ffffff0d; font-weight: 800; overflow: hidden; }
+.sel .sel-opt.on { border-color: #ffd23c; box-shadow: 0 0 8px #ffd23c; background-color: #ffb30026; }
+.sel-fill { flex: 1; display: flex; align-items: stretch; justify-content: center; gap: 6px; }
+.sel-fill > button { flex: 1; padding: 2px 4px; }
+.sel-note { margin: auto 0; font-size: .9em; color: #cbd5f5; }
+.sel-bracket { flex: 1; width: 100%; height: 100%; }
+.sel-mini { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 3px; }
+.sel-mini div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.sel-actions { display: grid; grid-template-columns: 20fr 80fr; gap: 1vw; }
+.sel .sel-back, .sel .sel-go { border-radius: 10px; font-weight: 900; font-style: italic; text-transform: uppercase; }
+.sel .sel-back { border: 2px solid #5b8cff; background: linear-gradient(#1d4ed8, #0b1f6b); }
+.sel .sel-go { border: 2px solid #ffd23c; background: linear-gradient(#e11d2e, #7f0d16); font-size: 1.6em; white-space: nowrap; overflow: hidden; }
+.sel .sel-go:disabled { filter: grayscale(.55); opacity: .75; font-size: 1.15em; }
