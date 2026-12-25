@@ -43,14 +43,38 @@ export function addPhysical(c: CharacterDef, index: number): CharacterDef {
     pose: { windup: { fArm: [-0.4, 2.4] }, hit: { fArm: [1.7, 1.8], lean: 0.25 } },
   };
   const punches: Partial<MoveDef>[] = [
-    { hits: 5, active: 0.5, lunge: 130, hitstun: 0.22, knockback: 60 },
-    { launch: -430, rise: -360, knockdown: true, box: { xo: 4, yt: 155, w: 76, h: 155 } },
-    { startup: 0.2, lunge: 520, active: 0.26, knockdown: true, knockback: 260 },
+    {
+      hits: 5, active: 0.5, lunge: 130, hitstun: 0.22, knockback: 60,
+      pose: { windup: { lean: -0.12, fArm: [-0.45, 2.55], bArm: [0.45, 2.2] },
+        hit: { lean: 0.28, fArm: [1.7, 1.55], bArm: [1.55, 1.75] } },
+    },
+    {
+      launch: -430, rise: -360, knockdown: true, box: { xo: 4, yt: 155, w: 76, h: 155 },
+      pose: { windup: { dip: 12, lean: -0.22, fArm: [0.1, 2.5] },
+        hit: { dip: -3, lean: 0.32, fArm: [2.65, 2.8], bArm: [2.1, 2.5], fLeg: [0.7, 1.2] } },
+    },
+    {
+      startup: 0.2, lunge: 520, active: 0.26, knockdown: true, knockback: 260,
+      pose: { windup: { lean: -0.32, fArm: [-0.55, 2.7], bArm: [0.25, 2.3] },
+        hit: { lean: 0.5, fArm: [1.9, 1.45], bArm: [1.5, 1.65], fLeg: [0.2, 0.0] } },
+    },
   ];
   const kicks: Partial<MoveDef>[] = [
-    { rise: -420, lunge: 420, active: 0.3, knockdown: true },
-    { hits: 3, active: 0.42, lunge: 160, hitstun: 0.22, knockback: 70 },
-    { startup: 0.12, launch: -470, rise: -400, knockdown: true, box: { xo: 4, yt: 160, w: 90, h: 160 } },
+    {
+      rise: -420, lunge: 420, active: 0.3, knockdown: true,
+      pose: { windup: { lean: -0.18, fLeg: [0.95, 0.45], bLeg: [-0.35, 0.0] },
+        hit: { lean: 0.28, fLeg: [1.55, 1.7], bLeg: [-0.2, 0.25], fArm: [1.8, 2.5] } },
+    },
+    {
+      hits: 3, active: 0.42, lunge: 160, hitstun: 0.22, knockback: 70,
+      pose: { windup: { lean: -0.2, fLeg: [0.9, 0.35], bLeg: [-0.4, -0.05] },
+        hit: { lean: 0.32, fLeg: [1.48, 1.62], bLeg: [-0.18, 0.22], fArm: [1.8, 2.3] } },
+    },
+    {
+      startup: 0.12, launch: -470, rise: -400, knockdown: true, box: { xo: 4, yt: 160, w: 90, h: 160 },
+      pose: { windup: { dip: 10, lean: -0.25, fLeg: [0.85, 0.4] },
+        hit: { dip: -2, lean: 0.3, fLeg: [1.65, 1.75], bLeg: [0.2, 0.4], fArm: [2.1, 2.5] } },
+    },
   ];
   return {
     ...c,

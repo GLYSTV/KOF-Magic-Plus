@@ -162,6 +162,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   }
 
   postFX(ctx, e, time);
+  drawComboRush(ctx, e, time);
   drawHUD(ctx, e, dt);
   drawMessage(ctx, e);
   drawFinisherCinematic(ctx, e, time);
@@ -592,6 +593,36 @@ function drawHUD(ctx: Ctx, e: FightEngine, dt: number) {
   ctx.restore();
 }
 
+/** Fondo de velocidad azul durante combos largos, inspirado en los juegos arcade clásicos. */
+function drawComboRush(ctx: Ctx, e: FightEngine, time: number) {
+  const hits = Math.max(e.comboHits[0], e.comboHits[1]);
+  const show = Math.max(e.comboShow[0], e.comboShow[1]);
+  if (hits < 10 || show <= 0) return;
+  const strength = Math.min(1, (hits - 8) / 28);
+  const alpha = Math.min(0.30, (0.08 + strength * 0.18) * Math.min(1, show / 0.18));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  bg.addColorStop(0, "rgba(0,35,115,0.92)");
+  bg.addColorStop(0.5, "rgba(0,105,220,0.78)");
+  bg.addColorStop(1, "rgba(0,24,90,0.92)");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 112, WIDTH, 310);
+  ctx.globalCompositeOperation = "screen";
+  for (let i = 0; i < 24; i++) {
+    const y = 124 + ((i * 37 + time * (260 + (i % 4) * 55)) % 292);
+    const length = 90 + ((i * 67) % 280);
+    const x = ((i * 113 + time * (420 + (i % 3) * 120)) % (WIDTH + length)) - length;
+    ctx.strokeStyle = i % 4 === 0 ? "#d9f4ff" : "#168bff";
+    ctx.lineWidth = i % 4 === 0 ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + length, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   const hits = e.comboHits[idx];
   if (hits < 2 || e.comboShow[idx] <= 0) return;
@@ -603,7 +634,7 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   const x = mirror ? WIDTH - 40 : 40;
   ctx.textAlign = mirror ? "right" : "left";
   ctx.font = `400 52px ${DISPLAY}`;
-  const tier = hits >= 15 ? "LEGENDARIO" : hits >= 10 ? "BRUTAL" : hits >= 5 ? "¡BUEN COMBO!" : "GOLPES";
+  const tier = hits >= 50 ? "¡IMPARABLE!" : hits >= 25 ? "ÉPICO" : hits >= 10 ? "BRUTAL" : hits >= 5 ? "¡BUEN COMBO!" : "GOLPES";
   const label = `${hits} ${tier}`;
   ctx.lineWidth = 6;
   ctx.lineJoin = "round";

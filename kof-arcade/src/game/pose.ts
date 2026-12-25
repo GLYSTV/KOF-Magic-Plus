@@ -125,7 +125,23 @@ export function targetPose(f: Fighter): Pose {
     const hit = withPose(base, m.pose.hit ?? {});
     const mt = f.moveTime;
     if (mt < m.startup) return lerpPose(base, windup, m.startup > 0 ? mt / m.startup : 1);
-    if (mt < m.startup + m.active) return lerpPose(windup, hit, (mt - m.startup) / m.active);
+    if (mt < m.startup + m.active) {
+      const phase = (mt - m.startup) / Math.max(0.001, m.active);
+      const pose = lerpPose(windup, hit, phase);
+      // Los impactos múltiples tienen pequeños latigazos de cuerpo, no una pose congelada.
+      const hits = Math.max(1, m.hits ?? 1);
+      if (hits > 1) {
+        const pulse = Math.sin(phase * Math.PI * hits * 2);
+        if (m.button === "kick") {
+          pose.lean += pulse * 0.08;
+          pose.fLeg = [pose.fLeg[0] + pulse * 0.10, pose.fLeg[1] + pulse * 0.12];
+        } else {
+          pose.lean += pulse * 0.06;
+          pose.fArm = [pose.fArm[0] + pulse * 0.12, pose.fArm[1] + pulse * 0.14];
+        }
+      }
+      return pose;
+    }
     return lerpPose(hit, base, Math.min(1, (mt - m.startup - m.active) / Math.max(0.05, m.recovery)));
   }
 

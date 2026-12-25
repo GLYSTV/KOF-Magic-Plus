@@ -253,7 +253,7 @@ export function drawSprite(
   const srcImg = isEx ? exImg! : img;
 
   // Todas las poses quedan ancladas por los pies sobre la misma línea de suelo.
-  const baseScale = f.char.id === "f2" ? 0.72 : 0.68;
+  const baseScale = f.char.id === "f2" ? 0.68 : 0.64; // Escala base equilibrada entre luchadores.
   const scale = baseScale * (0.96 + f.char.build * 0.04) * mult;
   const drawW = bw * scale;
   const drawH = bh * scale;
