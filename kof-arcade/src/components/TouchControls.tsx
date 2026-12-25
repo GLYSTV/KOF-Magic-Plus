@@ -184,7 +184,9 @@ export function TouchControls({ onAction, getFacing }: TouchControlsProps) {
   return (
     <div className="flex w-full items-end justify-between gap-4 px-2 pt-3 landscape:pointer-events-none landscape:pt-0 landscape:[&_button]:pointer-events-auto landscape:[&>div]:pointer-events-auto">
       <Joystick onAction={onAction} getFacing={getFacing} />
-      <div className="flex gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <PadButton action="s5" label="👊" caption="Puños" tone="!rounded-full border-4 !border-slate-300/80 bg-orange-700" onAction={onAction} />
+        <PadButton action="s6" label="🦵" caption="Patadas" tone="!rounded-full border-4 !border-slate-300/80 bg-rose-800" onAction={onAction} />
         <div data-e className="rounded-full opacity-60">
           <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-4 !border-slate-300/80 bg-purple-700" onAction={onAction} />
         </div>
