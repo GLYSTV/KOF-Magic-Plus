@@ -4,6 +4,7 @@ import moves from "./moves.json";
 import { diversify } from "./variety";
 import { applyStyle } from "./styles";
 import { applySpecs } from "./specs";
+import { addPhysical } from "./physical";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -225,7 +226,7 @@ export const BOSS: CharacterDef = {
   specials: [abaddonWave, abaddonRise, abaddonGrab], super: abaddonSuper, desperation: abaddonDesp,
 };
 
-Object.assign(BOSS, applySpecs(BOSS));
+Object.assign(BOSS, addPhysical(applySpecs(BOSS), 0));
 
 /** Variantes de jefes secretos: reutilizan el kit de Abaddón y cambian identidad, atributos y paleta. */
 export const SECRET_BOSSES: CharacterDef[] = [
@@ -438,12 +439,12 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
 const ARROW: Record<Dir, string> = { N: "·", D: "↓", F: "→", B: "←", DF: "↘", DB: "↙" };
-const QUICK_KEYS = ["L", "M", "N", "V"];
+const QUICK_KEYS = ["L", "M", "N", "V", "Z", "X"];
 
 export interface MoveListEntry {
   name: string;

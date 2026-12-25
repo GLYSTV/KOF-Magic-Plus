@@ -16,7 +16,7 @@ export const DESPERATION_HP = 0.35;
 export const MAX_MODE_TIME = 8;
 export const TEAM_SIZE = 3;
 
-export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "grab" | "evade" | "parry" | "assist" | "team";
+export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "s5" | "s6" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "grab" | "evade" | "parry" | "assist" | "team";
 export type Mode = "torneo" | "eliminatorias" | "jefes" | "duelo" | "versus" | "supervivencia" | "entrenamiento";
 
 export interface Command {

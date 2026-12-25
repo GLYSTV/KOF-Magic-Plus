@@ -1,3 +1,4 @@
+import { hitDamage, MAX_POWER_DAMAGE } from "./damage";
 import type { DefSpec } from "./defenses";
 import { CpuBrain, recordCpuMatch } from "./ai";
 import { BOSS, CHARACTERS } from "./characters";
@@ -290,6 +291,8 @@ export class FightEngine {
     const s2 = i.wasPressed(p, "s2");
     const s3 = i.wasPressed(p, "s3");
     const s4 = i.wasPressed(p, "s4");
+    const s5 = i.wasPressed(p, "s5");
+    const s6 = i.wasPressed(p, "s6");
     const d1 = i.wasPressed(p, "d1");
     const d2 = i.wasPressed(p, "d2");
     const d3 = i.wasPressed(p, "d3");
@@ -302,7 +305,7 @@ export class FightEngine {
       b: i.wasPressed(p, "b"),
       c: i.wasPressed(p, "c"),
       d: i.wasPressed(p, "d"),
-      special: s1 ? 0 : s2 ? 1 : s3 ? 2 : s4 ? 3 : -1,
+      special: s1 ? 0 : s2 ? 1 : s3 ? 2 : s4 ? 3 : s5 ? 4 : s6 ? 5 : -1,
       defense: d1 ? 0 : d2 ? 1 : d3 ? 2 : d4 ? 3 : -1,
       super: i.wasPressed(p, "sup"),
       trans: i.wasPressed(p, "trans"),
@@ -450,7 +453,6 @@ export class FightEngine {
     const fy = def.y - 90;
     const counter = !blocked && def.move !== null && def.moveTime < def.move.startup;
     const fresh = def.stun <= 0 && def.blockStun <= 0;
-    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (counter ? 1.25 : 1) * (att.transTime > 0 ? 1.4 : 1);
 
     if (att.move === move) att.connected = true;
 
@@ -467,7 +469,7 @@ export class FightEngine {
         this.popups.push({ x: def.x, y: def.y - 155, t: 0, text: "¡DEFENSA PERFECTA!", color: "#67e8f9" });
         this.effects.push({ x: fx, y: fy, t: 0, kind: "max" });
       } else {
-        const chip = Math.max(1, Math.round(move.damage * 0.15 * mult * buffMult));
+        const chip = hitDamage(move, def.maxHp) * 0.1 * buffMult;
         def.hp = Math.max(0, def.hp - chip);
         def.blockStun = move.blockstun;
         def.vx = dir * move.knockback * 0.35;
@@ -487,7 +489,8 @@ export class FightEngine {
       const isPower = !["jab", "hook", "kick", "heavyKick", "crouchJab", "sweep", "airPunch", "airKick", "overhead", "grab"].includes(move.id);
       const previousPower = this.lastPowerHit[attIdx];
       const fused = isPower && previousPower !== null && previousPower.id !== move.id && this.clock - previousPower.time <= 1.8;
-      const dmg = Math.max(1, Math.round(move.damage * mult * comboScale * (fused ? 1.28 : 1) * buffMult));
+      // El súper quita siempre su 25 % exacto; el resto se reduce dentro de un combo.
+      const dmg = hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale) * buffMult;
       if (isPower) this.lastPowerHit[attIdx] = { id: move.id, time: this.clock };
       def.hp = Math.max(0, def.hp - dmg);
       if (fused) {
@@ -588,8 +591,7 @@ export class FightEngine {
   private guardHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, d: DefSpec, isProj: boolean) {
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
-    const mult = (att.maxMode ? 1.25 : 1) * att.char.power * att.damageScale * (att.transTime > 0 ? 1.4 : 1);
-    const dmg = Math.max(1, Math.round(move.damage * mult * (1 - (d.reduction ?? 0.7))));
+    const dmg = hitDamage(move, def.maxHp) * (1 - (d.reduction ?? 0.7));
     def.hp = Math.max(this.config.training ? 1 : 0, def.hp - dmg);
     def.vx = dir * move.knockback * 0.15;
     def.power = Math.min(POWER_MAX, def.power + (isProj ? 10 : 4));
@@ -617,7 +619,7 @@ export class FightEngine {
       this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡PARADA!", color: d.color });
       return;
     }
-    const dmg = Math.max(1, Math.round((d.counterDmg ?? 10) * def.char.power * def.damageScale));
+    const dmg = att.maxHp * 0.07;
     att.hp = Math.max(this.config.training ? 1 : 0, att.hp - dmg);
     att.stun = 0.4;
     att.blockStun = 0;
@@ -641,7 +643,7 @@ export class FightEngine {
     foe.move = null;
     foe.dash = 0;
     foe.flash = 0.1;
-    foe.hp = Math.max(this.config.training ? 1 : 0, foe.hp - Math.round((d.dmg ?? 3) * owner.char.power));
+    foe.hp = Math.max(this.config.training ? 1 : 0, foe.hp - (d.dmg ?? 3));
     this.effects.push({ x: foe.x, y: foe.y - 90, t: 0, kind: "hit" });
     if (foe.hp <= 0) this.beginRoundEnd(owner === this.fighters[0] ? 0 : 1, "¡K.O.!", "");
   }
@@ -664,7 +666,7 @@ export class FightEngine {
         this.bossAreaClock = 0;
         this.bossAreaWarned = false;
         if (Math.abs(target.x - boss.x) < 235 && target.invuln <= 0 && target.downTimer <= 0) {
-          const damage = Math.max(5, Math.round(11 * boss.damageScale));
+          const damage = target.maxHp * 0.12;
           target.hp = Math.max(0, target.hp - damage);
           target.stun = Math.max(target.stun, 0.28);
           target.vx = (target.x >= boss.x ? 1 : -1) * 210;
@@ -731,7 +733,7 @@ export class FightEngine {
           this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : "¡TRANSFORMACIÓN!", color: "#fde047" });
           const o = this.fighters[f === this.fighters[0] ? 1 : 0];
           if (nova && Math.abs(o.x - f.x) < 380 && o.invuln <= 0) {
-            const dmg = o.maxHp * (o.blocking ? 0.07 : 0.3);
+            const dmg = o.maxHp * (o.blocking ? 0.05 : MAX_POWER_DAMAGE);
             o.hp = Math.max(1, o.hp - dmg);
             if (!o.blocking) {
               o.move = null;

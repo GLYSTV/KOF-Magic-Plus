@@ -287,7 +287,7 @@ export class CpuBrain {
       case "shoot":
         if (!this.fired) {
           this.fired = true;
-          cmd.special = Math.floor(Math.random() * Math.max(1, Math.min(4, self.char.specials.length)));
+          cmd.special = Math.floor(Math.random() * Math.max(1, self.char.specials.length));
         }
         break;
       case "grab":

@@ -623,7 +623,7 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   ctx.fillStyle = g;
   ctx.fillText(label, x, 172);
   ctx.font = `600 15px ${UI}`;
-  fitText(ctx, `${e.comboDamage[idx]} de daño`, x, 206, mirror ? "right" : "left", "#e2e8f0");
+  fitText(ctx, `${Math.round(e.comboDamage[idx])} de daño`, x, 206, mirror ? "right" : "left", "#e2e8f0");
   ctx.restore();
 }
 
