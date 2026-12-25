@@ -309,6 +309,7 @@ export class FightEngine {
       defense: d1 ? 0 : d2 ? 1 : d3 ? 2 : d4 ? 3 : -1,
       super: i.wasPressed(p, "sup"),
       trans: i.wasPressed(p, "trans"),
+      taunt: i.wasPressed(p, "taunt"),
       grab: i.wasPressed(p, "grab"),
       evade: i.wasPressed(p, "evade"),
       parry: i.wasPressed(p, "parry"),

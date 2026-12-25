@@ -2,7 +2,7 @@ export const WIDTH = 960;
 export const HEIGHT = 540;
 export const GROUND_Y = 440;
 /** Zoom fijo de la cámara: los luchadores siempre miden lo mismo. */
-export const CAM_ZOOM = 1.18; // Encuadre más amplio para que los luchadores respiren en pantalla.
+export const CAM_ZOOM = 1.25;
 export const LEFT_WALL = 40;
 export const RIGHT_WALL = WIDTH - 40;
 export const GRAVITY = 2600;
@@ -16,12 +16,13 @@ export const DESPERATION_HP = 0.35;
 export const MAX_MODE_TIME = 8;
 export const TEAM_SIZE = 3;
 
-export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "s5" | "s6" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "grab" | "evade" | "parry" | "assist" | "team";
+export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "s5" | "s6" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "taunt" | "grab" | "evade" | "parry" | "assist" | "team";
 export type Mode = "torneo" | "eliminatorias" | "jefes" | "duelo" | "versus" | "supervivencia" | "entrenamiento";
 
 export interface Command {
   moveX: -1 | 0 | 1;
   trans?: boolean;
+  taunt: boolean;
   down: boolean;
   jump: boolean;
   a: boolean;
@@ -42,6 +43,7 @@ export interface Command {
 export function noCommand(): Command {
   return {
     moveX: 0,
+    taunt: false,
     down: false,
     jump: false,
     a: false,

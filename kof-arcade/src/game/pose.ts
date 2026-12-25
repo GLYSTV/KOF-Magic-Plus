@@ -146,6 +146,18 @@ export function targetPose(f: Fighter): Pose {
   }
 
   if (f.stun > 0) return f.grounded ? HURT : JUMP;
+  if (f.tauntTime > 0 && f.grounded) {
+    const elapsed = 1.15 - f.tauntTime;
+    const wave = Math.sin(elapsed * 15);
+    return withPose(IDLE, {
+      lean: -0.1,
+      head: 0.08 + Math.sin(elapsed * 5) * 0.04,
+      fArm: [1.5 + wave * 0.16, 1.5 + wave * 0.24],
+      bArm: [0.9, 1.95],
+      fLeg: [0.18, 0.02],
+      bLeg: [-0.22, -0.05],
+    });
+  }
   if (!f.grounded) return JUMP;
   if (f.blocking) return f.crouching ? BLOCK_CROUCH : BLOCK;
   if (f.crouching) return CROUCH;

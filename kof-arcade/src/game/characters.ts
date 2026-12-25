@@ -390,6 +390,20 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
       pose: { windup: { fArm: [2.4, 2.8], lean: -0.1 }, hit: { fArm: [1.9, 2.2], lean: 0.46 } },
     };
   }
+  // Rey Dorado: F sin transformar ejecuta el movimiento en U hacia delante
+  // (abajo, diagonal abajo-adelante, adelante). Transformado, F queda reservado
+  // para el definitivo que el motor dispara como evento "nova".
+  if (i === 29) {
+    atk[0] = {
+      ...atk[0], id: "rey-dorado-avance-del-monarca", name: "Avance del Monarca",
+      kind: "strike", button: "super", stance: "stand", motion: QCF, window: 0.65,
+      cost: 0, startup: 0.22, active: 0.5, recovery: 0.48, damage: 7, hits: 5,
+      hitstun: 0.22, blockstun: 0.2, knockback: 58, energy: 0, lunge: 520,
+      knockdown: true, box: { xo: 8, yt: 92, w: 118, h: 92 },
+      pose: { windup: { fArm: [2.7, 2.9], bArm: [2.2, 2.5], lean: -0.18 },
+        hit: { fArm: [1.7, 1.9], bArm: [1.5, 1.8], lean: 0.48 } },
+    };
+  }
   const isAldric = i === 0;
   const isBrom = i === 1;
   const specialUltimate = isAldric ? {
@@ -466,7 +480,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   const list: MoveListEntry[] = c.specials.map((m, i) => ({
     name: m.name,
     input: motionLabel(m),
-    note: `${QUICK_KEYS[i] ?? "—"} (rápido)${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}`,
+    note: `${i >= 4 ? (i === 4 ? "Z" : "X") + " teclado · poder físico" : `${QUICK_KEYS[i] ?? "—"} (rápido)`}${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}`,
   }));
   list.push({ name: c.super.name, input: motionLabel(c.super), note: "O (rápido) · requiere 1 barra" });
   list.push({

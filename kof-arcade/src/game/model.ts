@@ -890,6 +890,32 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     }
     ctx.restore();
   }
+  if (!reflection && f.tauntTime > 0) {
+    // Señal visual compartida por los sprites y el modelo articulado.
+    const pulse = 0.85 + 0.15 * Math.sin(t * 18);
+    const bx = f.x + f.facing * 38;
+    const by = f.y - 158;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, f.tauntTime * 3) * pulse;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx - 24, by - 15, 48, 28, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - f.facing * 4, by + 12);
+    ctx.lineTo(bx - f.facing * 12, by + 23);
+    ctx.lineTo(bx + f.facing * 3, by + 12);
+    ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "900 15px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("¡JA!", bx, by - 1);
+    ctx.restore();
+  }
   if (drawSprite(ctx, f, t, reflection)) return;
   const air = Math.max(0, GROUND_Y - f.y);
 

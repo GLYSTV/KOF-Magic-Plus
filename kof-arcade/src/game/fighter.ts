@@ -65,6 +65,8 @@ export class Fighter {
   /** Energía de transformación (0-100) y segundos restantes transformado. */
   trans = 0;
   transTime = 0;
+  /** Tiempo restante de la animación de burla. */
+  tauntTime = 0;
   novaReady = false;
 
   gainTrans(v: number) {
@@ -133,6 +135,7 @@ export class Fighter {
   /** Puts the fighter on the stage for a new battle. Keeps HP and power. */
   enter(x: number, facing: 1 | -1) {
     this.transTime = 0;
+    this.tauntTime = 0;
     this.x = x;
     this.y = GROUND_Y;
     this.vx = 0;
@@ -237,6 +240,7 @@ export class Fighter {
     }
     this.time += dt;
     this.animTime += dt;
+    this.tauntTime = Math.max(0, this.tauntTime - dt);
     this.flash = Math.max(0, this.flash - dt);
     this.wantShot = null;
     this.stun = Math.max(0, this.stun - dt);
@@ -347,7 +351,14 @@ export class Fighter {
     const maxPair = (cmd.b || cmd.c) && near(this.tapT.b, this.tapT.c);
     const canCancel = this.move === null || (this.move.cost === 0 && this.moveTime < 0.12);
 
-    let busy = this.stun > 0 || this.blockStun > 0 || this.downTimer > 0 || this.roll > 0;
+    let busy = this.stun > 0 || this.blockStun > 0 || this.downTimer > 0 || this.roll > 0 || this.tauntTime > 0;
+    // La burla es una acción visual: no golpea, no consume energía y deja al luchador quieto.
+    if (cmd.taunt && !busy && this.grounded && this.move === null && this.dash === 0 && this.defense === null) {
+      this.tauntTime = 1.15;
+      this.vx = 0;
+      this.blocking = false;
+      busy = true;
+    }
     if (cmd.parry && !busy && this.grounded && this.move === null && this.dash === 0 && this.roll === 0) {
       this.parryWindow = 0.17;
       this.events.push("parry");
@@ -445,7 +456,7 @@ export class Fighter {
   }
 
   private canMove(): boolean {
-    return this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0 && this.roll <= 0 && this.move === null;
+    return this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0 && this.roll <= 0 && this.tauntTime <= 0 && this.move === null;
   }
 
   private integrate(dt: number) {
@@ -579,6 +590,7 @@ export class Fighter {
       }
       return m;
     }
+    if (cmd.super && this.char.id === "f30" && this.transTime <= 0) return null;
     if (cmd.super) {
       if (this.canDesperation()) return desp;
       if (this.power >= POWER_STOCK) return this.char.super;

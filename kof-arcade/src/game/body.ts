@@ -329,7 +329,7 @@ export function drawBody(ctx: Ctx, f: Fighter, st: BodyState) {
   // Brazos extendidos al atacar, celebrar o defender.
   const m = f.move;
   const attacking = !!m && f.moveTime >= m.startup * 0.7 && f.moveTime < m.startup + m.active + m.recovery * 0.6;
-  const showArms = attacking || (f.won && !st.lost) || f.blocking || (f.defense !== null && f.defense.type !== "dodge");
+  const showArms = attacking || f.tauntTime > 0 || (f.won && !st.lost) || f.blocking || (f.defense !== null && f.defense.type !== "dodge");
   const w = info ? info.w * (b ? b.k : 0.5) : 60;
   if (b && info) {
     drawLegs(ctx, J, info, c, w, grounded);

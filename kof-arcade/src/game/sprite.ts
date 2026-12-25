@@ -67,6 +67,7 @@ function slashFrame(f: Fighter, time: number): number {
   }
   downAt.delete(f);
   if (f.stun > 0 || f.flash > 0) return f.flash > 0 ? 32 : 33;
+  if (f.tauntTime > 0) return SHEETS[f.char.id].taunt ?? SHEETS[f.char.id].idle ?? 0;
   if (f.won) {
     const seq = SHEETS[f.char.id].winAnim;
     return seq ? seq[Math.floor(time * 5) % seq.length] : SHEETS[f.char.id].win ?? 0;
@@ -83,6 +84,16 @@ function slashFrame(f: Fighter, time: number): number {
     const startK = t / Math.max(0.01, m.startup);
     const endK = (t - m.startup - m.active) / Math.max(0.01, m.recovery);
     const sd = SHEETS[f.char.id];
+    // Rey Dorado y otros personajes con atlas dedicado muestran secuencias
+    // separadas para el poder de puños y el poder de patadas.
+    const physicalFrames = m.id === `${f.char.id}-p` ? sd.physicalPunch
+      : m.id === `${f.char.id}-k` ? sd.physicalKick
+      : undefined;
+    if (physicalFrames?.length) {
+      if (t < m.startup) return physicalFrames[0];
+      if (t <= m.startup + m.active) return physicalFrames[1 + part((t - m.startup) / Math.max(0.01, m.active), 2)];
+      return physicalFrames[physicalFrames.length - 1];
+    }
     if (m.button === "super" && sd.sup) {
       // Transformación: aura, alas y forma final (en la hoja extra si existe).
       const off = sd.ex ? 100 : 0;
@@ -253,7 +264,7 @@ export function drawSprite(
   const srcImg = isEx ? exImg! : img;
 
   // Todas las poses quedan ancladas por los pies sobre la misma línea de suelo.
-  const baseScale = f.char.id === "f2" ? 0.68 : 0.64; // Escala base equilibrada entre luchadores.
+  const baseScale = f.char.id === "f2" ? 0.72 : 0.68;
   const scale = baseScale * (0.96 + f.char.build * 0.04) * mult;
   const drawW = bw * scale;
   const drawH = bh * scale;
