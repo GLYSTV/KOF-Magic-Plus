@@ -128,10 +128,14 @@ function Joystick({ onAction }: TouchControlsProps) {
 
 export function TouchControls({ onAction }: TouchControlsProps) {
   return (
-    <div className="flex w-full items-end justify-between gap-2 px-3 pb-2 pt-2 landscape:items-end landscape:gap-3 landscape:px-5 landscape:pb-3 landscape:pt-0">
-      <Joystick onAction={onAction} />
-      {/* Los controles especiales quedan junto al panel de ataque, nunca en el centro del escenario. */}
-      <div className="flex flex-col items-end gap-2">
+    <div className="pointer-events-none relative h-36 w-full px-3 pb-2 landscape:h-40 landscape:px-5">
+      {/* Joystick fijo a la esquina inferior izquierda. */}
+      <div className="pointer-events-auto absolute bottom-3 left-3 landscape:bottom-4 landscape:left-5">
+        <Joystick onAction={onAction} />
+      </div>
+
+      {/* Todos los botones quedan juntos en la esquina inferior derecha; ninguno tapa el centro del combate. */}
+      <div className="pointer-events-auto absolute bottom-2 right-3 flex flex-col items-end gap-2 landscape:bottom-3 landscape:right-5">
         <div className="flex items-center justify-end gap-2">
           <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-2 !border-slate-300/80 bg-purple-700" onAction={onAction} />
           <PadButton action="sup" label="F" caption="Poder / Súper" tone="!rounded-full border-2 !border-slate-300/80 bg-cyan-600" onAction={onAction} />

@@ -412,12 +412,12 @@ export default function FightScreen({
       )}
 
       {isTouch && (
-        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-10 landscape:max-w-none landscape:opacity-90">
+        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-20 landscape:max-w-none landscape:opacity-95">
           <TouchControls onAction={handleAction} showD4={config.teams[0].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[0].facing ?? 1} />
         </div>
       )}
 
-      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("justify-center landscape:absolute landscape:left-1/2 landscape:top-[20%] landscape:z-10 landscape:w-max landscape:-translate-x-1/2 landscape:scale-75 landscape:opacity-60")}`}>
+      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("justify-center landscape:absolute landscape:left-1/2 landscape:top-[20%] landscape:z-10 landscape:w-max landscape:-translate-x-1/2 landscape:scale-75 landscape:opacity-45")}`}>
         <div className="flex items-center gap-2">
           <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
             ← Menú
