@@ -5,6 +5,7 @@ import { getFighterStandings, getUnlockedSecretBosses } from "../game/championsh
 
 interface MenuScreenProps {
   onSelect: (mode: Mode) => void;
+  onLan: () => void;
   championshipStats: ChampionshipStats;
 }
 
@@ -117,7 +118,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function MenuScreen({ onSelect, championshipStats }: MenuScreenProps) {
+export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuScreenProps) {
   const [showHelp, setShowHelp] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
   const standings = getFighterStandings(championshipStats);
@@ -146,6 +147,10 @@ export default function MenuScreen({ onSelect, championshipStats }: MenuScreenPr
         </p>
 
         <div className="mt-10 grid w-full max-w-md gap-3 sm:grid-cols-1">
+          <button type="button" onClick={onLan} className="rounded-2xl border border-cyan-300/40 bg-cyan-700/30 px-5 py-4 text-left transition hover:scale-[1.02]">
+            <span className="block text-lg font-black">Multijugador Wi-Fi</span>
+            <span className="block text-xs text-cyan-100">Dos teléfonos en la misma red · sin Internet</span>
+          </button>
           {OPTIONS.map((o) => (
             <button
               key={o.mode}

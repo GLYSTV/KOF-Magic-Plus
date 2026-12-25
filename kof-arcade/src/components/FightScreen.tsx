@@ -15,6 +15,7 @@ import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
 import type { ChampionshipStats } from "../game/championship";
+import type { LanSession } from "../net/session";
 
 interface FightScreenProps {
   config: MatchConfig;
@@ -28,6 +29,8 @@ interface FightScreenProps {
   onRestart: () => void;
   onNext: () => void;
   onMenu: () => void;
+  /** Presente solo en el combate Wi-Fi: cada teléfono controla a un jugador. */
+  net?: { session: LanSession; rematchText: string; onLobby: () => void };
 }
 
 interface OverlayButton {
@@ -63,7 +66,11 @@ export default function FightScreen({
   onRestart,
   onNext,
   onMenu,
+  net,
 }: FightScreenProps) {
+  const me: 0 | 1 = net?.session.role ?? 0;
+  const lockstep = net?.session.lockstep ?? null;
+  const [netNotice, setNetNotice] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FightEngine | null>(null);
   const inputRef = useRef<InputManager | null>(null);
@@ -87,7 +94,7 @@ export default function FightScreen({
 
     preloadSprites(config.teams.flat().map((c) => c.id));
     const input = new InputManager();
-    const engine = new FightEngine(config, input);
+    const engine = new FightEngine(config, lockstep ? lockstep.input : input);
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
@@ -114,14 +121,30 @@ export default function FightScreen({
     musicRef.current = music;
     if (musicEnabled()) music.start();
     let announced = "";
+    let lastAdvance = performance.now();
     const combat = createCombatAudio(sound);
     const frame = (now: number) => {
       // 1.3 = velocidad del juego. Súbelo para ir más rápido.
       acc += Math.min(0.1, (now - last) / 1000) * 1.3;
       last = now;
-      while (acc >= STEP) {
-        engine.step(STEP);
-        acc -= STEP;
+      if (lockstep) {
+        // En red cada paso espera los botones del rival; si va atrasado, se pone al día.
+        let steps = 0;
+        while (!lockstep.desync && steps < 8 && (acc >= STEP || lockstep.backlog > lockstep.delay + 3)) {
+          if (!lockstep.tick(engine, input, STEP)) {
+            acc = Math.min(acc, STEP);
+            break;
+          }
+          acc = Math.max(0, acc - STEP);
+          lastAdvance = now;
+          steps++;
+        }
+        setNetNotice(lockstep.desync ? "Las dos partidas dejaron de coincidir. Vuelve a la sala e inicia otra." : now - lastAdvance > 600 && engine.phase !== "end" ? "Esperando al otro jugador…" : "");
+      } else {
+        while (acc >= STEP) {
+          engine.step(STEP);
+          acc -= STEP;
+        }
       }
       // Fanfarria cuando aparece un anuncio nuevo.
       combat(engine.fighters, now / 1000);
@@ -140,13 +163,13 @@ export default function FightScreen({
           const alive = p1.hp > 0 ? p1 : p2;
           sound.shout(alive.char.id, "win", 1100);
         } else if (announced === "¡PERFECTO!") sound.narrate("perfect");
-        else if (announced === "¡VICTORIA!") {
+        else if ((announced === "¡VICTORIA!" && me === 0) || (announced === "DERROTA" && me === 1 && engine.matchWinner === 1)) {
           sound.narrate("win");
-          sound.shout(p1.char.id, "cheer", 2800);
+          sound.shout(engine.fighters[me].char.id, "cheer", 2800);
           music.ending(true);
-        } else if (announced === "DERROTA") {
+        } else if (announced === "DERROTA" || announced === "¡VICTORIA!") {
           sound.narrate("lose");
-          sound.shout(p1.char.id, "ko", 3000);
+          sound.shout(engine.fighters[me].char.id, "ko", 3000);
           music.ending(false);
         }
         if (announced === "¡PELEA!") music.stinger(false);
@@ -154,9 +177,9 @@ export default function FightScreen({
       }
       drawScene(ctx, engine, now / 1000);
       drawTransBars(ctx, engine.fighters, now / 1000);
-      const me = engine.fighters[0];
-      document.body.classList.toggle("trans-ready", me.trans >= 100);
-      document.body.classList.toggle("ult-ready", me.transTime > 0 && me.novaReady);
+      const mine = engine.fighters[me];
+      document.body.classList.toggle("trans-ready", mine.trans >= 100);
+      document.body.classList.toggle("ult-ready", mine.transTime > 0 && mine.novaReady);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -170,7 +193,7 @@ export default function FightScreen({
       engineRef.current = null;
       inputRef.current = null;
     };
-  }, [config, mode, tourIndex, tourTotal]);
+  }, [config, mode, tourIndex, tourTotal, lockstep, me]);
 
   useEffect(() => {
     engineRef.current?.setPaused(paused);
@@ -203,13 +226,13 @@ export default function FightScreen({
   // Pause with Esc / P, and automatically when the window loses focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== "Escape" && e.code !== "KeyP") return;
+      if (net || (e.code !== "Escape" && e.code !== "KeyP")) return;
       if (!engineRef.current || engineRef.current.phase === "end") return;
       setShowMoves(false);
       setPaused((p) => !p);
     };
     const onBlur = () => {
-      if (engineRef.current && engineRef.current.phase !== "end") setPaused(true);
+      if (!net && engineRef.current && engineRef.current.phase !== "end") setPaused(true);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("blur", onBlur);
@@ -271,6 +294,14 @@ export default function FightScreen({
       title = winner === 0 ? "¡JEFE SECRETO DERROTADO!" : "EL JEFE TE HA VENCIDO";
       subtitle = winner === 0 ? "Has superado el desafío y sumado una victoria a tu historial." : "Entrena, mejora tu equipo y vuelve a intentarlo.";
       buttons = [{ label: "Reintentar desafío", onClick: onRestart, primary: true }, { label: "Menú", onClick: onMenu }];
+    } else if (net) {
+      title = winner === me ? "¡Ganaste!" : "Perdiste";
+      subtitle = net.rematchText;
+      buttons = [
+        { label: "Revancha", onClick: onRestart, primary: true },
+        { label: "Cambiar equipos", onClick: net.onLobby },
+        { label: "Menú", onClick: onMenu },
+      ];
     } else if (mode === "versus") {
       title = winner === 0 ? "¡Gana Jugador 1!" : "¡Gana Jugador 2!";
       subtitle = "¿Quieres la revancha?";
@@ -301,13 +332,25 @@ export default function FightScreen({
     setShowMoves(false);
     setPaused(false);
   };
-  const currentChar = engineRef.current?.fighters[0].char ?? config.teams[0][0];
+  const currentChar = engineRef.current?.fighters[me].char ?? config.teams[me][0];
   const moves = showMoves ? moveList(currentChar) : [];
 
   return (
     <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
       <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
         <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
+
+        {net && winner === null && (
+          <div className="pointer-events-none absolute left-1/2 top-[14%] z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">
+            {netNotice || `Tú: ${me === 0 ? "JUGADOR 1 (izquierda)" : "JUGADOR 2 (derecha)"}`}
+          </div>
+        )}
+        {netNotice && lockstep?.desync && winner === null && net && (
+          <Overlay>
+            <p className="max-w-md text-lg font-bold">{netNotice}</p>
+            <button type="button" className={PRIMARY_BTN} onClick={net.onLobby}>Volver a la sala</button>
+          </Overlay>
+        )}
 
         {paused && winner === null && !showMoves && (
           <Overlay>
@@ -413,7 +456,7 @@ export default function FightScreen({
 
       {isTouch && (
         <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-20 landscape:max-w-none landscape:opacity-95">
-          <TouchControls onAction={handleAction} showD4={config.teams[0].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[0].facing ?? 1} />
+          <TouchControls onAction={handleAction} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} />
         </div>
       )}
 
@@ -422,12 +465,12 @@ export default function FightScreen({
           <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
             ← Menú
           </button>
-          {winner === null && (
+          {winner === null && !net && (
             <button type="button" className={SECONDARY_BTN} onClick={paused ? resume : () => setPaused(true)}>
               {paused ? "Continuar" : "Pausa"}
             </button>
           )}
-          {winner === null && (
+          {winner === null && !net && (
             <button type="button" className={SECONDARY_BTN} onClick={openMoves}>
               Movimientos
             </button>

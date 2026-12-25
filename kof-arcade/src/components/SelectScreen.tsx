@@ -127,8 +127,8 @@ function NameBar({ text, side }: { text: string; side: 1 | 2 }) {
   );
 }
 
-function KofSelect({ team1, team2, versus, max, onPick, onRemove }: {
-  team1: number[]; team2: number[]; versus: boolean; max: number;
+export function KofSelect({ team1, team2, versus, max, onPick, onRemove, rivalLabel = "CPU" }: {
+  team1: number[]; team2: number[]; versus: boolean; max: number; rivalLabel?: string;
   onPick: (i: number) => void; onRemove: (player: 1 | 2, i: number) => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -155,13 +155,13 @@ function KofSelect({ team1, team2, versus, max, onPick, onRemove }: {
         <div className="flex flex-col justify-center gap-4">
           {slots(team1, 1)}
           <div className="text-center text-2xl font-black text-white/80">VS</div>
-          {versus ? slots(team2, 2) : <div className="text-center text-[10px] font-bold tracking-widest text-blue-300">CPU</div>}
+          {versus ? slots(team2, 2) : <div className="text-center text-[10px] font-bold tracking-widest text-blue-300">{rivalLabel}</div>}
         </div>
         <Portrait index={right} side={2} />
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <NameBar side={1} text={left !== null ? CHARACTERS[left].name : "—"} />
-        <NameBar side={2} text={right !== null ? CHARACTERS[right].name : versus ? "—" : "CPU"} />
+        <NameBar side={2} text={right !== null ? CHARACTERS[right].name : versus ? "—" : rivalLabel} />
       </div>
       <p className="mt-1 min-h-[28px] px-1 text-center text-[11px] text-slate-300">
         {shown !== null ? `${CHARACTERS[shown].title} · ${CHARACTERS[shown].blurb}` : "Toca un luchador para elegirlo"}
