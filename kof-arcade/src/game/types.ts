@@ -2,7 +2,7 @@ export const WIDTH = 960;
 export const HEIGHT = 540;
 export const GROUND_Y = 440;
 /** Zoom fijo de la cámara: los luchadores siempre miden lo mismo. */
-export const CAM_ZOOM = 1.25;
+export const CAM_ZOOM = 1.4;
 export const LEFT_WALL = 40;
 export const RIGHT_WALL = WIDTH - 40;
 export const GRAVITY = 2600;
