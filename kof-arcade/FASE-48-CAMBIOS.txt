@@ -1,0 +1,6 @@
+FASE 48
+- Súper poderes: quitan 25 % de la vida máxima del rival (ningún ataque pasa de ese tope).
+- Daño igual para los 26 luchadores; dificultad, MAX y transformación ya no lo aumentan.
+- Especiales: 12 % (18 % si gastan barra). Golpes normales: 3 % a 8 %.
+- 2 especiales físicos por luchador (puños y patadas): botones táctiles, teclas Z / X,
+  o ↓↙← + puño y →↓↘ + patada.
