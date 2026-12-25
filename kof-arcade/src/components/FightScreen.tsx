@@ -305,9 +305,9 @@ export default function FightScreen({
   const moves = showMoves ? moveList(currentChar) : [];
 
   return (
-    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:min-h-0 landscape:gap-0 landscape:p-0")}`}>
-      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
-        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:object-contain")}`} />
+    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
+      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
+        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
 
         {paused && winner === null && !showMoves && (
           <Overlay>
@@ -412,7 +412,7 @@ export default function FightScreen({
       )}
 
       {isTouch && (
-        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-1 landscape:z-10 landscape:max-w-none landscape:opacity-75">
+        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-10 landscape:max-w-none landscape:opacity-90">
           <TouchControls onAction={handleAction} showD4={config.teams[0].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[0].facing ?? 1} />
         </div>
       )}

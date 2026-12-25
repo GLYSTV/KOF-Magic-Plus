@@ -128,27 +128,22 @@ function Joystick({ onAction }: TouchControlsProps) {
 
 export function TouchControls({ onAction }: TouchControlsProps) {
   return (
-    <div className="flex w-full items-end justify-between gap-4 px-2 pt-3 landscape:pointer-events-none landscape:pt-0 landscape:[&_button]:pointer-events-auto landscape:[&>div]:pointer-events-auto">
+    <div className="flex w-full items-end justify-between gap-2 px-3 pb-2 pt-2 landscape:items-end landscape:gap-3 landscape:px-5 landscape:pb-3 landscape:pt-0">
       <Joystick onAction={onAction} />
-      <div className="flex flex-col items-center gap-2">
-        <div className="grid grid-cols-2 gap-3">
-          <div data-e className="rounded-full opacity-80">
-            <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-4 !border-slate-300/80 bg-purple-700" onAction={onAction} />
-          </div>
-          <div data-f className="rounded-full">
-            <PadButton action="sup" label="F" caption="Poder / Súper" tone="!rounded-full border-4 !border-slate-300/80 bg-cyan-600" onAction={onAction} />
-          </div>
+      {/* Los controles especiales quedan junto al panel de ataque, nunca en el centro del escenario. */}
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-2 !border-slate-300/80 bg-purple-700" onAction={onAction} />
+          <PadButton action="sup" label="F" caption="Poder / Súper" tone="!rounded-full border-2 !border-slate-300/80 bg-cyan-600" onAction={onAction} />
+          <PadButton action="taunt" label="😏" caption="Burla" tone="!rounded-full border-2 !border-amber-200/80 bg-amber-700" onAction={onAction} />
         </div>
-        <PadButton action="taunt" label="😏" caption="Burla" tone="!rounded-full border-4 !border-amber-200/80 bg-amber-700" onAction={onAction} />
-        <span className="max-w-[150px] text-center text-[8px] font-bold leading-tight text-white/80">
-          REY DORADO: ↓↘→ + F
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <PadButton action="a" label="A" caption="Puño" tone="!rounded-full border-4 !border-slate-300/80 bg-blue-600" onAction={onAction} />
-        <PadButton action="b" label="B" caption="Patada" tone="!rounded-full border-4 !border-slate-300/80 bg-red-600" onAction={onAction} />
-        <PadButton action="c" label="C" caption="Gancho" tone="!rounded-full border-4 !border-slate-300/80 bg-amber-500" onAction={onAction} />
-        <PadButton action="d" label="D" caption="Patada alta" tone="!rounded-full border-4 !border-slate-300/80 bg-green-600" onAction={onAction} />
+        <div className="grid grid-cols-2 gap-2">
+          <PadButton action="a" label="A" caption="Puño" tone="!rounded-full border-4 !border-slate-300/80 bg-blue-600" onAction={onAction} />
+          <PadButton action="b" label="B" caption="Patada" tone="!rounded-full border-4 !border-slate-300/80 bg-red-600" onAction={onAction} />
+          <PadButton action="c" label="C" caption="Gancho" tone="!rounded-full border-4 !border-slate-300/80 bg-amber-500" onAction={onAction} />
+          <PadButton action="d" label="D" caption="Patada alta" tone="!rounded-full border-4 !border-slate-300/80 bg-green-600" onAction={onAction} />
+        </div>
+        <span className="text-right text-[8px] font-bold leading-tight text-white/75">REY DORADO: ↓↘→ + F</span>
       </div>
     </div>
   );
