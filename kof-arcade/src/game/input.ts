@@ -67,6 +67,9 @@ const GAME_CODES = new Set<string>([
   "Space",
 ]);
 
+/** Lo único que el motor de combate necesita saber de los controles. */
+export type InputSource = Pick<InputManager, "poll" | "isHeld" | "wasPressed" | "consumePresses">;
+
 export class InputManager {
   private held = new Set<string>();
   private pressed = new Set<string>();

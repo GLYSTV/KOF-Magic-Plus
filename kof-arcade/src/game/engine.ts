@@ -3,7 +3,7 @@ import type { DefSpec } from "./defenses";
 import { CpuBrain, recordCpuMatch } from "./ai";
 import { BOSS, CHARACTERS } from "./characters";
 import { Fighter, Projectile, overlaps } from "./fighter";
-import type { InputManager } from "./input";
+import type { InputSource } from "./input";
 import { CAM_ZOOM, GROUND_Y, LEFT_WALL, POWER_MAX, RIGHT_WALL, ROUND_TIME, WIDTH, noCommand } from "./types";
 import type { Command, Difficulty, StageDef } from "./types";
 import type { CharacterDef, MoveDef } from "./characters";
@@ -103,7 +103,7 @@ export class FightEngine {
   private brain: CpuBrain | null;
   private difficulty: Difficulty;
   private baseDifficulty: Difficulty;
-  private input: InputManager;
+  private input: InputSource;
   private roundWinner: 0 | 1 | null = null;
   private clock = 0;
   private tapC: [number, number] = [-10, -10];
@@ -123,7 +123,7 @@ export class FightEngine {
   onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist", characterId?: string, strength?: number) => void) | null = null;
   onMagic: ((kind: "transform" | "power") => void) | null = null;
 
-  constructor(config: MatchConfig, input: InputManager) {
+  constructor(config: MatchConfig, input: InputSource) {
     this.config = config;
     this.input = input;
     const teamSize = config.teamSize ?? 3;
