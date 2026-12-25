@@ -1,0 +1,11 @@
+CAMBIO REY DORADO – BOTÓN F
+
+- Sin transformar: realiza el movimiento en U hacia delante (abajo, diagonal abajo-adelante, adelante) y pulsa F. Rey Dorado ejecuta Avance del Monarca: una embestida de cinco impactos de puños y patadas.
+- Transformado: F activa el poder súper definitivo (nova) ya existente.
+- Se mantiene un solo botón F para ambos estados.
+- En teclado, F queda asignada al poder; la defensa especial que ocupaba F pasa a O.
+- En pantalla táctil, el botón F se identifica como “Poder / Súper”.
+- El movimiento normal de Rey Dorado solo se activa al completar el comando en U y pulsar F; no se dispara por pulsar F sin la secuencia.
+
+Archivos incluidos: solo los archivos modificados del paquete anterior.
+Destino: kof-arcade/src/game/ y kof-arcade/src/components/.
