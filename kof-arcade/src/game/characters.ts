@@ -3,6 +3,7 @@ import { DESPERATION_COST, POWER_MAX, POWER_STOCK } from "./types";
 import moves from "./moves.json";
 import { diversify } from "./variety";
 import { applyStyle } from "./styles";
+import { applySpecs } from "./specs";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -224,6 +225,8 @@ export const BOSS: CharacterDef = {
   specials: [abaddonWave, abaddonRise, abaddonGrab], super: abaddonSuper, desperation: abaddonDesp,
 };
 
+Object.assign(BOSS, applySpecs(BOSS));
+
 /** Variantes de jefes secretos: reutilizan el kit de Abaddón y cambian identidad, atributos y paleta. */
 export const SECRET_BOSSES: CharacterDef[] = [
   { ...BOSS, id: "abaddon_ascendido", name: "Abaddón Ascendido", title: "Soberano del Caos", blurb: "Forma ascendente: más resistencia y poder.", maxHp: 210, speed: 1.12, power: 1.42,
@@ -435,7 +438,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
