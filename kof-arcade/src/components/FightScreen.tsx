@@ -290,8 +290,8 @@ export default function FightScreen({
 
   const hint =
     mode === "versus"
-      ? "J1: A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · O súper · R asistencia  |  J2: ← → ↑ ↓ · 1/2/4/5 golpes · 3 agarre · 6/7/8/+ especiales · 0 súper · Enter asistencia"
-      : "A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · O súper · R asistencia/rescate · T ataque doble · J+K rodar · K+U modo MAX · U+I cambiar luchador (también durante combo) · P pausa";
+      ? "J1: A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · F poder/súper · C burla · R asistencia  |  J2: ← → ↑ ↓ · 1/2/4/5 golpes · 3 agarre · 6/7/8/+ especiales · 0 súper · Enter asistencia"
+      : "A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · F poder/súper · C burla · R asistencia/rescate · T ataque doble · J+K rodar · K+U modo MAX · U+I cambiar luchador (también durante combo) · P pausa";
 
   const openMoves = () => {
     setPaused(true);
