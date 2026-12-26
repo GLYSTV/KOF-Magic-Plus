@@ -174,7 +174,7 @@ export function drawSprite(
       ctx.drawImage(iceImage, -w / 2, -h, w, h);
       if (f.flash > 0) {
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = Math.min(0.42, f.flash * 1.5);
+        ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
         ctx.drawImage(iceImage, -w / 2, -h, w, h);
       }
       ctx.restore();
@@ -244,7 +244,7 @@ export function drawSprite(
         ctx.drawImage(pose, -w / 2, -h, w, h);
         if (f.flash > 0) {
           ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = Math.min(0.42, f.flash * 1.5);
+          ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
           ctx.drawImage(pose, -w / 2, -h, w, h);
         }
         ctx.restore();
@@ -347,7 +347,7 @@ export function drawSprite(
   // Destello corto al recibir un impacto, solo sobre la silueta.
   if (!reflection && f.flash > 0) {
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = Math.min(0.5, f.flash * 2);
+    ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
     paint(0);
   }
   ctx.restore();

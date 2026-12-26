@@ -1,6 +1,6 @@
-import { drawPowers } from "./fx";
-import { drawElements } from "./elements";
-import { drawSummons } from "./summons";
+import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
+import { drawImpactSummons, drawSummons } from "./summons";
+import { getQuality } from "./quality";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
 import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
@@ -32,8 +32,8 @@ function getVignette(): HTMLCanvasElement {
   if (g) {
     const gr = g.createRadialGradient(WIDTH / 2, HEIGHT * 0.52, HEIGHT * 0.32, WIDTH / 2, HEIGHT * 0.52, WIDTH * 0.66);
     gr.addColorStop(0, "rgba(0,0,0,0)");
-    gr.addColorStop(0.65, "rgba(0,0,0,0.28)");
-    gr.addColorStop(1, "rgba(0,0,0,0.72)");
+    gr.addColorStop(0.65, "rgba(0,0,0,0.14)");
+    gr.addColorStop(1, "rgba(0,0,0,0.42)");
     g.fillStyle = gr;
     g.fillRect(0, 0, WIDTH, HEIGHT);
   }
@@ -114,7 +114,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
 
   ctx.save();
   if (e.shake > 0.5) {
-    const s = Math.min(e.shake, 10);
+    const s = Math.min(e.shake * 0.6, 8);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
   ctx.translate(WIDTH / 2, CAM_ANCHOR);
@@ -135,58 +135,39 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     ctx.restore();
   }
 
-  // Durante un súper se oscurece el escenario y la criatura queda DETRÁS,
-  // para que se vean siempre los luchadores y los golpes.
-  const bigPower = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200) || e.projectiles.some((p) => p.move.cost >= 200);
-  if (bigPower) {
-    ctx.fillStyle = "rgba(3,2,10,0.55)";
-    ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
-  }
-  drawSummons(ctx, e.fighters, e.projectiles, time);
-  for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
-  for (const p of e.projectiles) if (p.move.cost < 200) drawProjectile(ctx, p, time);
-  drawElements(ctx, e.fighters, e.projectiles, time);
-  for (const fx of e.effects) drawEffect(ctx, fx);
-  for (const f of e.fighters) if (f.flash > 0) drawImpact(ctx, f.x, f.y - 80, f.flash);
-  drawStageForeground(ctx, e.config.stage, time);
-  drawPowers(ctx, e, time);
-  for (const p of e.popups) drawPopup(ctx, p);
-  ctx.restore();
-
+  // Capa 1: escenario (atenuado como mucho un 20%) y destello, sin teñir a nadie.
+  drawStageDim(ctx, e);
   if (e.flashTime > 0) {
     ctx.save();
-    ctx.globalAlpha = Math.min(0.2, e.flashTime * 0.6);
+    ctx.globalAlpha = Math.min(0.16, e.flashTime * 0.5);
     ctx.fillStyle = e.flashColor;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     ctx.restore();
   }
+  // Capa 2: auras, criaturas y explosiones DETRÁS.
+  drawBackFx(ctx, e, time);
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  drawSummons(ctx, e.fighters, e.projectiles, time);
+  ctx.restore();
+  drawImpactSummons(ctx, e.fighters, e.effects, time);
+  // Capa 3: luchadores.
+  for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
+  // Capa 4: disparos, tajos y chispas finas.
+  for (const p of e.projectiles) if (p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake")) drawProjectile(ctx, p, time);
+  for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
+  drawStageForeground(ctx, e.config.stage, time);
+  drawFrontFx(ctx, e, time);
+  for (const p of e.popups) drawPopup(ctx, p);
+  ctx.restore();
 
   postFX(ctx, e, time);
   drawComboRush(ctx, e, time);
   drawHUD(ctx, e, dt);
+  drawPowerTitle(ctx, e);
   drawMessage(ctx, e);
   drawFinisherCinematic(ctx, e, time);
   drawHazardWarning(ctx, e, time);
-}
-
-/** Estallido nítido sobre quien recibe el golpe. */
-function drawImpact(ctx: Ctx, x: number, y: number, strength: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.globalAlpha = Math.min(1, strength * 8);
-  ctx.beginPath();
-  for (let i = 0; i < 20; i++) {
-    const r = i % 2 ? 14 : i % 4 ? 38 : 58;
-    const a = (i * Math.PI) / 10;
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  ctx.closePath();
-  ctx.fillStyle = "#fff7c2";
-  ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 4;
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
 }
 
 function drawFinisherCinematic(ctx: Ctx, e: FightEngine, _time: number) {
@@ -214,7 +195,7 @@ function drawHazardWarning(ctx: Ctx, e: FightEngine, time: number) {
   if (e.config.stage.id !== "volcan" || e.stageHazardTime < 6.8 || e.stageHazardTime >= 7.95) return;
   const erupting = e.stageHazardTime >= 7.5;
   ctx.save();
-  ctx.globalAlpha = erupting ? 0.85 : 0.35 + 0.2 * Math.sin(time * 18);
+  ctx.globalAlpha = erupting ? 0.4 : 0.35 + 0.2 * Math.sin(time * 18);
   ctx.fillStyle = erupting ? "#fb4b16" : "#fbbf24";
   ctx.fillRect(390, GROUND_Y - (erupting ? 170 : 8), 180, erupting ? 170 : 8);
   ctx.textAlign = "center";
@@ -450,50 +431,6 @@ function drawEffect(ctx: Ctx, fx: Effect) {
     ctx.beginPath();
     ctx.arc(0, 0, 10 + k * 34, 0, Math.PI * 2);
     ctx.stroke();
-  } else if (fx.kind === "super") {
-    const flash = Math.max(0, 1 - k * 2);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 170);
-    g.addColorStop(0, `rgba(255,255,230,${flash * 0.25})`);
-    g.addColorStop(0.3, `rgba(255,200,90,${flash * 0.15})`);
-    g.addColorStop(1, "rgba(255,120,30,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 170, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 3; i++) {
-      ctx.strokeStyle = `rgba(255,${230 - i * 40},${160 - i * 40},${Math.max(0, 0.7 - k - i * 0.1)})`;
-      ctx.lineWidth = 5 - i * 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 20 + k * (140 + i * 26), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = `rgba(255,240,200,${0.2 * (1 - k)})`;
-    ctx.lineWidth = 1.4;
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * (30 + k * 60), Math.sin(a) * (30 + k * 60));
-      ctx.lineTo(Math.cos(a) * (60 + k * 200), Math.sin(a) * (60 + k * 200));
-      ctx.stroke();
-    }
-    sparks(ctx, seed, k, 26, 520, "255,220,150");
-  } else {
-    ctx.strokeStyle = `rgba(253,224,130,${0.7 * (1 - k)})`;
-    ctx.lineWidth = 2;
-    for (let i = -3; i <= 3; i++) {
-      const h = 30 + k * 70 + (i % 2 === 0 ? 12 : 0);
-      ctx.beginPath();
-      ctx.moveTo(i * 12, 24);
-      ctx.lineTo(i * 12, 24 - h);
-      ctx.stroke();
-    }
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 70);
-    g.addColorStop(0, `rgba(255,220,120,${0.5 * (1 - k)})`);
-    g.addColorStop(1, "rgba(255,200,80,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 70, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   // Fase 6: anillos de choque y chispas angulares para dar más lectura al impacto.
@@ -658,7 +595,9 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   ctx.restore();
 }
 
-function drawPopup(ctx: Ctx, p: Popup) {
+function drawPopup(ctx: Ctx, popup: Popup) {
+  // Los avisos van por encima de la cabeza para no tapar rostros.
+  const p = { ...popup, y: popup.y - 55 };
   const k = p.t / 0.9;
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - k * k);
@@ -855,33 +794,11 @@ function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFig
   if (f.transTime <= 0) return drawFighter(ctx, f, t, false, lost);
   const color = f.char.palette.glow;
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  ctx.fillStyle = color;
-  for (let i = 0; i < 26; i++) {
-    const k = (t * 1.6 + i / 26) % 1;
-    ctx.globalAlpha = (1 - k) * 0.45;
-    ctx.beginPath();
-    ctx.ellipse(f.x + Math.sin(i * 7.3 + t * 5) * 48 * (1 - k * 0.5), f.y - k * 190, 5, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = "#fff";
-  ctx.globalAlpha = 0.8;
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++) {
-    let x = f.x + Math.sin(t * 13 + i * 2) * 50;
-    ctx.beginPath();
-    ctx.moveTo(x, f.y - 170);
-    for (let y = 140; y >= 0; y -= 35) ctx.lineTo((x += Math.sin(t * 31 + y + i) * 14), f.y - y);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(1.14, 1.14);
   ctx.translate(-f.x, -f.y);
   ctx.shadowColor = color;
-  ctx.shadowBlur = 24;
-  ctx.filter = "saturate(1.7) brightness(1.2)";
+  ctx.shadowBlur = getQuality() === "low" ? 0 : 14;
   drawFighter(ctx, f, t, false, lost);
   ctx.restore();
 }

@@ -146,6 +146,19 @@ function summon(ctx: Ctx, f: Fighter, x: number, y: number, dir: number, scale: 
   ctx.restore();
 }
 
+/** La criatura reaparece en grande detrás del rival al impactar el definitivo. */
+export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<{ x: number; t: number; ult?: boolean; who?: string }>, t: number) {
+  for (const fx of effects) {
+    if (!fx.ult || fx.t > 0.85) continue;
+    const i = fighters.findIndex((f) => f.char.name === fx.who);
+    const f = fighters[i];
+    if (!f) continue;
+    const k = fx.t / 0.85;
+    const alpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 2.2) * 0.9;
+    summon(ctx, f, fx.x + f.facing * (-30 + k * 50), GROUND_Y - 175 - k * 20, f.facing, 1.05 + k * 0.3, alpha, t);
+  }
+}
+
 export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projectile[], t: number) {
   // Súper a distancia: la criatura es el propio disparo.
   for (const p of projectiles) {

@@ -3,9 +3,9 @@ import type { Fighter, Projectile } from "./fighter";
 import { GROUND_Y } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
-type Element = "fuego" | "hielo" | "rayo" | "sombra" | "hojas" | "luz" | "viento" | "metal" | "arcano";
+export type Element = "fuego" | "hielo" | "rayo" | "sombra" | "hojas" | "luz" | "viento" | "metal" | "arcano";
 
-const BY_NAME: Record<string, Element> = {
+export const ELEMENT_BY_NAME: Record<string, Element> = {
   "Rey Aldric": "rayo", "Brom": "metal", "Vel": "hojas", "Rey Oscuro": "sombra", "Lyra": "fuego",
   "Ryn": "viento", "Titán Esmeralda": "hojas", "Maestra Carmesí": "fuego", "Sombra Letal": "sombra",
   "Samurai Hideo": "metal", "Reina del Hielo": "hielo", "Ícaro Fénix": "fuego", "Arquero Verde": "hojas",
@@ -104,7 +104,7 @@ export function drawElements(ctx: Ctx, fighters: Fighter[], projectiles: Project
   for (const p of projectiles) {
     const f = fighters[p.owner];
     const def = p.move.projectile;
-    const el = BY_NAME[f.char.name];
+    const el = ELEMENT_BY_NAME[f.char.name];
     if (!def || !el) continue;
     ctx.save();
     ctx.translate(p.x, GROUND_Y - p.height);
@@ -115,7 +115,7 @@ export function drawElements(ctx: Ctx, fighters: Fighter[], projectiles: Project
 
   for (const f of fighters) {
     const m = f.move;
-    const el = BY_NAME[f.char.name];
+    const el = ELEMENT_BY_NAME[f.char.name];
     if (!m || !m.motion || !el) continue; // los golpes normales no llevan efecto
     const color = f.char.palette.glow;
     const hit = f.hitRect();

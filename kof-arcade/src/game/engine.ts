@@ -26,6 +26,11 @@ export type Phase = "intro" | "fight" | "ko" | "end";
 export interface Effect {
   /** Tamaño del destello según la fuerza del golpe. */
   size?: number;
+  /** Solo visual: quién lo produjo, su color y hacia dónde va. */
+  who?: string;
+  ult?: boolean;
+  color?: string;
+  to?: { x: number; y: number };
   x: number;
   y: number;
   t: number;
@@ -240,7 +245,7 @@ export class FightEngine {
     if (this.finisher) this.finisher.time += dt;
     this.flashTime = Math.max(0, this.flashTime - dt);
     for (const e of this.effects) e.t += dt;
-    this.effects = this.effects.filter((e) => e.t < 0.5);
+    this.effects = this.effects.filter((e) => e.t < (e.ult ? 0.85 : 0.5));
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 0.9);
     for (const i of [0, 1] as const) this.comboShow[i] = Math.max(0, this.comboShow[i] - dt);
@@ -547,7 +552,7 @@ export class FightEngine {
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.045 : [0.06, 0.1, 0.14][strength];
       this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength] });
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -571,7 +576,7 @@ export class FightEngine {
           text: "¡REMATE SUPREMO!",
           color: att.char.palette.glow,
         });
-        this.effects.push({ x: def.x, y: def.y - 90, t: 0, kind: "super" });
+        this.effects.push({ x: def.x, y: def.y - 90, t: 0, kind: "super", who: att.char.name, color: att.char.palette.glow });
         this.finisher = { name: move.name, color: att.char.palette.glow, time: 0 };
         this.flashTime = Math.max(this.flashTime, 0.32);
         this.flashColor = att.char.palette.glow;
@@ -730,7 +735,8 @@ export class FightEngine {
           this.shake = 10;
           this.hitstop = 0.15;
           this.onMagic?.("transform");
-          for (const size of [1, 1.3]) this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", size });
+          const target = this.fighters[f === this.fighters[0] ? 1 : 0];
+          this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow, to: nova ? { x: target.x, y: target.y - 85 } : undefined });
           this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : "¡TRANSFORMACIÓN!", color: "#fde047" });
           const o = this.fighters[f === this.fighters[0] ? 1 : 0];
           if (nova && Math.abs(o.x - f.x) < 380 && o.invuln <= 0) {
@@ -751,7 +757,7 @@ export class FightEngine {
           this.flashTime = 0.4;
           this.flashColor = f.char.palette.glow;
           this.onSound?.("super", f.char.id);
-          this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super" });
+          this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow });
         } else if (ev === "max") {
           this.flashTime = 0.25;
           this.flashColor = f.char.palette.glow;

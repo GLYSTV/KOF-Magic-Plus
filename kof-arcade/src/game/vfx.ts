@@ -1,0 +1,544 @@
+/**
+ * Efectos de poderes, por capas. Regla: lo grande va DETRÁS de los luchadores;
+ * delante solo quedan filos, chispas y partículas finas y transparentes.
+ *   drawStageDim  -> capa 1 (escenario, máximo 20% de oscurecimiento)
+ *   drawBackFx    -> capa 2 (aura, transformación, explosiones de fondo)
+ *   drawFrontFx   -> capa 4 (disparos, tajos, chispas de impacto)
+ */
+import { ELEMENT_BY_NAME, type Element } from "./elements";
+import type { Effect, FightEngine } from "./engine";
+import type { Fighter, Projectile } from "./fighter";
+import { getQuality } from "./quality";
+import { GROUND_Y, HEIGHT, WIDTH } from "./types";
+
+type Ctx = CanvasRenderingContext2D;
+/** "tierra" (Brom) y "espada" (Aldric) tienen composición propia. */
+type Style = Element | "tierra" | "espada";
+
+const TAU = Math.PI * 2;
+const rnd = (i: number) => {
+  const v = Math.sin(i * 127.1 + 3.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const many = (n: number) => Math.ceil(n * ({ low: 0.5, medium: 0.75, high: 1 }[getQuality()]));
+
+function styleOf(name: string): Style {
+  if (name === "Brom") return "tierra";
+  if (name === "Rey Aldric") return "espada";
+  return ELEMENT_BY_NAME[name] ?? "sombra";
+}
+
+/** [color principal, color claro] */
+function colors(style: Style, glow: string): [string, string] {
+  switch (style) {
+    case "espada": return ["#2f8bff", "#ffd766"];
+    case "tierra": return ["#ff2a14", "#ffb15c"];
+    case "sombra": return ["#8b2cf5", "#e2b8ff"];
+    case "fuego": return ["#ff5a0a", "#ffd25a"];
+    case "hielo": return ["#38c8ff", "#e6fbff"];
+    case "rayo": return [glow, "#f2fbff"];
+    default: return [glow, "#ffffff"];
+  }
+}
+
+function poly(ctx: Ctx, pts: number[], fill: string) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+/** Trazo luminoso y definido (sin shadowBlur, que es lento en Android). */
+function glowLine(ctx: Ctx, pts: number[], color: string, core: string, w: number, a: number) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const passes: Array<[string, number, number]> = [[color, 3.2, 0.25], [color, 1.5, 0.8], [core, 0.55, 1]];
+  for (const [c, k, al] of passes) {
+    ctx.globalAlpha = a * al;
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w * k;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function bolt(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, seed: number, color: string, core: string, w: number, a: number) {
+  const pts = [x1, y1];
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = -(y2 - y1) / len;
+  const ny = (x2 - x1) / len;
+  for (let i = 1; i < 8; i++) {
+    const j = (rnd(seed + i) - 0.5) * 46;
+    pts.push(x1 + ((x2 - x1) * i) / 8 + nx * j, y1 + ((y2 - y1) * i) / 8 + ny * j);
+  }
+  pts.push(x2, y2);
+  glowLine(ctx, pts, color, core, w, a);
+}
+
+/** Lengua de fuego / energía que nace en (x, y) y sube h. */
+function tongue(ctx: Ctx, x: number, y: number, w: number, h: number, sway: number, color: string, core: string, a: number) {
+  for (const [c, k, al] of [[color, 1, 0.75], [core, 0.45, 0.85]] as Array<[string, number, number]>) {
+    ctx.globalAlpha = a * al;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x - w * k, y);
+    ctx.bezierCurveTo(x - w * k, y - h * k * 0.45, x + sway - w * 0.3 * k, y - h * k * 0.6, x + sway, y - h * k);
+    ctx.bezierCurveTo(x + w * 0.5 * k, y - h * k * 0.55, x + w * k, y - h * k * 0.35, x + w * k, y);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Cristal de hielo o roca puntiaguda que brota del suelo. */
+function spike(ctx: Ctx, x: number, y: number, w: number, h: number, lean: number, dark: string, light: string, a: number) {
+  ctx.globalAlpha = a;
+  poly(ctx, [x - w, y, x + lean, y - h, x, y], dark);
+  poly(ctx, [x, y, x + lean, y - h, x + w, y], light);
+  ctx.globalAlpha = 1;
+}
+
+/** Espada de energía: hoja azul con guarda dorada, apuntando en `ang`. */
+function sword(ctx: Ctx, x: number, y: number, len: number, ang: number, color: string, gold: string, a: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.globalAlpha = a * 0.3;
+  poly(ctx, [-len * 0.5, -len * 0.12, len * 0.6, 0, -len * 0.5, len * 0.12], color);
+  ctx.globalAlpha = a;
+  poly(ctx, [-len * 0.28, -len * 0.055, len * 0.38, -len * 0.045, len * 0.52, 0, len * 0.38, len * 0.045, -len * 0.28, len * 0.055], "#dbeaff");
+  poly(ctx, [-len * 0.28, -len * 0.01, len * 0.44, 0, -len * 0.28, len * 0.01], color);
+  poly(ctx, [-len * 0.33, -len * 0.16, -len * 0.27, -len * 0.05, -len * 0.27, len * 0.05, -len * 0.33, len * 0.16], gold);
+  poly(ctx, [-len * 0.48, -len * 0.025, -len * 0.33, -len * 0.025, -len * 0.33, len * 0.025, -len * 0.48, len * 0.025], gold);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+/** Aro plano a ras del suelo (onda expansiva). No rodea el cuerpo. */
+function groundRing(ctx: Ctx, x: number, r: number, color: string, w: number, a: number) {
+  if (a <= 0) return;
+  ctx.globalAlpha = a;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND_Y, r, r * 0.17, 0, 0, TAU);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** Resplandor suave detrás del cuerpo. */
+function halo(ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string, a: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(rx / 100, ry / 100);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 100);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.globalAlpha = a;
+  ctx.fillStyle = g;
+  ctx.fillRect(-100, -100, 200, 200);
+  ctx.restore();
+}
+
+/** Aura del elemento a los lados y detrás de un luchador. */
+function aura(ctx: Ctx, f: Fighter, style: Style, k: number, t: number, a: number) {
+  const [c, core] = colors(style, f.char.palette.glow);
+  const x = f.x;
+  const y = f.y;
+  halo(ctx, x, y - 85, 80 + k * 30, 120 + k * 35, c, 0.33 * a);
+  const n = many(12);
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    const life = (t * (0.9 + rnd(i) * 0.6) + rnd(i + 20)) % 1;
+    const bx = x + side * (30 + rnd(i + 3) * 38);
+    const fade = a * (1 - life);
+    switch (style) {
+      case "fuego":
+      case "tierra":
+        tongue(ctx, bx, y - life * 90, 9 + k * 6, 55 + k * 55 * rnd(i + 5), side * 12, c, core, fade);
+        break;
+      case "rayo":
+        if (i % 2 === 0 || k > 0.6) bolt(ctx, bx, y - life * 40, bx + side * 18, y - 90 - rnd(i) * 90, i + Math.floor(t * 16) * 13, c, core, 2.2, fade);
+        break;
+      case "espada":
+        if (i < 6) sword(ctx, x + side * (52 + (i >> 1) * 22), y - 90 - (i >> 1) * 30 + Math.sin(t * 5 + i) * 6, 62 * (0.4 + k * 0.6), -Math.PI / 2, c, core, a);
+        else glowLine(ctx, [bx, y - life * 160, bx, y - life * 160 - 26], c, core, 2, fade);
+        break;
+      case "hielo":
+        spike(ctx, bx + side * 6, y, 8 + rnd(i) * 7, (30 + rnd(i + 2) * 70) * k, side * 14, c, core, a * 0.9);
+        break;
+      case "sombra": {
+        const pts: number[] = [];
+        for (let s = 0; s <= 8; s++) pts.push(bx + Math.sin(s * 0.9 + t * 6 + i) * 11 + side * s * 2.5, y - s * (10 + k * 9));
+        if (i < 8) glowLine(ctx, pts, c, i % 4 < 2 ? "#14041f" : core, 3, a * 0.75);
+        break;
+      }
+      case "hojas":
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = i % 3 ? c : core;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.sin(t * 3 + i * 1.7) * (55 + rnd(i) * 25), y - life * 190, 10, 4, t * 7 + i, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        break;
+      case "luz":
+        poly(ctx, [x + side * 26, y - 90, bx + side * 50, y - 200 + rnd(i) * 160, bx + side * 50, y - 182 + rnd(i) * 160], `rgba(255,236,160,${0.28 * a})`);
+        glowLine(ctx, [bx, y - life * 180, bx, y - life * 180 - 16], c, core, 1.8, fade);
+        break;
+      case "viento":
+      case "arcano": {
+        const py = y - life * 180;
+        const rx = 40 + life * 34;
+        const pts: number[] = [];
+        for (let s = 0; s <= 7; s++) {
+          const q = t * 7 + i + s * 0.24;
+          // solo la mitad trasera de la órbita queda visible
+          pts.push(x + Math.cos(q) * rx, py - Math.abs(Math.sin(q)) * 13);
+        }
+        glowLine(ctx, pts, c, core, style === "viento" ? 2.6 : 1.8, fade);
+        break;
+      }
+      default: // metal
+        glowLine(ctx, [bx, y - life * 130, bx + side * 16, y - life * 130 - 24], c, core, 2.2, fade);
+    }
+  }
+}
+
+/** Gran explosión del elemento, siempre detrás de quien recibe el ataque. */
+function backdrop(ctx: Ctx, style: Style, x: number, color: string, k: number, a: number, t: number, big = 1) {
+  if (a <= 0.01) return;
+  const [c, core] = colors(style, color);
+  const g = GROUND_Y;
+  const grow = 1 - (1 - clamp(k)) ** 3;
+  halo(ctx, x, g - 110, 190 * big, 170 * big, c, 0.35 * a);
+  groundRing(ctx, x, (40 + grow * 190) * big, c, 8 * (1 - k * 0.6), a * 0.9);
+  groundRing(ctx, x, (20 + grow * 130) * big, core, 3, a * 0.8);
+  const n = many(11);
+  for (let i = 0; i < n; i++) {
+    const u = i / Math.max(1, n - 1) - 0.5; // -0.5 .. 0.5
+    const px = x + u * 300 * big;
+    const h = (150 + rnd(i) * 130) * grow * big * (1 - Math.abs(u) * 0.6);
+    switch (style) {
+      case "fuego":
+        tongue(ctx, px, g + 4, 24, h, u * 60 + Math.sin(t * 14 + i) * 9, c, core, a);
+        break;
+      case "tierra":
+        spike(ctx, px, g + 6, 17, h * 0.55, u * 90, "#5b1208", i % 2 ? "#c2301a" : "#8d1d0e", a);
+        if (i % 2 === 0) tongue(ctx, px, g, 15, h * 0.9, u * 50, c, core, a * 0.7);
+        break;
+      case "hielo":
+        spike(ctx, px, g + 6, 19, h, u * 120, "#1673c9", i % 2 ? "#bdefff" : "#6fd6ff", a * 0.92);
+        break;
+      case "rayo":
+        if (i % 2 === 0) bolt(ctx, x + u * 420, g - 390, px, g - 4, i * 31 + Math.floor(t * 18), c, core, 4.5, a);
+        break;
+      case "espada":
+        if (i % 2 === 0) {
+          const drop = clamp(k * 2.2 - rnd(i) * 0.5);
+          sword(ctx, px, g - 260 + drop * 190 + Math.abs(u) * 60, 150 * big, Math.PI / 2 + u * 0.35, c, core, a);
+          if (drop > 0.9) bolt(ctx, px, g - 390, px, g - 190, i * 7 + Math.floor(t * 16), c, core, 3, a * 0.8);
+        }
+        break;
+      case "sombra": {
+        const pts: number[] = [];
+        for (let s = 0; s <= 9; s++) pts.push(px + Math.sin(s + t * 7 + i) * 16 + u * s * 14, g - (h * s) / 9);
+        glowLine(ctx, pts, c, "#1a0529", 8, a * 0.85);
+        if (i % 3 === 0) bolt(ctx, x, g - 240, px + u * 100, g - 30 - rnd(i) * 90, i + Math.floor(t * 18) * 7, c, core, 3, a);
+        break;
+      }
+      case "luz":
+        poly(ctx, [px - 9, g, px + u * 200 - 24, g - h * 1.7, px + u * 200 + 24, g - h * 1.7, px + 9, g], `rgba(255,230,150,${0.3 * a})`);
+        if (i % 2) sword(ctx, px, g - h * 0.8, 70, -Math.PI / 2, c, core, a * 0.8);
+        break;
+      case "hojas":
+        glowLine(ctx, [px, g, px + u * 80, g - h * 0.6, px + u * 30, g - h], c, core, 4, a * 0.85);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = c;
+        for (let j = 0; j < 3; j++) {
+          ctx.beginPath();
+          ctx.ellipse(px + u * 70 + Math.sin(t * 5 + i + j) * 22, g - h * (0.35 + j * 0.3), 15, 6, t * 6 + i + j, 0, TAU);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        break;
+      default: {
+        // viento, arcano y metal: arcos cortantes que salen del impacto
+        const ang = Math.PI + (i / Math.max(1, n - 1)) * Math.PI;
+        const r0 = 55 * big;
+        const r1 = r0 + h * 0.85;
+        const cx = x;
+        const cy = g - 80;
+        if (style === "viento") {
+          const pts: number[] = [];
+          for (let s = 0; s <= 8; s++) {
+            const q = ang + s * 0.13 + t * 5;
+            pts.push(cx + Math.cos(q) * r1 * 0.85, cy + Math.sin(q) * r1 * 0.55);
+          }
+          glowLine(ctx, pts, c, core, 3.5, a * 0.85);
+        } else {
+          glowLine(ctx, [cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0, cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1], c, core, 3.5, a);
+          if (style === "arcano" && i % 2 === 0) {
+            const sx = cx + Math.cos(ang + t) * r1;
+            const sy = cy + Math.sin(ang + t) * r1;
+            const star: number[] = [];
+            for (let q = 0; q < 10; q++) star.push(sx + Math.cos((q * Math.PI) / 5) * (q % 2 ? 6 : 16), sy + Math.sin((q * Math.PI) / 5) * (q % 2 ? 6 : 16));
+            ctx.globalAlpha = a;
+            poly(ctx, star, core);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Fase del ataque definitivo en curso (preparación, liberación, disipación). */
+function ultimatePhase(f: Fighter) {
+  const m = f.move;
+  if (!m || m.cost < 200) return null;
+  const after = f.moveTime - m.startup;
+  return {
+    m,
+    charge: clamp(f.moveTime / m.startup),
+    release: after < 0 ? -1 : clamp(after / Math.max(0.12, m.active)),
+    fade: after > m.active ? clamp(1 - (after - m.active) / 0.45) : 1,
+  };
+}
+
+let dim = 0;
+/** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
+export function drawStageDim(ctx: Ctx, e: FightEngine) {
+  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200) || e.projectiles.some((p) => p.move.cost >= 200);
+  dim += ((on ? 0.2 : 0) - dim) * 0.12;
+  if (dim > 0.005) {
+    ctx.fillStyle = `rgba(4,3,16,${dim})`;
+    ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
+  }
+}
+
+/** Capa 2: todo lo que queda detrás de los luchadores. */
+export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
+  ctx.save();
+  e.fighters.forEach((f, idx) => {
+    const style = styleOf(f.char.name);
+    const [c, core] = colors(style, f.char.palette.glow);
+    const rival = e.fighters[1 - idx];
+    const ult = ultimatePhase(f);
+
+    if (f.transTime > 0) {
+      const age = 12 - f.transTime; // segundos desde la transformación
+      if (age < 1.2) {
+        const k = age / 1.2;
+        backdrop(ctx, style, f.x, f.char.palette.glow, k * 1.6, clamp((1 - k) * 2), t, 0.9);
+        for (let i = 0; i < 3; i++) groundRing(ctx, f.x, 30 + clamp(k * 1.5 - i * 0.2) * 260, core, 6, 0.9 - k);
+      }
+      aura(ctx, f, style, 0.8, t, 0.8);
+      groundRing(ctx, f.x, 52 + Math.sin(t * 8) * 6, c, 4, 0.7);
+    }
+
+    if (ult) {
+      aura(ctx, f, style, ult.charge, t, ult.fade);
+      // preparación: energía que converge hacia el luchador
+      if (ult.release < 0) {
+        const n = many(14);
+        for (let i = 0; i < n; i++) {
+          const q = rnd(i) * TAU;
+          const d = 190 * (1 - ((t * 1.7 + rnd(i + 7)) % 1)) + 45;
+          glowLine(ctx, [f.x + Math.cos(q) * d, f.y - 85 + Math.sin(q) * d, f.x + Math.cos(q) * (d + 34), f.y - 85 + Math.sin(q) * (d + 34)], c, core, 2, ult.charge * 0.85);
+        }
+      }
+      groundRing(ctx, f.x, 46 + ult.charge * 44, c, 5, ult.fade * 0.9);
+      groundRing(ctx, f.x, 30 + ult.charge * 30, core, 2, ult.fade * 0.9);
+      if (ult.release >= 0 && ult.m.kind !== "projectile")
+        backdrop(ctx, style, rival.x, f.char.palette.glow, ult.release, ult.fade, t, 1.15);
+    } else if (f.move && f.move.cost > 0 && f.moveTime < f.move.startup + f.move.active) {
+      aura(ctx, f, style, clamp(f.moveTime / f.move.startup) * 0.7, t, 0.8);
+    } else if (f.maxMode || f.buff) {
+      aura(ctx, f, style, 0.45, t, 0.6);
+    }
+
+    defenseBack(ctx, f, t);
+  });
+
+  // Explosiones de fondo de los impactos fuertes.
+  for (const fx of e.effects) {
+    const k = clamp(fx.t / (fx.ult ? 0.85 : 0.5));
+    const style = styleOf(fx.who ?? "");
+    if (fx.kind === "hit" && (fx.size ?? 1) >= 1.8) backdrop(ctx, style, fx.x, fx.color ?? "#ffc14d", k, Math.min(1, (1 - k) * 1.6), t, fx.ult ? 1.25 : 0.85);
+    else if (fx.kind === "super" && fx.who) {
+      for (let i = 0; i < 2; i++) groundRing(ctx, fx.x, 30 + clamp(k * 1.3 - i * 0.2) * 230, colors(style, fx.color ?? "#fff")[i], 6, 1 - k);
+    }
+  }
+  ctx.restore();
+}
+
+/** Disparos: cabeza compacta con forma propia y estela, en vez de bolas de luz. */
+function projectile(ctx: Ctx, p: Projectile, f: Fighter, t: number) {
+  const def = p.move.projectile;
+  if (!def) return;
+  const style = styleOf(f.char.name);
+  const [c, core] = colors(style, def.glow);
+  const rx = Math.min(46, def.w * 0.5);
+  const ry = Math.min(34, def.h * 0.5);
+  ctx.save();
+  ctx.translate(p.x, GROUND_Y - p.height);
+  ctx.scale(p.dir, 1);
+  for (let i = -1; i <= 1; i++) glowLine(ctx, [-rx * (2.6 - Math.abs(i)), i * ry * 0.75, -rx * 0.3, i * ry * 0.45], c, core, 3, 0.55);
+  if (style === "espada" || style === "metal") {
+    // media luna cortante
+    for (let i = 0; i < 2; i++) {
+      const pts: number[] = [];
+      for (let s = -5; s <= 5; s++) pts.push(Math.cos(s * 0.26) * rx - rx * 0.4 - i * 20, Math.sin(s * 0.26) * ry * 1.7);
+      glowLine(ctx, pts, c, core, i ? 3 : 6, i ? 0.55 : 0.95);
+    }
+    if (style === "espada") sword(ctx, 0, 0, rx * 2, 0, c, core, 0.95);
+  } else if (style === "hielo") {
+    ctx.rotate(Math.PI / 2);
+    for (let i = -1; i <= 1; i++) spike(ctx, i * ry * 0.6, rx * 0.6, ry * 0.4, rx * (1.7 - Math.abs(i) * 0.6), 0, c, core, 0.95);
+    ctx.rotate(-Math.PI / 2);
+  } else {
+    ctx.rotate(Math.PI / 2);
+    tongue(ctx, 0, -rx * 0.55, ry * 0.85, -rx * 0.55, 0, c, core, 0.95);
+    tongue(ctx, 0, -rx * 0.55, ry * 0.85, rx * 2.1, Math.sin(t * 22 + p.x) * 8, c, core, 0.85);
+    ctx.rotate(-Math.PI / 2);
+    if (style === "rayo" || style === "sombra")
+      for (let i = 0; i < 3; i++) bolt(ctx, -rx, 0, rx * 0.6, (i - 1) * ry, i * 11 + Math.floor(t * 18), c, core, 2, 0.8);
+  }
+  ctx.restore();
+}
+
+/** Chispas de impacto: centro libre, rayos cortos hacia fuera. */
+function impact(ctx: Ctx, fx: Effect) {
+  const k = clamp(fx.t / 0.3);
+  if (k >= 1) return;
+  const style = styleOf(fx.who ?? "");
+  const [c, core] = colors(style, fx.color ?? "#ff9a3c");
+  const size = fx.size ?? 1;
+  const n = many(9);
+  for (let i = 0; i < n; i++) {
+    const q = (i / n) * TAU + rnd(fx.x + i);
+    const inner = (10 + k * 34) * size;
+    const outer = inner + (20 + rnd(i + fx.y) * 20) * size * (1 - k);
+    glowLine(ctx, [fx.x + Math.cos(q) * inner, fx.y + Math.sin(q) * inner, fx.x + Math.cos(q) * outer, fx.y + Math.sin(q) * outer], c, core, 2.4, (1 - k) * 0.9);
+  }
+  if (k < 0.35) {
+    const s = 15 * size;
+    ctx.globalAlpha = 0.6 * (1 - k / 0.35);
+    poly(ctx, [fx.x - s, fx.y, fx.x - 3, fx.y - 3, fx.x, fx.y - s, fx.x + 3, fx.y - 3, fx.x + s, fx.y, fx.x + 3, fx.y + 3, fx.x, fx.y + s, fx.x - 3, fx.y + 3], "#fff6d8");
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** Capa 4: delante de los luchadores, siempre fino o transparente. */
+export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
+  ctx.save();
+  e.fighters.forEach((f, idx) => {
+    const style = styleOf(f.char.name);
+    const [c, core] = colors(style, f.char.palette.glow);
+    const rival = e.fighters[1 - idx];
+    const ult = ultimatePhase(f);
+    const m = f.move;
+
+    // Liberación: el poder viaja hacia el rival.
+    if (ult && ult.release >= 0 && ult.m.kind !== "projectile") {
+      const from = f.x + f.facing * 42;
+      const to = rival.x - f.facing * 18;
+      const reach = clamp(ult.release * 2.5);
+      const tip = from + (to - from) * reach;
+      const a = 0.75 * ult.fade * (1 - ult.release * 0.5);
+      for (let i = 0; i < 2; i++) {
+        const lift = (i ? 34 : -30) + Math.sin(t * 20 + i) * 4;
+        glowLine(ctx, [from, f.y - 85, (from + tip) / 2, f.y - 85 + lift, tip, rival.y - 85], c, core, i ? 3 : 5, a);
+      }
+      if (style === "espada") sword(ctx, tip, rival.y - 85, 92, f.facing > 0 ? 0 : Math.PI, c, core, a);
+    } else if (m && m.motion && m.cost >= 0 && f.moveTime >= m.startup && f.moveTime < m.startup + m.active) {
+      // especiales cuerpo a cuerpo: un tajo delante del golpe
+      const hit = f.hitRect();
+      if (hit) {
+        const pts: number[] = [];
+        const cx = hit.x + hit.w / 2;
+        for (let s = -5; s <= 5; s++) pts.push(cx + f.facing * Math.cos(s * 0.27) * hit.w * 0.45, hit.y + hit.h / 2 + Math.sin(s * 0.27) * Math.max(34, hit.h * 0.6));
+        glowLine(ctx, pts, c, core, 4, 0.7);
+      }
+    }
+
+    // Unas pocas partículas frontales, muy transparentes.
+    if (ult || f.transTime > 0) {
+      ctx.fillStyle = core;
+      const n = many(8);
+      for (let i = 0; i < n; i++) {
+        const life = (t * 1.2 + rnd(i)) % 1;
+        ctx.globalAlpha = 0.28 * (1 - life);
+        ctx.fillRect(f.x + Math.sin(i * 7.3 + t * 2) * 38, f.y - life * 70, 3, 6);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Prisión glacial: cristales en los pies y contorno fino.
+    if (f.iceLock > 0) {
+      for (let i = -2; i <= 2; i++) spike(ctx, f.x + i * 20, f.y + 3, 9, 34 - Math.abs(i) * 7, i * 5, "#2aa8e8", "#d8f6ff", 0.6);
+      for (let i = -1; i <= 1; i += 2) glowLine(ctx, [f.x + i * 34, f.y - 20, f.x + i * 44, f.y - 80, f.x + i * 30, f.y - 140], "#67d8ff", "#eafcff", 2, 0.55);
+    }
+
+    // Barrera: solo el borde delantero.
+    const d = f.defense;
+    if (d && (d.type === "shield" || d.type === "counter")) {
+      const pts: number[] = [];
+      for (let s = -6; s <= 6; s++) pts.push(f.x + f.facing * (8 + Math.cos(s * 0.23) * 52), f.y - 78 + Math.sin(s * 0.23) * 82);
+      glowLine(ctx, pts, d.color, "#ffffff", 3, 0.7);
+    }
+  });
+
+  for (const p of e.projectiles) {
+    const def = p.move.projectile;
+    if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake") projectile(ctx, p, e.fighters[p.owner], t);
+  }
+  for (const fx of e.effects) {
+    if (fx.kind === "hit" || fx.kind === "max") impact(ctx, fx);
+    // Ataque definitivo de la transformación: onda dirigida al rival.
+    if (fx.to && fx.who) {
+      const k = clamp(fx.t / 0.5);
+      const [c, core] = colors(styleOf(fx.who), fx.color ?? "#fff");
+      const tip = fx.x + (fx.to.x - fx.x) * clamp(k * 2.5);
+      for (let i = -1; i <= 1; i++) bolt(ctx, fx.x, fx.y, tip, fx.to.y + i * 26, i * 17 + Math.floor(t * 20), c, core, 4, 0.7 * (1 - k));
+    }
+  }
+  ctx.restore();
+}
+
+/** Nombre del definitivo, arriba y sin tapar a nadie (coordenadas de pantalla). */
+export function drawPowerTitle(ctx: Ctx, e: FightEngine) {
+  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200);
+  if (!f?.move || e.finisher) return;
+  const [c] = colors(styleOf(f.char.name), f.char.palette.glow);
+  ctx.save();
+  ctx.font = "italic 900 24px Impact, 'Arial Black', sans-serif";
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = c;
+  ctx.strokeText(f.move.name.toUpperCase(), WIDTH / 2, 128);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(f.move.name.toUpperCase(), WIDTH / 2, 128);
+  ctx.restore();
+}
+
+/** Ráfaga, esquiva, escudo y mejoras: se dibujan detrás del cuerpo. */
+function defenseBack(ctx: Ctx, f: Fighter, t: number) {
+  const d = f.defense;
+  if (!d) return;
+  const q = clamp(1 - f.defTime / Math.max(0.05, d.duration));
+  if (d.type === "shield" || d.type === "counter") halo(ctx, f.x + f.facing * 8, f.y - 78, 80, 120, d.color, 0.35 + 0.08 * Math.sin(t * 20));
+  else if (d.type === "repel") {
+    for (let i = 0; i < 3; i++) {
+      const k = clamp(q * 1.6 - i * 0.2);
+      groundRing(ctx, f.x, 24 + k * (d.range ?? 120), d.color, 7 * (1 - k) + 1, (1 - k) * 0.9);
+    }
+  } else if (d.type === "dodge") {
+    const dir = f.dashVx !== 0 ? Math.sign(f.dashVx) : f.facing;
+    for (let i = 1; i <= 4; i++) glowLine(ctx, [f.x - dir * (20 + i * 14), f.y - 30 - i * 25, f.x - dir * (60 + i * 18), f.y - 30 - i * 25], d.color, "#ffffff", 2.5, 0.5 - i * 0.09);
+  }
+}

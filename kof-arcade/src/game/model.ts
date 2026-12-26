@@ -847,7 +847,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 
   if (o.flash > 0) {
     const m = { x: (J.neck.x + J.hip.x) / 2, y: (J.neck.y + J.hip.y) / 2 };
-    const k = Math.min(0.8, o.flash * 4);
+    const k = Math.min(0.35, o.flash * 3);
     const g = ctx.createRadialGradient(m.x, m.y, 4, m.x, m.y, 48);
     g.addColorStop(0, `rgba(255,255,255,${k})`);
     g.addColorStop(1, "rgba(255,255,255,0)");
