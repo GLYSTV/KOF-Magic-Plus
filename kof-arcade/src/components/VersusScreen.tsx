@@ -14,8 +14,8 @@ interface Props {
 
 function FighterCard({ character, index }: { character: CharacterDef; index: number }) {
   return (
-    <div className="vs-card">
-      <div className="vs-art" style={{ background: `radial-gradient(circle at 50% 30%, ${character.palette.glow}, #05060c 75%)` }}>
+    <div className="mi-card">
+      <div className="mi-art" style={{ background: `radial-gradient(circle at 50% 30%, ${character.palette.glow}, #05060c 75%)` }}>
         {ART[character.id] ? <img src={ART[character.id]} alt={character.name} /> : <span>{character.name.slice(0, 1)}</span>}
       </div>
       <small>FIGHTER 0{index + 1}</small>
@@ -27,30 +27,30 @@ function FighterCard({ character, index }: { character: CharacterDef; index: num
 
 export default function VersusScreen({ team1, team2, stage, rivalLabel, onFight, onBack }: Props) {
   return (
-    <main className="vs">
+    <main className="mi">
       <header>
         <p>MAGIC BATTLE ARENA · MATCH INTRO</p>
-        <div className="vs-logo"><em>V</em>S</div>
+        <div className="mi-logo"><em>V</em>S</div>
         <span>PREPÁRATE PARA COMBATIR</span>
       </header>
-      <section className="vs-teams">
-        <div className="vs-side red">
+      <section className="mi-teams">
+        <div className="mi-side mi-red">
           <h2>JUGADOR 1</h2>
           <div>{team1.map((c, i) => <FighterCard key={c.id} character={c} index={i} />)}</div>
         </div>
-        <div className="vs-mid">VS</div>
-        <div className="vs-side blue">
+        <div className="mi-mid">VS</div>
+        <div className="mi-side mi-blue">
           <h2>{rivalLabel}</h2>
           <div>{team2.map((c, i) => <FighterCard key={c.id} character={c} index={i} />)}</div>
         </div>
       </section>
-      <div className="vs-stage">
+      <div className="mi-stage">
         <small>ESCENARIO SELECCIONADO</small>
         <b>{stage.name}</b>
       </div>
-      <div className="vs-actions">
-        <button type="button" className="vs-back" onClick={onBack}>← Volver</button>
-        <button type="button" className="vs-go" onClick={onFight}>¡COMENZAR COMBATE! ▶</button>
+      <div className="mi-actions">
+        <button type="button" className="mi-back" onClick={onBack}>← Volver</button>
+        <button type="button" className="mi-go" onClick={onFight}>¡COMENZAR COMBATE! ▶</button>
       </div>
       <footer>MAGIC BATTLE ARENA · ANDROID READY</footer>
     </main>
