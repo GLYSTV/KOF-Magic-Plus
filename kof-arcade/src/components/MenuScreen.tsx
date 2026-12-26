@@ -1,4 +1,7 @@
 import { useState } from "react";
+import banner from "../assets/menu_banner.webp";
+import floor from "../assets/menu_floor.webp";
+import "./menu.css";
 import type { Mode } from "../game/types";
 import type { ChampionshipStats } from "../game/championship";
 import { getFighterStandings, getUnlockedSecretBosses } from "../game/championship";
@@ -7,6 +10,31 @@ interface MenuScreenProps {
   onSelect: (mode: Mode) => void;
   onLan: () => void;
   championshipStats: ChampionshipStats;
+}
+
+const ICONS: Record<string, string> = {
+  lan: "M2 9a15 15 0 0 1 20 0l-2 2.4a12 12 0 0 0-16 0zM6 14a9 9 0 0 1 12 0l-2 2.4a6 6 0 0 0-8 0zM12 17.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z",
+  eliminatorias: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 0 1 3.9 1.2L6.2 15.9A7 7 0 0 1 12 5zm0 14a7 7 0 0 1-3.9-1.2l9.7-9.7A7 7 0 0 1 12 19z",
+  jefes: "M12 2l9 3v6c0 5.5-3.8 9.5-9 11-5.2-1.5-9-5.5-9-11V5zm-1 6v2.5H7v3h4V16l5-4z",
+  torneo: "M6 3h12v2h4c0 4-1.8 6.5-4.6 7A6 6 0 0 1 13 15.9V18h4v3H7v-3h4v-2.1A6 6 0 0 1 6.6 12C3.8 11.5 2 9 2 5h4zm-1.8 4c.3 1.5 1 2.5 2 3A12 12 0 0 1 6 7zm13.6 3c1-.5 1.7-1.5 2-3H18a12 12 0 0 1-.2 3z",
+  supervivencia: "M3 17L2 6l5.5 4L12 3l4.5 7L22 6l-1 11zM3 19h18v2H3z",
+  duelo: "M7 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm10 0a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5 9h5l3 6-2 1-2-3v8H7v-6l-2 6H2l3-7zm14 0h-5l-3 6 2 1 2-3v8h2v-6l2 6h3l-3-7z",
+  versus: "M12 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM4.5 7a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm15 0a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM6 20c0-4 2.5-7 6-7s6 3 6 7zM0 19c0-3 2-6 6-5-1.3 1.3-2 3-2 5zm24 0c0-3-2-6-6-5 1.3 1.3 2 3 2 5z",
+  entrenamiento: "M6.5 7C9 7 10.5 8.8 12 10.5 13.5 8.8 15 7 17.5 7a5 5 0 0 1 0 10c-2.500 0-4-1.800-5.500-3.500C10.500 15.200 9 17 6.500 17a5 5 0 0 1 0-10zm0 2.800a2.200 2.200 0 0 0 0 4.400c1.200 0 2.100-1 3.300-2.200-1.200-1.200-2.100-2.200-3.300-2.200zm11 0c-1.200 0-2.100 1-3.300 2.200 1.200 1.200 2.100 2.200 3.300 2.200a2.200 2.200 0 0 0 0-4.400z",
+  rank: "M7 3h10v2h4c0 3.500-1.600 5.600-4.300 6A5 5 0 0 1 13 14.900V17l3 1v3H8v-3l3-1v-2.100A5 5 0 0 1 7.300 11C4.600 10.600 3 8.500 3 5h4zm5 2.500l-1 2.3-2.5.2 1.9 1.6-.6 2.4 2.2-1.3 2.2 1.3-.6-2.4 1.9-1.6-2.5-.2z",
+  help: "M7 7h10a6 6 0 0 1 6 6c0 6-4 6-6 2H7c-2 4-6 4-6-2a6 6 0 0 1 6-6zm0 2v2H5v2h2v2h2v-2h2v-2H9V9zm9 1a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm3 2.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z",
+};
+
+function Item({ icon, tone, title, subtitle, onClick }: { icon: string; tone: string; title: string; subtitle?: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`mn-btn ${tone}`} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} fill="currentColor" /></svg>
+      <span>
+        <b>{title}</b>
+        {subtitle && <small>{subtitle}</small>}
+      </span>
+    </button>
+  );
 }
 
 const OPTIONS: Array<{ mode: Mode; title: string; subtitle: string; primary?: boolean }> = [
@@ -23,18 +51,6 @@ const OPTIONS: Array<{ mode: Mode; title: string; subtitle: string; primary?: bo
   { mode: "versus", title: "2 jugadores", subtitle: "Dos equipos de 3 en el mismo teclado" },
   { mode: "entrenamiento", title: "Entrenamiento", subtitle: "Practica combos y especiales con vida infinita" },
 ];
-
-const TOWERS = Array.from({ length: 12 }, (_, i) => ({ x: i * 110, h: 60 + ((i * 37) % 70) }));
-
-function CrownIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path d="M8 46 L4 18 L20 30 L32 10 L44 30 L60 18 L56 46 Z" fill="currentColor" />
-      <rect x="8" y="46" width="48" height="8" rx="2" fill="currentColor" opacity="0.8" />
-      <circle cx="32" cy="36" r="3" fill="#dc2626" />
-    </svg>
-  );
-}
 
 function Keys({ children }: { children: string }) {
   return (
@@ -125,57 +141,24 @@ export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuS
   const secretBosses = getUnlockedSecretBosses(championshipStats);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-black via-zinc-950 to-neutral-900 text-white">
-      <svg
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full opacity-60"
-        viewBox="0 0 1200 200"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {TOWERS.map((t) => (
-          <rect key={t.x} x={t.x} y={200 - t.h} width="70" height={t.h} fill="#0b0b10" />
-        ))}
-      </svg>
-
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 py-12 text-center">
-        <CrownIcon className="h-16 w-16 text-stone-200 drop-shadow-lg" />
-        <h1 className="mt-4 bg-gradient-to-b from-stone-100 via-stone-300 to-stone-500 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-7xl">
-          MAGIC BATTLE ARENA
-        </h1>
-        <p className="mt-3 max-w-md text-slate-300">
-          Edición Arcade. Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.
-        </p>
-
-        <div className="mt-10 grid w-full max-w-md gap-3 sm:grid-cols-1">
-          <button type="button" onClick={onLan} className="rounded-2xl border border-cyan-300/40 bg-cyan-700/30 px-5 py-4 text-left transition hover:scale-[1.02]">
-            <span className="block text-lg font-black">Multijugador Wi-Fi</span>
-            <span className="block text-xs text-cyan-100">Dos teléfonos en la misma red · sin Internet</span>
-          </button>
-          {OPTIONS.map((o) => (
-            <button
-              key={o.mode}
-              type="button"
-              onClick={() => onSelect(o.mode)}
-              className={`rounded-2xl px-5 py-4 text-left transition hover:scale-[1.02] ${
-                o.primary
-                  ? "bg-gradient-to-b from-red-700 to-red-900 text-white shadow-xl shadow-red-900/40"
-                  : "border border-white/15 bg-white/5 hover:bg-white/10"
-              }`}
-            >
-              <span className="block text-lg font-black">{o.title}</span>
-              <span className={`block text-xs ${o.primary ? "text-red-100" : "text-slate-300"}`}>{o.subtitle}</span>
-            </button>
+    <div className="mn" style={{ ["--mn-floor" as string]: `url("${floor}")` }}>
+      <header className="mn-head">
+        <h1><img src={banner} alt="Magic Battle Arena" /></h1>
+        <p><b>Edición Arcade</b> · Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.</p>
+      </header>
+      <div className="mn-cols">
+        <div className="mn-col">
+          <Item icon="lan" tone="cyan" title="Multijugador Wi-Fi" subtitle="Dos teléfonos en la misma red · sin Internet" onClick={onLan} />
+          {OPTIONS.slice(0, 3).map((o) => (
+            <Item key={o.mode} icon={o.mode} tone={o.primary ? "red" : "blue"} title={o.title} subtitle={o.subtitle} onClick={() => onSelect(o.mode)} />
           ))}
-          <button type="button" onClick={() => setShowRankings(true)} className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-5 py-3 text-left font-bold text-amber-100 transition hover:bg-amber-300/20">
-            Clasificación, récords y campeones <span className="block text-xs font-normal text-amber-100/70">Tabla de los 27 luchadores · títulos · jefes secretos</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowHelp(true)}
-            className="rounded-2xl border border-white/15 px-5 py-3 font-semibold text-slate-200 transition hover:bg-white/10"
-          >
-            Cómo jugar
-          </button>
+        </div>
+        <div className="mn-col">
+          {OPTIONS.slice(3).map((o) => (
+            <Item key={o.mode} icon={o.mode} tone="blue" title={o.title} subtitle={o.subtitle} onClick={() => onSelect(o.mode)} />
+          ))}
+          <Item icon="rank" tone="gold" title="Clasificación, récords y campeones" subtitle="Tabla de los 27 luchadores · títulos · jefes secretos" onClick={() => setShowRankings(true)} />
+          <Item icon="help" tone="blue" title="Cómo jugar" onClick={() => setShowHelp(true)} />
         </div>
       </div>
 

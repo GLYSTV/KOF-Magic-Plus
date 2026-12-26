@@ -14,6 +14,7 @@ import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
+import EndScreen from "./EndScreen";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
 
@@ -391,44 +392,18 @@ export default function FightScreen({
         )}
 
         {winner !== null && (
-          <Overlay>
-            <h2 className="text-4xl font-black text-stone-200 drop-shadow sm:text-5xl">{title}</h2>
-            <p className="text-slate-200">{subtitle}</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {buttons.map((b) => (
-                <button
-                  key={b.label}
-                  type="button"
-                  className={b.primary ? PRIMARY_BTN : SECONDARY_BTN}
-                  onClick={b.onClick}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-            {(mode === "torneo" || mode === "eliminatorias" || mode === "jefes") && (
-              <div className="w-full max-w-lg rounded-2xl border border-amber-300/25 bg-zinc-950/90 p-4 text-left shadow-xl">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="font-black tracking-wide text-amber-200">{mode === "jefes" ? "DESAFÍO DE JEFE SECRETO" : mode === "eliminatorias" ? "CUADRO DE ELIMINATORIAS" : "CAMPEONATO ARCADE"}</h3>
-                  <span className="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-100">RONDA {tourIndex + 1}/{tourTotal}</span>
-                </div>
-                {mode === "eliminatorias" && <div className="mb-3 rounded-xl border border-white/10 bg-black/30 p-3"><p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-300">Tu recorrido · {tourTotal === 4 ? "16" : "8"} equipos</p><div className="grid grid-cols-4 gap-1">{Array.from({length: tourTotal}, (_,i)=><div key={i} className={`rounded-lg p-2 text-center text-[10px] ${i<=tourIndex?"bg-amber-300/20 text-amber-100":"bg-white/5 text-slate-500"}`}><b className="block">{["Octavos","Cuartos","Semifinal","Final"][tourTotal===3?i+1:i] ?? `Ronda ${i+1}`}</b><span>{i<tourIndex?"SUPERADA":i===tourIndex?"EN CURSO":"PENDIENTE"}</span></div>)}</div><p className="mt-2 text-[10px] text-slate-400">Los rivales se disputan en orden hasta definir al campeón.</p></div>}
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-white/5 p-2"><div className="text-xl font-black text-emerald-300">{runWins}</div><div className="text-[10px] uppercase text-slate-400">Victorias</div></div>
-                  <div className="rounded-lg bg-white/5 p-2"><div className="text-xl font-black text-rose-300">{runLosses}</div><div className="text-[10px] uppercase text-slate-400">Derrotas</div></div>
-                  <div className="rounded-lg bg-white/5 p-2"><div className="text-xl font-black text-amber-200">{championshipStats.points}</div><div className="text-[10px] uppercase text-slate-400">Puntos históricos</div></div>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-300">
-                  <span>Campeonatos: <b className="text-white">{championshipStats.titles}</b></span>
-                  <span>Combates: <b className="text-white">{championshipStats.played}</b></span>
-                  <span>Mejor racha: <b className="text-white">{championshipStats.bestStreak}</b></span>
-                  <span>Victorias históricas: <b className="text-white">{championshipStats.wins}</b></span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-200" style={{ width: `${Math.min(100, ((tourIndex + 1) / tourTotal) * 100)}%` }} /></div>
-                <p className="mt-2 text-[10px] text-slate-400">La clasificación y las estadísticas se guardan en este dispositivo.</p>
-              </div>
-            )}
-          </Overlay>
+          <EndScreen
+            title={title}
+            subtitle={subtitle}
+            buttons={buttons}
+            lost={mode === "supervivencia" ? wins === 0 : mode !== "versus" && winner !== (net ? me : 0)}
+            mode={mode}
+            tourIndex={tourIndex}
+            tourTotal={tourTotal}
+            stats={championshipStats}
+            runWins={runWins}
+            runLosses={runLosses}
+          />
         )}
       </div>
 

@@ -3,8 +3,14 @@ import torneoUrl from "./bg_torneo.webp";
 import temploUrl from "./bg_templo.webp";
 import playaUrl from "./bg_playa.webp";
 import dragonUrl from "./bg_dragon.webp";
+import castilloUrl from "./bg_castillo.webp";
+import bosqueUrl from "./bg_bosque.webp";
+import mazmorraUrl from "./bg_mazmorra.webp";
+import puertoUrl from "./bg_puerto.webp";
+import santuarioUrl from "./bg_santuario.webp";
+import volcanUrl from "./bg_volcan.webp";
 
-export const STAGE_IMAGES: Record<string, string> = { torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl };
+export const STAGE_IMAGES: Record<string, string> = { torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl, castillo: castilloUrl, bosque: bosqueUrl, mazmorra: mazmorraUrl, puerto: puertoUrl, santuario: santuarioUrl, volcan: volcanUrl };
 const loaded: Record<string, HTMLImageElement> = {};
 import { GROUND_Y, HEIGHT, WIDTH } from "./types";
 import type { StageDef } from "./types";
@@ -1083,6 +1089,7 @@ export function drawStageForeground(ctx: Ctx, stage: StageDef, t: number) {
     castillo: "255,200,150",
     bosque: "170,210,180",
     mazmorra: "120,110,170",
+    santuario: "170,220,255",
     puerto: "120,150,200",
     volcan: "255,110,50",
   };

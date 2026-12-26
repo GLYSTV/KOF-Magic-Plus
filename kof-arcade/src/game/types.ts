@@ -81,12 +81,12 @@ export interface StageDef {
 
 export const STAGES: StageDef[] = [
   { id: "torneo", name: "Arena del Torneo", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
-  { id: "templo", name: "Templo de los Leones", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
-  { id: "playa", name: "Playa al Atardecer", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
-  { id: "dragon", name: "Palacio del Dragón", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "templo", name: "Templo de la Luna", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "playa", name: "Ciudad Neón", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
+  { id: "dragon", name: "Ciudad Celeste", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   {
     id: "castillo",
-    name: "Patio del Castillo",
+    name: "Coliseo Real",
     skyTop: "#18233b",
     skyBottom: "#e3a56a",
     accent: "#6b6560",
@@ -95,7 +95,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: "bosque",
-    name: "Bosque Encantado",
+    name: "Jardín de Sakura",
     skyTop: "#0a1510",
     skyBottom: "#7f9d86",
     accent: "#1e3026",
@@ -104,7 +104,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: "mazmorra",
-    name: "Mazmorra Real",
+    name: "Portal Púrpura",
     skyTop: "#06060c",
     skyBottom: "#1d1a33",
     accent: "#34304a",
@@ -113,13 +113,14 @@ export const STAGES: StageDef[] = [
   },
   {
     id: "puerto",
-    name: "Puerto Nocturno",
+    name: "Puerto al Atardecer",
     skyTop: "#02040a",
     skyBottom: "#2b4264",
     accent: "#0f172a",
     ground: "#3b2d20",
     night: true,
   },
+  { id: "santuario", name: "Palacio de Hielo", skyTop: "#0c2a6a", skyBottom: "#7ac8ff", accent: "#9fe4ff", ground: "#2a4a78", night: true },
   {
     id: "volcan",
     name: "Cráter del Volcán",
