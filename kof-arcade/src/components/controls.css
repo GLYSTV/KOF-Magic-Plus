@@ -1,0 +1,12 @@
+.ce{position:fixed;inset:0;z-index:60;background:#05060fd9;color:#fff;font-family:system-ui,Roboto,sans-serif;touch-action:none}
+.ce-panel{position:absolute;z-index:2;top:6px;left:50%;transform:translateX(-50%);width:min(360px,92vw);max-height:calc(100% - 12px);overflow-y:auto;box-sizing:border-box;background:#101426;border:1.5px solid #4f8cff;border-radius:12px;padding:6px 12px;text-align:center;font-size:12px}
+.ce-panel b{display:block;font-size:15px}
+.ce-panel small{display:block;opacity:.75;margin-bottom:2px}
+.ce-panel label{display:grid;grid-template-columns:1fr 1fr 38px;align-items:center;gap:8px;text-align:left;margin:3px 0}
+.ce-panel input{width:100%;accent-color:#ffc928}
+.ce-panel em{font-style:normal;text-align:right}
+.ce-panel button{font:inherit;font-weight:800;color:#fff;margin:4px 5px 0;padding:6px 18px;border-radius:8px;border:1.5px solid #8b93a8;background:#2a2f40}
+.ce-panel button.ok{border-color:#ff8a70;background:#c4121b}
+.ce-controls{position:absolute;left:0;right:0;bottom:0}
+.tc-editable{cursor:move;touch-action:none;outline:2px dashed #ffc928;outline-offset:4px;border-radius:14px}
+.tc-editable>*{pointer-events:none}

@@ -14,6 +14,8 @@ import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
+import ControlsEditor from "./ControlsEditor";
+import { loadLayout, saveLayout, type ControlsLayout } from "../game/controlsLayout";
 import EndScreen from "./EndScreen";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
@@ -83,6 +85,12 @@ export default function FightScreen({
   const [wins, setWins] = useState(0);
   const [showMoves, setShowMoves] = useState(false);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
+  const [layout, setLayout] = useState(loadLayout);
+  const [editingControls, setEditingControls] = useState(false);
+  const changeLayout = (next: ControlsLayout) => {
+    setLayout(next);
+    saveLayout(next);
+  };
   const [isTouch] = useState(
     () => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window),
   );
@@ -363,6 +371,11 @@ export default function FightScreen({
               <button type="button" className={SECONDARY_BTN} onClick={openMoves}>
                 Movimientos
               </button>
+              {isTouch && (
+                <button type="button" className={SECONDARY_BTN} onClick={() => setEditingControls(true)}>
+                  Controles
+                </button>
+              )}
               <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
                 Menú
               </button>
@@ -429,9 +442,11 @@ export default function FightScreen({
         </div>
       )}
 
-      {isTouch && winner === null && (
+      {editingControls && winner === null && <ControlsEditor layout={layout} onChange={changeLayout} onClose={() => setEditingControls(false)} />}
+
+      {isTouch && winner === null && !editingControls && (
         <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-20 landscape:max-w-none landscape:opacity-95">
-          <TouchControls onAction={handleAction} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} />
+          <TouchControls onAction={handleAction} layout={layout} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} />
         </div>
       )}
 

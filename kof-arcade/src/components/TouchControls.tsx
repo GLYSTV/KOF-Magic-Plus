@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Action } from "../game/types";
+import { DEFAULT_LAYOUT, type ControlsLayout } from "../game/controlsLayout";
 
 interface TouchControlsProps {
   onAction: (action: Action, down: boolean) => void;
@@ -7,6 +8,9 @@ interface TouchControlsProps {
   getFacing?: () => number;
   /** Algún luchador del equipo tiene una cuarta defensa. */
   showD4?: boolean;
+  layout?: ControlsLayout;
+  /** Modo ajuste: los grupos se arrastran en vez de pulsarse. */
+  onMove?: (layout: ControlsLayout) => void;
 }
 
 const BASE =
@@ -72,8 +76,10 @@ function Joystick({ onAction }: TouchControlsProps) {
     const el = base.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
+    // El joystick puede estar agrandado o reducido: se mide en su propia escala.
+    const scale = el.offsetWidth ? r.width / el.offsetWidth : 1;
+    let dx = (e.clientX - (r.left + r.width / 2)) / scale;
+    let dy = (e.clientY - (r.top + r.height / 2)) / scale;
     const len = Math.hypot(dx, dy);
     if (len > RADIUS) {
       dx = (dx / len) * RADIUS;
@@ -126,16 +132,51 @@ function Joystick({ onAction }: TouchControlsProps) {
   );
 }
 
-export function TouchControls({ onAction }: TouchControlsProps) {
+/** Arrastre de un grupo sin dejar que salga de la pantalla. */
+function dragProps(group: "joy" | "pad", layout: ControlsLayout, onMove?: (l: ControlsLayout) => void) {
+  if (!onMove) return {};
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const el = e.currentTarget;
+      el.setPointerCapture(e.pointerId);
+      const r = el.getBoundingClientRect();
+      const start = { x: e.clientX, y: e.clientY };
+      const base = { x: layout[`${group}X`], y: layout[`${group}Y`] };
+      const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+      const move = (ev: PointerEvent) => {
+        const dx = clamp(ev.clientX - start.x, -r.left, window.innerWidth - r.right);
+        const dy = clamp(ev.clientY - start.y, -r.top, window.innerHeight - r.bottom);
+        onMove({ ...layout, [`${group}X`]: base.x + dx, [`${group}Y`]: base.y + dy });
+      };
+      const end = () => {
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", end);
+        el.removeEventListener("pointercancel", end);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", end);
+    },
+  };
+}
+
+export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove }: TouchControlsProps) {
+  const edit = onMove ? " tc-editable" : "";
+  const style = (group: "joy" | "pad") => ({
+    transform: `translate(${layout[`${group}X`]}px, ${layout[`${group}Y`]}px) scale(${layout[`${group}Scale`]})`,
+    transformOrigin: group === "joy" ? "bottom left" : "bottom right",
+    opacity: layout.opacity,
+  });
   return (
     <div className="pointer-events-none relative h-36 w-full px-3 pb-2 landscape:h-40 landscape:px-5">
       {/* Joystick fijo a la esquina inferior izquierda. */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 landscape:bottom-4 landscape:left-5">
+      <div className={`pointer-events-auto absolute bottom-3 left-3 landscape:bottom-4 landscape:left-5${edit}`} style={style("joy")} {...dragProps("joy", layout, onMove)}>
         <Joystick onAction={onAction} />
       </div>
 
       {/* Todos los botones quedan juntos en la esquina inferior derecha; ninguno tapa el centro del combate. */}
-      <div className="pointer-events-auto absolute bottom-2 right-3 flex flex-col items-end gap-2 landscape:bottom-3 landscape:right-5">
+      <div className={`pointer-events-auto absolute bottom-2 right-3 flex flex-col items-end gap-2 landscape:bottom-3 landscape:right-5${edit}`} style={style("pad")} {...dragProps("pad", layout, onMove)}>
         <div className="flex items-center justify-end gap-2">
           <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-2 !border-slate-300/80 bg-purple-700" onAction={onAction} />
           <PadButton action="sup" label="F" caption="Poder / Súper" tone="!rounded-full border-2 !border-slate-300/80 bg-cyan-600" onAction={onAction} />
