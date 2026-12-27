@@ -67,7 +67,7 @@ export class ArcadeSound {
   private muted = false;
 
   private buffers = new Map<Clip, Promise<AudioBuffer>>();
-  private unlock = () => { void this.context?.resume(); };
+  private unlock = () => { if (this.context?.state === "suspended") void this.context.resume().catch(() => {}); };
 
   constructor() {
     void this.preload(); window.addEventListener("pointerdown", this.unlock); }
@@ -88,6 +88,7 @@ export class ArcadeSound {
     const ctx = (this.context ??= audioContext());
     for (const name of names) {
       void this.buffers.get(name)?.then((b) => {
+        if (this.context !== ctx || this.muted) return;
         const src = ctx.createBufferSource();
         src.buffer = b;
         src.connect(bus("voice"));
@@ -131,6 +132,7 @@ export class ArcadeSound {
     if (this.muted) return;
     const ctx = (this.context ??= audioContext());
     void this.buffers.get(name)?.then((b) => {
+      if (this.context !== ctx || this.muted) return;
       const src = ctx.createBufferSource();
       const g = ctx.createGain();
       src.buffer = b;
@@ -325,7 +327,10 @@ export class ArcadeSound {
 
   dispose() {
     window.removeEventListener("pointerdown", this.unlock);
-    if (this.context) void this.context.close();
+    // El contexto pertenece a audio.ts: también lo usan música y voces.
+    // No cerrarlo al salir de un combate o al remontar el componente.
+    this.muted = true;
     this.context = null;
+    this.buffers.clear();
   }
 }

@@ -124,18 +124,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time);
 
-  // Glossy floor reflections (not on the forest soil).
-  if (e.config.stage.id !== "bosque") {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
-    ctx.clip();
-    ctx.globalAlpha = e.config.stage.id === "volcan" ? 0.22 : 0.14;
-    ctx.translate(0, GROUND_Y * 2 + 4);
-    ctx.scale(1, -1);
-    for (const f of e.fighters) drawFighter(ctx, f, time, true, lostOf(e, f));
-    ctx.restore();
-  }
+  // Piso mate: sin reflejo invertido de los luchadores.
 
   // Capa 1: escenario (atenuado como mucho un 20%) y destello, sin teñir a nadie.
   drawStageDim(ctx, e);

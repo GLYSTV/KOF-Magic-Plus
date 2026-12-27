@@ -1,3 +1,14 @@
+import mba_templo from "./stages-mba/templo.png";
+import mba_playa from "./stages-mba/playa.png";
+import mba_montanas from "./stages-mba/montanas.png";
+import mba_desierto from "./stages-mba/desierto.png";
+import mba_barrio from "./stages-mba/barrio.png";
+import mba_boxeo from "./stages-mba/boxeo.png";
+import mba_murallas from "./stages-mba/murallas.png";
+import mba_volcan from "./stages-mba/volcan.png";
+import mba_neblina from "./stages-mba/neblina.png";
+import mba_ring_mar from "./stages-mba/ring_mar.png";
+import { drawAnimatedStage, isAnimatedStage, releaseAnimatedStage } from "./animatedStage";
 import castleUrl from "./castle_stage.webp";
 import torneoUrl from "./bg_torneo.webp";
 import temploUrl from "./bg_templo.webp";
@@ -10,8 +21,9 @@ import puertoUrl from "./bg_puerto.webp";
 import santuarioUrl from "./bg_santuario.webp";
 import volcanUrl from "./bg_volcan.webp";
 
-export const STAGE_IMAGES: Record<string, string> = { torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl, castillo: castilloUrl, bosque: bosqueUrl, mazmorra: mazmorraUrl, puerto: puertoUrl, santuario: santuarioUrl, volcan: volcanUrl };
+export const STAGE_IMAGES: Record<string, string> = { mba_templo, mba_playa, mba_montanas, mba_desierto, mba_barrio, mba_boxeo, mba_murallas, mba_volcan, mba_neblina, mba_ring_mar, torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl, castillo: castilloUrl, bosque: bosqueUrl, mazmorra: mazmorraUrl, puerto: puertoUrl, santuario: santuarioUrl, volcan: volcanUrl };
 const loaded: Record<string, HTMLImageElement> = {};
+let currentAnimatedId: string | undefined;
 import { GROUND_Y, HEIGHT, WIDTH } from "./types";
 import type { StageDef } from "./types";
 import { shade } from "./model";
@@ -1034,6 +1046,12 @@ function animVolcano(ctx: Ctx, t: number) {
 }
 
 export function drawStage(ctx: Ctx, stage: StageDef, t: number) {
+  const nextAnimatedId = isAnimatedStage(stage.id) ? stage.id : undefined;
+  if (currentAnimatedId !== nextAnimatedId) {
+    if (currentAnimatedId) delete loaded[currentAnimatedId];
+    releaseAnimatedStage();
+    currentAnimatedId = nextAnimatedId;
+  }
   const url = STAGE_IMAGES[stage.id];
   if (url) {
     let img = loaded[stage.id];
@@ -1042,7 +1060,8 @@ export function drawStage(ctx: Ctx, stage: StageDef, t: number) {
       const res = ctx.canvas.width / 960;
       ctx.save();
       ctx.setTransform(res, 0, 0, res, 0, 0);
-      ctx.drawImage(img, 0, 0, 960, 540);
+      if (isAnimatedStage(stage.id)) drawAnimatedStage(ctx, stage.id, img, t);
+      else ctx.drawImage(img, 0, 0, 960, 540);
       ctx.restore();
     } else {
       ctx.fillStyle = stage.skyTop;
@@ -1085,6 +1104,7 @@ export function drawStage(ctx: Ctx, stage: StageDef, t: number) {
 
 /** Atmosphere drawn in front of the fighters: ground haze and floating dust. */
 export function drawStageForeground(ctx: Ctx, stage: StageDef, t: number) {
+  if (isAnimatedStage(stage.id)) return; // todos los efectos ambientales van detrás de los luchadores
   const tint: Record<string, string> = {
     castillo: "255,200,150",
     bosque: "170,210,180",
