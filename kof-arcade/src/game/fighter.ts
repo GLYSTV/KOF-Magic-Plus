@@ -1,4 +1,5 @@
 import { defensesOf } from "./defenses";
+import { BROM_ID, BROM_MOVES, BROM_RUPTURE_RANGE } from "./brom/config";
 import type { DefSpec } from "./defenses";
 import {
   GRAVITY,
@@ -70,6 +71,9 @@ export class Fighter {
   /** Posando en la presentación (sin el globo de burla). */
   presenting = false;
   novaReady = false;
+  /** Brom: punto de ruptura fijado al iniciar el movimiento y pose de represalia. */
+  bromRuptureX: number | null = null;
+  bromCounterTime = 0;
 
   gainTrans(v: number) {
     if (this.transTime <= 0) this.trans = Math.min(100, this.trans + v);
@@ -137,6 +141,9 @@ export class Fighter {
   /** Puts the fighter on the stage for a new battle. Keeps HP and power. */
   enter(x: number, facing: 1 | -1) {
     this.transTime = 0;
+    if (this.char.id === BROM_ID) this.novaReady = false;
+    this.bromRuptureX = null;
+    this.bromCounterTime = 0;
     this.tauntTime = 0;
     this.presenting = false;
     this.x = x;
@@ -228,12 +235,22 @@ export class Fighter {
     }
     // Transformado, F lanza el ataque definitivo (una vez); después vuelve a ser el súper.
     if (cmd.super && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
-      this.novaReady = false;
-      this.events.push("nova");
+      if (this.char.id === BROM_ID) {
+        // F transformado ejecuta un ataque real con preparación, hitbox,
+        // bloqueo y recuperación. No usa la nova instantánea de otros héroes.
+        if (this.move === null && this.grounded && !this.defense && this.roll <= 0 && this.dash <= 0 && this.tauntTime <= 0 && this.iceLock <= 0) {
+          this.novaReady = false;
+          this.startMove({...this.char.desperation, cost:0, motion:null});
+          this.events.push("bromUltimate");
+        }
+      } else {
+        this.novaReady = false;
+        this.events.push("nova");
+      }
       cmd = { ...cmd, super: false };
     }
     if (cmd.trans && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
-      if (this.transTime <= 0 && this.trans >= 100) {
+      if (this.transTime <= 0 && this.trans >= 100 && (this.char.id !== BROM_ID || (this.grounded && this.move === null && !this.defense && this.dash <= 0 && this.roll <= 0 && this.iceLock <= 0))) {
         this.trans = 0;
         this.transTime = 12;
         this.novaReady = true;
@@ -245,6 +262,7 @@ export class Fighter {
     this.animTime += dt;
     this.tauntTime = Math.max(0, this.tauntTime - dt);
     this.flash = Math.max(0, this.flash - dt);
+    this.bromCounterTime = Math.max(0, this.bromCounterTime - dt);
     this.wantShot = null;
     this.stun = Math.max(0, this.stun - dt);
     this.blockStun = Math.max(0, this.blockStun - dt);
@@ -432,6 +450,11 @@ export class Fighter {
       else if (this.move === null) this.tryAirMove(cmd);
     }
 
+    if (this.char.id === BROM_ID && this.move?.id === BROM_MOVES.rupture && this.bromRuptureX === null) {
+      const delta = Math.max(-BROM_RUPTURE_RANGE, Math.min(BROM_RUPTURE_RANGE, opp.x - this.x));
+      this.bromRuptureX = clampX(this.x + delta);
+    }
+
     if (cmd.jump && this.grounded && !busy && this.defense === null && !this.blocking && this.move === null && this.dash === 0) {
       this.vy = JUMP_VELOCITY;
     }
@@ -487,6 +510,7 @@ export class Fighter {
   private startMove(base: MoveDef) {
     const m = this.char.normals?.[base.id] ? { ...base, ...this.char.normals[base.id] } : base;
     this.move = m;
+    this.bromRuptureX = null;
     this.moveTime = 0;
     this.hitsDone = 0;
     this.shotFired = false;

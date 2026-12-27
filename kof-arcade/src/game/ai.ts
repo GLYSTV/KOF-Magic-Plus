@@ -1,4 +1,6 @@
 import { defensesOf } from "./defenses";
+import { BromBrain } from "./brom/ai";
+import { BROM_ID } from "./brom/config";
 import { POWER_STOCK, noCommand } from "./types";
 import type { Command, Difficulty } from "./types";
 import type { Fighter } from "./fighter";
@@ -94,6 +96,7 @@ function profileFor(f: Fighter): CombatProfile {
  * punish opportunities. Difficulty controls reaction chance and aggression.
  */
 export class CpuBrain {
+  private brom = new BromBrain();
   private low = false;
   private difficulty: Difficulty;
   private intent: Intent = "idle";
@@ -120,6 +123,7 @@ export class CpuBrain {
   }
 
   reset() {
+    this.brom.reset();
     this.intent = "idle";
     this.timer = 0.45;
     this.reacted = false;
@@ -141,6 +145,7 @@ export class CpuBrain {
   }
 
   decide(dt: number, self: Fighter, opp: Fighter): Command {
+    if (self.char.id === BROM_ID) return this.brom.decide(dt,self,opp,this.difficulty);
     const cmd = noCommand();
     const toward: 1 | -1 = opp.x > self.x ? 1 : -1;
     const away: 1 | -1 = toward === 1 ? -1 : 1;

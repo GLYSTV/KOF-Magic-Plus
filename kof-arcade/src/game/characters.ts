@@ -5,6 +5,7 @@ import { diversify } from "./variety";
 import { applyStyle } from "./styles";
 import { applySpecs } from "./specs";
 import { addPhysical } from "./physical";
+import { applyBrom } from "./brom/config";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -406,7 +407,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
   }
   const isAldric = i === 0;
   const isBrom = i === 1;
-  const specialUltimate = isAldric ? {
+  const specialUltimate: MoveDef = isAldric ? {
     ...ultimate("Juicio del Rey Celestial", true, "#60a5fa", id),
     id: "aldric-juicio-celestial", startup: 0.48, damage: 48, recovery: 0.82,
     projectile: { speed: 510, y: 82, w: 210, h: 92, core: "#eff6ff", glow: "#2563eb", shape: "wave" as const, life: 2.5 },
@@ -453,7 +454,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).map(applyBrom).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
@@ -482,13 +483,20 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     input: motionLabel(m),
     note: `${i >= 4 ? (i === 4 ? "Z" : "X") + " teclado · poder físico" : `${QUICK_KEYS[i] ?? "—"} (rápido)`}${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}`,
   }));
-  list.push({ name: c.super.name, input: motionLabel(c.super), note: "O (rápido) · requiere 1 barra" });
+  if (c.id === "f2") list.unshift(
+    {name:"Puño del Tirano",input:"A / J",note:"Golpe rápido para abrir combos"},
+    {name:"Garra Carmesí",input:"C / U",note:"Golpe diagonal pesado"},
+    {name:"Rodilla Imperial",input:"B / K",note:"Ataque cercano"},
+    {name:"Patada del Exterminio",input:"D / I",note:"Patada larga con caída"}
+  );
+  list.push({ name: c.super.name, input: motionLabel(c.super), note: c.id === "f2" ? "F (rápido) · 1 barra" : "O (rápido) · requiere 1 barra" });
   list.push({
     name: c.desperation.name,
     input: motionLabel(c.desperation),
-    note: c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
+    note: c.id === "f2" ? "F · 2 barras (o definitivo tras transformación)" : c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
   });
-  defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: `F G B Y`.split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
+  defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
+  if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · F: Juicio del Emperador una vez"});
   if (c.defenses) list.push({ name: "Defensas básicas", input: "S bloquear · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra)" });
   return list;
 }

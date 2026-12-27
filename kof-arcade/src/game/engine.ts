@@ -1,4 +1,5 @@
 import { introLine, winLine } from "./phrases";
+import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
 import { hitDamage, MAX_POWER_DAMAGE } from "./damage";
 import type { DefSpec } from "./defenses";
 import { CpuBrain, recordCpuMatch } from "./ai";
@@ -329,9 +330,9 @@ export class FightEngine {
       : this.config.player2 === "dummy"
         ? noCommand()
         : this.humanCommand(1);
-    if (this.brain && this.fighters[1].trans >= 100) c2.trans = true;
+    if (this.brain && this.fighters[1].char.id !== BROM_ID && this.fighters[1].trans >= 100) c2.trans = true;
     const cpu = this.fighters[1];
-    if (this.brain && cpu.transTime > 0 && cpu.novaReady && Math.abs(cpu.x - this.fighters[0].x) < 300) c2.super = true;
+    if (this.brain && cpu.char.id !== BROM_ID && cpu.transTime > 0 && cpu.novaReady && Math.abs(cpu.x - this.fighters[0].x) < 300) c2.super = true;
     return [c1, c2];
   }
 
@@ -362,10 +363,10 @@ export class FightEngine {
       const f = this.fighters[idx];
       const m = f.wantShot;
       if (!m) continue;
-      const x = f.x + f.facing * 46;
+      const x = m.id === BROM_MOVES.rupture && f.bromRuptureX !== null ? f.bromRuptureX : f.x + f.facing * 46;
       this.projectiles.push(new Projectile(m, idx, x, f.facing));
       this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
-      if (f.transTime > 0) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
+      if (f.transTime > 0 && f.char.id !== BROM_ID) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
       f.wantShot = null;
       this.onMagic?.("power");
     }
@@ -473,7 +474,7 @@ export class FightEngine {
         this.popups.push({ x: def.x, y: def.y - 155, t: 0, text: "¡DEFENSA PERFECTA!", color: "#67e8f9" });
         this.effects.push({ x: fx, y: fy, t: 0, kind: "max" });
       } else {
-        const chip = hitDamage(move, def.maxHp) * 0.1 * buffMult;
+        const chip = hitDamage(move, def.maxHp) * (move.id === BROM_MOVES.abyss ? .27 : .1) * buffMult;
         def.hp = Math.max(0, def.hp - chip);
         def.blockStun = move.blockstun;
         def.vx = dir * move.knockback * 0.35;
@@ -550,7 +551,7 @@ export class FightEngine {
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
       this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 });
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -564,7 +565,7 @@ export class FightEngine {
     }
 
     if (def.hp <= 0) {
-      const isSuperFinish = move.cost > 0;
+      const isSuperFinish = move.cost > 0 || move.id === BROM_MOVES.ultimate;
       if (isSuperFinish) {
         // A super that closes the round receives a distinct finisher presentation.
         this.popups.push({
@@ -599,6 +600,7 @@ export class FightEngine {
     def.hp = Math.max(this.config.training ? 1 : 0, def.hp - dmg);
     def.vx = dir * move.knockback * 0.15;
     def.power = Math.min(POWER_MAX, def.power + (isProj ? 10 : 4));
+    if (def.char.id === BROM_ID) def.gainTrans(8);
     att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
     if (att.move === move) att.connected = true;
     this.onSound?.("block", att.char.id);
@@ -614,8 +616,10 @@ export class FightEngine {
     const defIdx = (1 - attIdx) as 0 | 1;
     def.defense = null;
     def.defTime = 0;
+    if (def.char.id === BROM_ID) def.bromCounterTime = .30;
     def.invuln = Math.max(def.invuln, 0.25);
     def.power = Math.min(POWER_MAX, def.power + 15);
+    if (def.char.id === BROM_ID) def.gainTrans(12);
     this.shake = Math.max(this.shake, 8);
     this.onSound?.("block", def.char.id);
     this.effects.push({ x: def.x + def.facing * 30, y: def.y - 90, t: 0, kind: "max" });
@@ -726,16 +730,24 @@ export class FightEngine {
   private processEvents() {
     for (const f of this.fighters) {
       for (const ev of f.events) {
+        if (ev === "bromUltimate") {
+          this.shake = Math.max(this.shake, 5);
+          this.onMagic?.("power");
+          this.onSound?.("super",f.char.id);
+          this.effects.push({x:f.x,y:f.y-80,t:0,kind:"super",who:f.char.name,color:f.char.palette.glow});
+          this.popups.push({x:f.x,y:f.y-170,t:0,text:"¡JUICIO DEL EMPERADOR!",color:"#ffb4d9"});
+          continue;
+        }
         if (ev === "transform" || ev === "nova") {
           const nova = ev === "nova";
-          this.flashTime = 0.5;
+          this.flashTime = f.char.id === BROM_ID ? .18 : .5;
           this.flashColor = f.char.palette.glow;
           this.shake = 10;
           this.hitstop = 0.15;
           this.onMagic?.("transform");
           const target = this.fighters[f === this.fighters[0] ? 1 : 0];
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow, to: nova ? { x: target.x, y: target.y - 85 } : undefined });
-          this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : "¡TRANSFORMACIÓN!", color: "#fde047" });
+          this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : f.char.id === BROM_ID ? BROM_TRANSFORMATION.toUpperCase() : "¡TRANSFORMACIÓN!", color: "#fde047" });
           const o = this.fighters[f === this.fighters[0] ? 1 : 0];
           if (nova && Math.abs(o.x - f.x) < 380 && o.invuln <= 0) {
             const dmg = o.maxHp * (o.blocking ? 0.05 : MAX_POWER_DAMAGE);
@@ -752,7 +764,7 @@ export class FightEngine {
         }
         if (ev === "super" || ev === "max" || ev === "buff") this.onMagic?.("transform");
         if (ev === "super") {
-          this.flashTime = 0.4;
+          this.flashTime = f.char.id === BROM_ID ? .12 : .4;
           this.flashColor = f.char.palette.glow;
           this.onSound?.("super", f.char.id);
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow });

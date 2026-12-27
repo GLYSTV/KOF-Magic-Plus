@@ -1,0 +1,67 @@
+MAGIC BATTLE ARENA — FASE 50: BROM #02
+Actualización jugable para KOF-Magic-Plus-main (17).zip
+
+INSTALACIÓN
+1. Haz una copia de seguridad de tu repositorio actual.
+2. Descomprime el ZIP en la raíz del repositorio. Debe fusionar la carpeta
+   kof-arcade/ existente; no crees otra carpeta kof-arcade dentro de ella.
+3. Si usas el flujo existente de GitHub Actions "Descomprimir", sube este ZIP
+   a la raíz con el nombre exacto KOF-Magic-Plus.zip, confirma el cambio y
+   ejecuta Actions > Descomprimir > Run workflow. Ese flujo reemplaza solo los
+   archivos incluidos y borra el ZIP temporal al terminar.
+4. Usa tu flujo de compilación habitual. Localmente: cd kof-arcade,
+   npm ci y npm run build. El selector mantiene el retrato original de Brom.
+5. Para partidas multijugador, ambos dispositivos deben usar la misma versión.
+
+CONTROLES (móvil: botones existentes; teclas de jugador 1 entre paréntesis)
+A (J) Puño del Tirano
+B (K) Rodilla Imperial
+C (U) Garra Carmesí
+D (I) Patada del Exterminio
+Poder 1 (L) Puño del Abismo: golpe cercano con daño reducido al bloquear.
+Poder 2 (M) Ruptura Infernal: marca el suelo del rival, tarda en activarse,
+            puede esquivarse saltando o moviéndose.
+Poder 3 (N) Embestida del Tirano: avance ofensivo con impacto real.
+Poder 4 (V) Esfera de Condenación: proyectil potente, cuesta una barra.
+Poder físico (Z) Furia de los Nudillos
+Poder físico (X) Rodilla del Emperador
+Defensa 1 (O) Armadura del Infierno: reduce un 65% del daño frontal.
+Defensa 2 (G) Contraataque Imperial: ventana breve que responde al golpe.
+Defensa 3 (B) Escape del Abismo: esquiva con desplazamiento e invulnerabilidad.
+Súper (F) Cólera Carmesí con una barra; con dos barras Juicio del Emperador.
+Transformar (ESPACIO) Emperador del Abismo al 100% de su medidor separado:
+               dura 12 segundos. F ejecuta Juicio del Emperador una vez sin
+               gastar barras, si Brom no está ocupado y está en el suelo.
+               El definitivo tiene preparación, alcance, bloqueo y recuperación.
+   Se mantiene el sistema general de daño y la IA exclusiva de Brom decide
+   según distancia, defensa enemiga, energía y oportunidades.
+
+RECURSOS VISUALES
+public/sprites/brom/frames/ contiene 25 poses independientes PNG RGBA
+de 720 x 600, sin rótulos de la lámina. public/sprites/brom/fx/ contiene
+10 PNG RGBA de 420 x 320. manifest.json registra los recortes.
+El motor enlaza poses de entrada, reposo, caminar, saltar, golpes, poderes,
+defensas, transformación, victoria y derrota; crea movimiento y efectos
+por fases. Los golpes recibidos, caídas y recuperaciones usan poses con
+transformaciones programadas. Se evita usar la lámina de referencia entera.
+La hoja anterior de Brom permanece únicamente como reserva al cargar.
+Estas imágenes son recortes de la referencia existente, no animaciones
+redibujadas cuadro por cuadro: algunos contornos son imperfectos y varias
+poses tienen energía incorporada. No se pudieron generar nuevas imágenes
+con el servicio de generación.
+
+VERIFICACIÓN
+- 20 comprobaciones automatizadas sobre el motor FightEngine, aprobadas:
+  identidad, selección, ataques, defensas, barras, transformación,
+  definitivo, alcance y decisiones de IA.
+- npm run build: compilación Vite aprobada; advertencia de tamaño del bundle
+  existente. El chequeo TS estricto aún muestra avisos/errores anteriores
+  en render.ts y sound.ts, sin cambios en esos archivos.
+- No se ha probado en un teléfono Android real ni en una partida LAN real.
+- Test reproducible (desde kof-arcade):
+  npx esbuild scripts/test-brom.ts --bundle --platform=node --format=cjs --outfile=brom-test.cjs
+  node brom-test.cjs
+  Borra brom-test.cjs al terminar.
+
+No se modifica el arte de selección existente ni los sprites de la
+Reina de Hielo. Las ramas especiales se aplican solo al personaje f2.

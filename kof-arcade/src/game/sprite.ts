@@ -1,4 +1,6 @@
 import { SHEETS } from "./sheets";
+import { preloadBromAssets, drawBromSprite } from "./brom/sprites";
+import { BROM_ID } from "./brom/config";
 import type { Fighter } from "./fighter";
 import { GROUND_Y } from "./types";
 
@@ -42,6 +44,7 @@ function load(url: string): HTMLImageElement {
 /** Descarga por adelantado las hojas de los luchadores del combate. */
 export function preloadSprites(ids: string[]) {
   for (const id of ids) {
+    if (id === BROM_ID) preloadBromAssets();
     const sheet = SHEETS[id];
     if (!sheet) continue;
     load(sheet.url);
@@ -136,7 +139,9 @@ export function drawSprite(
   f: Fighter,
   time: number,
   reflection: boolean,
+  lost = false,
 ): boolean {
+  if (f.char.id === BROM_ID && drawBromSprite(ctx,f,time,reflection,lost)) return true;
   const sheet = SHEETS[f.char.id];
   const img = sheet ? load(sheet.url) : undefined;
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;

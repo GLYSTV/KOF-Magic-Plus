@@ -1,0 +1,18 @@
+VERIFICACIÓN DE LA ENTREGA — 27/12/2026
+
+Se recuperó el parche original FASE 50 y se aplicó sobre una copia nueva del proyecto KOF-Magic-Plus-main (17).
+
+Resultados repetidos en esta sesión:
+- 20/20 comprobaciones automáticas del motor FightEngine superadas.
+- npm run build (Vite): compilación completada.
+- 25 PNG corporales + 10 PNG de efectos en RGBA, abiertos y con transparencia verificada.
+- No se añadió ni eliminó ningún archivo ajeno al parche de Brom.
+- La revisión estricta de TypeScript presenta 7 errores preexistentes en render.ts y sound.ts (sin cambios del parche); Vite sí compila.
+- Advertencia de tamaño grande del bundle de Vite.
+- No se ha validado en un teléfono Android real ni en una partida LAN real.
+
+Las 25 imágenes corporales son poses extraídas de láminas existentes, no 171 dibujos originales.
+Los movimientos usan poses discretas, tiempos del motor y efectos programados. Algunas poses de poderes conservan energía incorporada, bordes imperfectos o recortes parciales.
+No se pudo obtener arte nuevo del generador de imágenes en esta sesión.
+
+INSTALACIÓN: lee kof-arcade/FASE-50-BROM.txt. Extrae sobre la raíz del repositorio, conservando la ruta kof-arcade/. Este ZIP incluye solo archivos nuevos y modificados; no es el juego entero.

@@ -1,4 +1,5 @@
 import type { CharacterDef } from "./characters";
+import { BROM_ID, BROM_DEFENSES } from "./brom/config";
 
 /**
  * Defensas especiales de cada luchador (3 por personaje, 4 para Torbellino).
@@ -60,6 +61,18 @@ const cache = new Map<string, DefSpec[]>();
 export function defensesOf(c: CharacterDef): DefSpec[] {
   const hit = cache.get(c.id);
   if (hit) return hit;
+  if (c.id === BROM_ID) {
+    const brom: DefSpec[] = [
+      {name:BROM_DEFENSES[0], type:"shield", duration:.72, cooldown:4.2, reduction:.65, color:"#ff3159",
+       blurb:"Armadura carmesí: reduce el 65 % del daño frontal, absorbe energía y limita el retroceso."},
+      {name:BROM_DEFENSES[1], type:"counter", duration:.32, cooldown:4.6, counterDmg:11, color:"#e052ff",
+       blurb:"Ventana de 0,32 s: convierte un golpe frontal en represalia; anula proyectiles."},
+      {name:BROM_DEFENSES[2], type:"dodge", duration:.34, cooldown:2.9, invuln:.37, color:"#a72bff",
+       blurb:"Desplazamiento invulnerable; sin dirección retrocede. Vulnerable después."},
+    ];
+    cache.set(c.id,brom);
+    return brom;
+  }
   const names = (c.defenses ?? []).slice(0, MAX_DEFENSES);
   const used = new Set<DefType>();
   const out: DefSpec[] = [];

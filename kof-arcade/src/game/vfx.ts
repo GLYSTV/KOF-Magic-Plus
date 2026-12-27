@@ -6,6 +6,8 @@
  *   drawFrontFx   -> capa 4 (disparos, tajos, chispas de impacto)
  */
 import { ELEMENT_BY_NAME, type Element } from "./elements";
+import { BROM_ID, BROM_MOVES } from "./brom/config";
+import { drawBromFx } from "./brom/sprites";
 import type { Effect, FightEngine } from "./engine";
 import type { Fighter, Projectile } from "./fighter";
 import { getQuality } from "./quality";
@@ -33,7 +35,7 @@ function styleOf(name: string): Style {
 function colors(style: Style, glow: string): [string, string] {
   switch (style) {
     case "espada": return ["#2f8bff", "#ffd766"];
-    case "tierra": return ["#ff2a14", "#ffb15c"];
+    case "tierra": return ["#ff3159", "#efb5ff"];
     case "sombra": return ["#8b2cf5", "#e2b8ff"];
     case "fuego": return ["#ff5a0a", "#ffd25a"];
     case "hielo": return ["#38c8ff", "#e6fbff"];
@@ -298,7 +300,7 @@ function backdrop(ctx: Ctx, style: Style, x: number, color: string, k: number, a
 /** Fase del ataque definitivo en curso (preparación, liberación, disipación). */
 function ultimatePhase(f: Fighter) {
   const m = f.move;
-  if (!m || m.cost < 200) return null;
+  if (!m || (m.cost < 200 && m.id !== BROM_MOVES.ultimate)) return null;
   const after = f.moveTime - m.startup;
   return {
     m,
@@ -311,7 +313,7 @@ function ultimatePhase(f: Fighter) {
 let dim = 0;
 /** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
-  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200) || e.projectiles.some((p) => p.move.cost >= 200);
+  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.id === BROM_MOVES.ultimate) || e.projectiles.some((p) => p.move.cost >= 200);
   dim += ((on ? 0.2 : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
@@ -327,6 +329,35 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     const [c, core] = colors(style, f.char.palette.glow);
     const rival = e.fighters[1 - idx];
     const ult = ultimatePhase(f);
+
+    if (f.char.id === BROM_ID) {
+      const m=f.move;
+      if (f.transTime>0) {
+        aura(ctx,f,"sombra",.58,t,.62);
+        groundRing(ctx,f.x,49+Math.sin(t*8)*5,"#c12afa",3,.63);
+        if(f.transTime>11.3) drawBromFx(ctx,"rayo",f.x,f.y-72,130,164,.5);
+      }
+      if(m?.id===BROM_MOVES.rupture && f.bromRuptureX!==null && f.moveTime<m.startup) {
+        groundRing(ctx,f.bromRuptureX,37+10*clamp(f.moveTime/m.startup),"#d946ef",2,.8);
+      }
+      if(m && f.moveTime<m.startup && (m.id===BROM_MOVES.orb || m.id===BROM_MOVES.super))
+        drawBromFx(ctx,"esfera",f.x+f.facing*38,f.y-93,60,60,.7);
+      if(m?.id===BROM_MOVES.ultimate && ult){
+        aura(ctx,f,"sombra",.82,t,.78*ult.fade);
+        groundRing(ctx,f.x,64+ult.charge*29,"#ff3159",4,ult.fade*.75);
+        // El objetivo solo recibe explosión si ha conectado una caja real.
+        if(ult.release>=0 && f.connected) {
+          drawBromFx(ctx,"ruptura",rival.x,GROUND_Y-48,152,110,.74*ult.fade);
+          groundRing(ctx,rival.x,65,"#f62271",4,ult.fade*.7);
+        }
+      }
+      if(m?.id===BROM_MOVES.rush && f.moveTime>=m.startup && f.moveTime<m.startup+m.active)
+        drawBromFx(ctx,"rayo",f.x-f.facing*38,f.y-65,120,100,.52,f.facing);
+      if(f.defense?.type==="dodge")
+        drawBromFx(ctx,"onda",f.x-f.facing*27,f.y-48,124,80,.5,f.facing);
+      defenseBack(ctx,f,t);
+      return;
+    }
 
     if (f.transTime > 0) {
       const age = 12 - f.transTime; // segundos desde la transformación
@@ -363,11 +394,16 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     defenseBack(ctx, f, t);
   });
 
+  for (const p of e.projectiles) if (p.move.id===BROM_MOVES.rupture) {
+    drawBromFx(ctx,"ruptura",p.x,GROUND_Y-35,112,84,.85);
+  }
+
   // Explosiones de fondo de los impactos fuertes.
   for (const fx of e.effects) {
     const k = clamp(fx.t / (fx.ult ? 0.85 : 0.5));
     const style = styleOf(fx.who ?? "");
-    if (fx.kind === "hit" && (fx.size ?? 1) >= 1.8) backdrop(ctx, style, fx.x, fx.color ?? "#ffc14d", k, Math.min(1, (1 - k) * 1.6), t, fx.ult ? 1.25 : 0.85);
+    if (fx.kind === "hit" && fx.who === "Brom" && (fx.size ?? 1) >= 1.8) { drawBromFx(ctx,"impacto",fx.x,fx.y,100,104,.68*(1-k)); }
+    else if (fx.kind === "hit" && (fx.size ?? 1) >= 1.8) backdrop(ctx, style, fx.x, fx.color ?? "#ffc14d", k, Math.min(1, (1 - k) * 1.6), t, fx.ult ? 1.25 : 0.85);
     else if (fx.kind === "super" && fx.who) {
       for (let i = 0; i < 2; i++) groundRing(ctx, fx.x, 30 + clamp(k * 1.3 - i * 0.2) * 230, colors(style, fx.color ?? "#fff")[i], 6, 1 - k);
     }
@@ -442,6 +478,23 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
     const ult = ultimatePhase(f);
     const m = f.move;
 
+    if (f.char.id === BROM_ID) {
+      if(m && f.moveTime>=m.startup && f.moveTime<m.startup+m.active) {
+        const hit=f.hitRect();
+        if(hit){
+          const x=hit.x+hit.w/2,y=hit.y+hit.h/2;
+          const pts=[x-f.facing*24,y-13,x,y-22,x+f.facing*12,y+5,x+f.facing*34,y-7];
+          glowLine(ctx,pts,"#ff3159","#f5c7ff",3,.73);
+        }
+      }
+      if(f.defense?.type==="shield"||f.defense?.type==="counter"){
+        const pts:number[]=[];
+        for(let i=-5;i<=5;i++)pts.push(f.x+f.facing*(12+Math.cos(i*.25)*39),f.y-68+Math.sin(i*.25)*66);
+        glowLine(ctx,pts,f.defense.color,"#ffd4fa",2.5,.66);
+      }
+      return;
+    }
+
     // Liberación: el poder viaja hacia el rival.
     if (ult && ult.release >= 0 && ult.m.kind !== "projectile") {
       const from = f.x + f.facing * 42;
@@ -494,7 +547,10 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
   for (const p of e.projectiles) {
     const def = p.move.projectile;
-    if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake") projectile(ctx, p, e.fighters[p.owner], t);
+    if (p.move.id===BROM_MOVES.orb || p.move.id===BROM_MOVES.super) {
+      const size=p.move.id===BROM_MOVES.super?104:76;
+      if (!drawBromFx(ctx,"esfera",p.x,GROUND_Y-p.height,size,size,.89,p.dir)) projectile(ctx,p,e.fighters[p.owner],t);
+    } else if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake") projectile(ctx, p, e.fighters[p.owner], t);
   }
   for (const fx of e.effects) {
     if (fx.kind === "hit" || fx.kind === "max") impact(ctx, fx);
@@ -511,7 +567,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
 /** Nombre del definitivo, arriba y sin tapar a nadie (coordenadas de pantalla). */
 export function drawPowerTitle(ctx: Ctx, e: FightEngine) {
-  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200);
+  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.id === BROM_MOVES.ultimate);
   if (!f?.move || e.finisher) return;
   const [c] = colors(styleOf(f.char.name), f.char.palette.glow);
   ctx.save();

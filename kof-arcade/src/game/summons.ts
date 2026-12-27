@@ -10,7 +10,7 @@ const GROUPS: Record<Beast, string[]> = {
   fenix: ["Lyra", "Ícaro Fénix", "Ángel de Luz", "Nayra", "Hechicera Divina"],
   lobo: ["Vel", "Ryn", "Torbellino", "Arquero Verde", "Kunoichi Serena"],
   espada: ["Arcángel Celestial", "Caballero de la Luz", "Espadachín Valiente"],
-  titan: ["Brom", "Titán Esmeralda", "Dios del Trueno", "Cyra"],
+  titan: ["Titán Esmeralda", "Dios del Trueno", "Cyra"],
   parca: ["Rey Oscuro", "Sombra Letal", "Asesino Sombrío"],
 };
 
@@ -152,7 +152,7 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
     if (!fx.ult || fx.t > 0.85) continue;
     const i = fighters.findIndex((f) => f.char.name === fx.who);
     const f = fighters[i];
-    if (!f) continue;
+    if (!f || f.char.id === "f2") continue;
     const k = fx.t / 0.85;
     const alpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 2.2) * 0.9;
     summon(ctx, f, fx.x + f.facing * (-30 + k * 50), GROUND_Y - 175 - k * 20, f.facing, 1.05 + k * 0.3, alpha, t);
@@ -162,14 +162,14 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
 export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projectile[], t: number) {
   // Súper a distancia: la criatura es el propio disparo.
   for (const p of projectiles) {
-    if (p.move.cost < 200 || !p.move.projectile) continue;
+    if (fighters[p.owner].char.id === "f2" || p.move.cost < 200 || !p.move.projectile) continue;
     const scale = Math.min(1.2, 0.7 + p.age);
     summon(ctx, fighters[p.owner], p.x, GROUND_Y - Math.max(p.height, 80), p.dir, scale, 1, t);
   }
   // Carga y súper cuerpo a cuerpo: la criatura surge detrás y ataca.
   for (const f of fighters) {
     const m = f.move;
-    if (!m || m.cost < 200) continue;
+    if (f.char.id === "f2" || !m || m.cost < 200) continue;
     const charge = Math.min(1, f.moveTime / m.startup);
     const after = f.moveTime - m.startup;
     if (m.kind === "projectile" && after >= 0) continue;

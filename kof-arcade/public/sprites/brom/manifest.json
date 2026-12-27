@@ -1,0 +1,643 @@
+{
+  "character": "Brom",
+  "id": "brom",
+  "version": "1.0.0",
+  "source": "Lámina original de movimientos de Brom proporcionada en la conversación. No se incluye la lámina con texto.",
+  "target_content_height_px": 550,
+  "notes": "25 PNG de poses RGBA independientes y 10 PNG de efectos. Recortes del concepto (no son 171 dibujos inéditos). Algunas poses conservan energía incorporada y detalles de contorno; el motor usa principalmente las poses corporales más limpias y dibuja efectos por separado. Animación de daño/caída/recuperación usa poses y código. Anclas de render iniciales en src/game/brom/sprites.ts.",
+  "frames": [
+    {
+      "id": "entrada_01",
+      "file": "frames/entrada_01.png",
+      "sourceCrop": [
+        330,
+        48,
+        486,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "entrada_02",
+      "file": "frames/entrada_02.png",
+      "sourceCrop": [
+        489,
+        48,
+        655,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "reposo_01",
+      "file": "frames/reposo_01.png",
+      "sourceCrop": [
+        659,
+        50,
+        803,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "reposo_02",
+      "file": "frames/reposo_02.png",
+      "sourceCrop": [
+        804,
+        50,
+        923,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "caminar_01",
+      "file": "frames/caminar_01.png",
+      "sourceCrop": [
+        935,
+        63,
+        1006,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "caminar_02",
+      "file": "frames/caminar_02.png",
+      "sourceCrop": [
+        1007,
+        62,
+        1087,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "caminar_03",
+      "file": "frames/caminar_03.png",
+      "sourceCrop": [
+        1088,
+        49,
+        1171,
+        218
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "salto_01",
+      "file": "frames/salto_01.png",
+      "sourceCrop": [
+        1172,
+        48,
+        1299,
+        213
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "salto_02",
+      "file": "frames/salto_02.png",
+      "sourceCrop": [
+        1301,
+        52,
+        1430,
+        211
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "salto_03",
+      "file": "frames/salto_03.png",
+      "sourceCrop": [
+        1431,
+        31,
+        1536,
+        198
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "puno_tirano",
+      "file": "frames/puno_tirano.png",
+      "sourceCrop": [
+        335,
+        276,
+        469,
+        420
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "garra_carmesi",
+      "file": "frames/garra_carmesi.png",
+      "sourceCrop": [
+        470,
+        275,
+        584,
+        419
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "rodilla_imperial",
+      "file": "frames/rodilla_imperial.png",
+      "sourceCrop": [
+        584,
+        257,
+        704,
+        421
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "patada_exterminio",
+      "file": "frames/patada_exterminio.png",
+      "sourceCrop": [
+        710,
+        253,
+        849,
+        419
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "puno_abismo",
+      "file": "frames/puno_abismo.png",
+      "sourceCrop": [
+        850,
+        274,
+        1057,
+        432
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "ruptura_infernal",
+      "file": "frames/ruptura_infernal.png",
+      "sourceCrop": [
+        1045,
+        267,
+        1252,
+        433
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "embestida_tirano",
+      "file": "frames/embestida_tirano.png",
+      "sourceCrop": [
+        1240,
+        271,
+        1413,
+        433
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "esfera_condenacion",
+      "file": "frames/esfera_condenacion.png",
+      "sourceCrop": [
+        1414,
+        246,
+        1536,
+        435
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "armadura_infierno",
+      "file": "frames/armadura_infierno.png",
+      "sourceCrop": [
+        6,
+        530,
+        145,
+        713
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "contraataque_imperial",
+      "file": "frames/contraataque_imperial.png",
+      "sourceCrop": [
+        146,
+        530,
+        330,
+        712
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "escape_abismo",
+      "file": "frames/escape_abismo.png",
+      "sourceCrop": [
+        332,
+        520,
+        540,
+        712
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "transformacion",
+      "file": "frames/transformacion.png",
+      "sourceCrop": [
+        543,
+        516,
+        969,
+        729
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "juicio_emperador",
+      "file": "frames/juicio_emperador.png",
+      "sourceCrop": [
+        985,
+        523,
+        1536,
+        729
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "victoria",
+      "file": "frames/victoria.png",
+      "sourceCrop": [
+        854,
+        803,
+        1167,
+        1015
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    },
+    {
+      "id": "derrota",
+      "file": "frames/derrota.png",
+      "sourceCrop": [
+        1167,
+        805,
+        1518,
+        1015
+      ],
+      "canvas": [
+        720,
+        600
+      ],
+      "anchor": [
+        360,
+        600
+      ]
+    }
+  ],
+  "fx": [
+    {
+      "id": "corte",
+      "file": "fx/corte.png",
+      "sourceCrop": [
+        3,
+        808,
+        180,
+        923
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "anillo",
+      "file": "fx/anillo.png",
+      "sourceCrop": [
+        185,
+        807,
+        291,
+        923
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "orbe",
+      "file": "fx/orbe.png",
+      "sourceCrop": [
+        300,
+        804,
+        411,
+        882
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "rayo",
+      "file": "fx/rayo.png",
+      "sourceCrop": [
+        411,
+        804,
+        495,
+        905
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "ruptura",
+      "file": "fx/ruptura.png",
+      "sourceCrop": [
+        500,
+        804,
+        592,
+        900
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "fuego",
+      "file": "fx/fuego.png",
+      "sourceCrop": [
+        600,
+        809,
+        687,
+        905
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "onda",
+      "file": "fx/onda.png",
+      "sourceCrop": [
+        695,
+        805,
+        847,
+        903
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "impacto",
+      "file": "fx/impacto.png",
+      "sourceCrop": [
+        461,
+        878,
+        554,
+        1010
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "esfera",
+      "file": "fx/esfera.png",
+      "sourceCrop": [
+        556,
+        918,
+        635,
+        1006
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    },
+    {
+      "id": "portal",
+      "file": "fx/portal.png",
+      "sourceCrop": [
+        636,
+        916,
+        730,
+        1002
+      ],
+      "canvas": [
+        420,
+        320
+      ],
+      "anchor": [
+        210,
+        160
+      ]
+    }
+  ],
+  "animationImplementation": "src/game/brom/sprites.ts"
+}

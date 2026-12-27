@@ -916,7 +916,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     ctx.fillText("¡JA!", bx, by - 1);
     ctx.restore();
   }
-  if (drawSprite(ctx, f, t, reflection)) return;
+  if (drawSprite(ctx, f, t, reflection, lost)) return;
   const air = Math.max(0, GROUND_Y - f.y);
 
   if (!reflection) {
