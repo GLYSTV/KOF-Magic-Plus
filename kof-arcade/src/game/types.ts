@@ -79,7 +79,7 @@ export interface StageDef {
   night: boolean;
 }
 
-export const STAGES: StageDef[] = [
+export const ORIGINAL_STAGES: StageDef[] = [
   { id: "torneo", name: "Arena del Torneo", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   { id: "templo", name: "Templo de la Luna", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
   { id: "playa", name: "Ciudad Neón", skyTop: "#14225a", skyBottom: "#8a4a9a", accent: "#e8a040", ground: "#3a3458", night: true },
@@ -131,6 +131,21 @@ export const STAGES: StageDef[] = [
     night: true,
   },
 ];
+
+// Los diez escenarios nuevos van primero; los diez anteriores siguen disponibles.
+export const ANIMATED_STAGES: StageDef[] = [
+  { id:"mba_templo", name:"Templo del Dragón · Animado", skyTop:"#111c4e", skyBottom:"#544d90", accent:"#e8a040", ground:"#343f63", night:true },
+  { id:"mba_playa", name:"Playa tropical · Animada", skyTop:"#602865", skyBottom:"#ed9b56", accent:"#e8a040", ground:"#785643", night:false },
+  { id:"mba_montanas", name:"Montañas legendarias · Animadas", skyTop:"#154882", skyBottom:"#99cbe5", accent:"#e8a040", ground:"#535a65", night:false },
+  { id:"mba_desierto", name:"Desierto del Dragón · Animado", skyTop:"#4e4697", skyBottom:"#e3ae55", accent:"#e8a040", ground:"#9d693a", night:false },
+  { id:"mba_barrio", name:"Barrio callejero · Animado", skyTop:"#155ea2", skyBottom:"#72b4dc", accent:"#e8a040", ground:"#69605a", night:false },
+  { id:"mba_boxeo", name:"Ring de boxeo · Animado", skyTop:"#090f37", skyBottom:"#26449a", accent:"#e8a040", ground:"#162e8a", night:true },
+  { id:"mba_murallas", name:"Murallas del reino · Animadas", skyTop:"#155ca1", skyBottom:"#a7c4dd", accent:"#e8a040", ground:"#55525e", night:false },
+  { id:"mba_volcan", name:"Volcán de fuego · Animado", skyTop:"#2d1021", skyBottom:"#e4531c", accent:"#f5ad38", ground:"#211f29", night:true },
+  { id:"mba_neblina", name:"Reino de la neblina · Animado", skyTop:"#302f45", skyBottom:"#a1aac7", accent:"#e8a040", ground:"#373544", night:true },
+  { id:"mba_ring_mar", name:"Ring en el mar · Animado", skyTop:"#06183f", skyBottom:"#244f9d", accent:"#e8a040", ground:"#162e66", night:true },
+];
+export const STAGES: StageDef[] = [...ANIMATED_STAGES, ...ORIGINAL_STAGES];
 
 export const DIFFICULTIES: Difficulty[] = [
   { id: "facil", name: "Fácil", reaction: 0.25, aggression: 0.35, damageScale: 0.75 },
