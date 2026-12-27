@@ -130,6 +130,7 @@ export default function FightScreen({
     musicRef.current = music;
     if (musicEnabled()) music.start();
     let announced = "";
+    let presented = "";
     let lastAdvance = performance.now();
     const combat = createCombatAudio(sound);
     const frame = (now: number) => {
@@ -154,6 +155,13 @@ export default function FightScreen({
           engine.step(STEP);
           acc -= STEP;
         }
+      }
+      // Voz del luchador cuando le toca presentarse.
+      const speech = engine.speech();
+      const talking = speech && !speech.win ? `${engine.battle}-${speech.side}` : "";
+      if (talking && talking !== presented) {
+        presented = talking;
+        sound.shout(speech!.id, "intro", speech!.side === 0 ? 450 : 0);
       }
       // Fanfarria cuando aparece un anuncio nuevo.
       combat(engine.fighters, now / 1000);

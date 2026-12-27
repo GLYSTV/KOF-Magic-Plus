@@ -67,6 +67,8 @@ export class Fighter {
   transTime = 0;
   /** Tiempo restante de la animación de burla. */
   tauntTime = 0;
+  /** Posando en la presentación (sin el globo de burla). */
+  presenting = false;
   novaReady = false;
 
   gainTrans(v: number) {
@@ -136,6 +138,7 @@ export class Fighter {
   enter(x: number, facing: 1 | -1) {
     this.transTime = 0;
     this.tauntTime = 0;
+    this.presenting = false;
     this.x = x;
     this.y = GROUND_Y;
     this.vx = 0;

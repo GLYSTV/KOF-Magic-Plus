@@ -1,3 +1,4 @@
+import { introLine, winLine } from "./phrases";
 import { hitDamage, MAX_POWER_DAMAGE } from "./damage";
 import type { DefSpec } from "./defenses";
 import { CpuBrain, recordCpuMatch } from "./ai";
@@ -53,12 +54,6 @@ export interface EngineEvent {
 
 const clampX = (x: number) => Math.max(LEFT_WALL + 30, Math.min(RIGHT_WALL - 30, x));
 
-/** Short, non-random presentation lines keep intros consistent on every device. */
-export function introLine(name: string): string {
-  const lines = ["Estoy listo.", "Que comience el desafío.", "No daré un paso atrás.", "Demuestra tu fuerza."];
-  return lines[name.length % lines.length];
-}
-
 function rivalryLine(a: string, b: string): string | null {
   const pair = [a, b].sort().join("|");
   const rivalries: Record<string, string> = {
@@ -72,10 +67,11 @@ function rivalryLine(a: string, b: string): string | null {
   return rivalries[pair] ?? null;
 }
 
-function victoryLine(name: string): string {
-  const lines = ["¡La victoria es mía!", "Mi fuerza prevaleció.", "Este combate ha terminado.", "¡Aún queda mucho por demostrar!"];
-  return lines[name.length % lines.length];
-}
+/** Presentación: cada luchador habla por turno antes de "¡PELEA!". */
+export const INTRO_TURN = 1.3;
+export const INTRO_TIME = INTRO_TURN * 2 + 0.8;
+/** El ganador posa y dice su frase antes del siguiente combate. */
+const KO_TIME = 3.2;
 
 /** A 3 vs 3 match: each battle is a 1 vs 1 fight; losers are eliminated, winners keep their damage. */
 export class FightEngine {
@@ -252,9 +248,11 @@ export class FightEngine {
     this.shake = Math.max(0, this.shake - dt * 30);
 
     if (this.phase === "intro") {
-      this.message = this.phaseTime < 1.7 ? this.battleLabel() : "¡PELEA!";
+      this.message = this.phaseTime < INTRO_TURN * 2 ? this.battleLabel() : "¡PELEA!";
+      this.presentFighters(dt);
       this.updateFighters(dt, noCommand(), noCommand());
-      if (this.phaseTime >= 2.5) {
+      if (this.phaseTime >= INTRO_TIME) {
+        for (const f of this.fighters) f.presenting = false;
         this.phase = "fight";
         this.phaseTime = 0;
         this.message = "";
@@ -264,7 +262,7 @@ export class FightEngine {
       this.updateProjectiles(dt);
       // Victoria sin recibir daño.
       if (this.roundWinner !== null && this.phaseTime >= 1.1 && this.fighters[this.roundWinner].hp >= this.fighters[this.roundWinner].maxHp) this.message = "¡PERFECTO!";
-      if (this.phaseTime >= 2.2) this.finishBattle();
+      if (this.phaseTime >= (this.roundWinner === null ? 2.2 : KO_TIME)) this.finishBattle();
     } else {
       if (this.config.training) this.refillTraining(dt);
       else this.timeLeft = Math.max(0, this.timeLeft - dt / 1.3); // el reloj sigue en segundos reales
@@ -930,6 +928,34 @@ export class FightEngine {
     }
   }
 
+  /** Frase que se muestra ahora mismo (presentación o victoria). */
+  speech(): { side: 0 | 1; name: string; id: string; text: string; age: number; win: boolean } | null {
+    let side: 0 | 1;
+    let age: number;
+    let win = false;
+    if (this.phase === "intro" && this.phaseTime < INTRO_TURN * 2) {
+      side = this.phaseTime < INTRO_TURN ? 0 : 1;
+      age = this.phaseTime - side * INTRO_TURN;
+    } else if (this.phase === "ko" && this.roundWinner !== null && this.phaseTime >= 0.9) {
+      side = this.roundWinner;
+      age = this.phaseTime - 0.9;
+      win = true;
+    } else return null;
+    const { id, name } = this.fighters[side].char;
+    return { side, id, name, text: win ? winLine(id) : introLine(id), age, win };
+  }
+
+  private presentFighters(dt: number) {
+    const before = this.phaseTime - dt;
+    for (const i of [0, 1] as const) {
+      const start = i * INTRO_TURN;
+      if ((before < start || (i === 0 && before <= 0)) && this.phaseTime >= start) {
+        this.fighters[i].tauntTime = 1.15;
+        this.fighters[i].presenting = true;
+      }
+    }
+  }
+
   private beginRoundEnd(winner: 0 | 1 | null, message: string, sub: string) {
     if (this.phase !== "fight") return;
     this.phase = "ko";
@@ -938,7 +964,7 @@ export class FightEngine {
     this.message = message;
     this.messageSub = winner === null
       ? (sub || `${this.fighters[0].char.name} y ${this.fighters[1].char.name}: combate igualado.`)
-      : `${sub ? `${sub} · ` : ""}${this.fighters[winner].char.name}: ${victoryLine(this.fighters[winner].char.name)} · ${this.fighters[1 - winner].char.name} ha caído.`;
+      : `${sub ? `${sub} · ` : ""}${this.fighters[winner].char.name} gana · ${this.fighters[1 - winner].char.name} ha caído.`;
     this.shake = 22;
     this.hitstop = 0.3;
     this.projectiles = [];
@@ -1000,7 +1026,7 @@ export class FightEngine {
       this.phase = "end";
       this.message = winner === 0 ? "¡VICTORIA!" : "DERROTA";
       const victor = winner === 0 ? this.teams[0].find((f) => !f.eliminated) : this.teams[1].find((f) => !f.eliminated);
-      this.messageSub = victor ? `${victor.char.name}: ${victoryLine(victor.char.name)}` : "El combate ha terminado.";
+      this.messageSub = victor ? `${victor.char.name}: ${winLine(victor.char.id)}` : "El combate ha terminado.";
       if (this.config.player2 === "cpu") {
         recordCpuMatch(this.fighters[1].char.id, winner === 1);
       }

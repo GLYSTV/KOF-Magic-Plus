@@ -1,0 +1,35 @@
+/** Frases propias de cada luchador: [presentación, victoria]. */
+const LINES: Record<string, [string, string]> = {
+  f1: ["La tormenta responde a mi espada.", "El trueno ha dictado sentencia."],
+  f2: ["Intenta moverme, si puedes.", "El hierro no se rompe."],
+  f3: ["El bosque me presta su fuerza.", "La naturaleza siempre vuelve."],
+  f4: ["Arrodíllate ante las sombras.", "Tu luz ya se apagó."],
+  f5: ["Cuidado, que quemo.", "Solo quedan cenizas."],
+  f6: ["Voy con todo desde el primer golpe.", "¡Ese fue mi mejor combate!"],
+  f8: ["La montaña no retrocede.", "Nadie derriba a un campeón."],
+  f9: ["Mi hoja no perdona errores.", "Un solo corte bastó."],
+  f11: ["No me verás venir.", "La cacería terminó."],
+  f12: ["Desenvaino con honor.", "Luchaste bien. Descansa."],
+  f13: ["El invierno llegó por ti.", "Quédate ahí, congelado."],
+  f14: ["¡Renazco para pelear!", "El fuego nunca muere."],
+  f15: ["Ya te tengo en la mira.", "Justo en el blanco."],
+  f16: ["Que la luz juzgue este duelo.", "El cielo ha hablado."],
+  f17: ["Sistemas listos. Objetivo fijado.", "Resultado calculado."],
+  f18: ["Peleo por los que no pueden.", "La justicia prevalece."],
+  f19: ["Las estrellas ya escribieron esto.", "Estaba en las estrellas."],
+  f20: ["¿Escuchas el trueno?", "¡El rayo no falla!"],
+  f21: ["Ya estás en mi sombra.", "Ni siquiera me viste."],
+  f22: ["Sé rápido, o no me alcanzarás.", "Demasiado lento."],
+  f23: ["¡No pienso rendirme!", "¡El valor gana batallas!"],
+  f24: ["Prepárate para el vendaval.", "Te llevó el viento."],
+  f25: ["El universo mira este combate.", "Mi poder no tiene límites."],
+  f26: ["No deseo pelear, pero lo haré.", "Que encuentres la paz."],
+  f30: ["El sol no se inclina ante nadie.", "Brilla el verdadero rey."],
+  f31: ["Cada hilo tiene su destino.", "El tejido está completo."],
+  abaddon: ["El abismo tiene hambre.", "Otra alma para el abismo."],
+  abaddon_ascendido: ["El caos me obedece.", "Todo vuelve al caos."],
+  senor_abismo: ["Devoré reinos. Tú no eres nada.", "Tu reino ha caído."],
+};
+
+export const introLine = (id: string): string => (LINES[id] ?? ["Estoy listo.", ""])[0];
+export const winLine = (id: string): string => (LINES[id] ?? ["", "¡La victoria es mía!"])[1];

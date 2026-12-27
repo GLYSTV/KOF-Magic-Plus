@@ -4,6 +4,7 @@ import { getQuality } from "./quality";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
 import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
+import { INTRO_TURN } from "./engine";
 import { drawStage, drawStageForeground } from "./stage";
 import { drawFighter } from "./model";
 
@@ -153,7 +154,11 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.restore();
   drawImpactSummons(ctx, e.fighters, e.effects, time);
   // Capa 3: luchadores.
-  for (const f of e.fighters) drawPowered(ctx, f, time, lostOf(e, f));
+  const talking = e.speech();
+  for (const f of e.fighters) {
+    if (talking && e.fighters[talking.side] === f) drawPosing(ctx, f, talking, () => drawPowered(ctx, f, time, lostOf(e, f)));
+    else drawPowered(ctx, f, time, lostOf(e, f));
+  }
   // Capa 4: disparos, tajos y chispas finas.
   for (const p of e.projectiles) if (p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake")) drawProjectile(ctx, p, time);
   for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
@@ -167,8 +172,60 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawHUD(ctx, e, dt);
   drawPowerTitle(ctx, e);
   drawMessage(ctx, e);
+  drawSpeech(ctx, e);
   drawFinisherCinematic(ctx, e, time);
   drawHazardWarning(ctx, e, time);
+}
+
+/** Pose común a todos: luz de su color, crece un poco y, si ganó, celebra con saltitos. */
+function drawPosing(ctx: Ctx, f: FightEngine["fighters"][number], s: { age: number; win: boolean }, draw: () => void) {
+  const k = Math.min(1, s.age * 4);
+  const hop = s.win ? Math.abs(Math.sin(s.age * 6)) * 12 * Math.max(0, 1 - s.age / 1.8) : 0;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.42 * k;
+  ctx.translate(f.x, f.y - 90);
+  ctx.scale(1, 1.45);
+  const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 105);
+  glow.addColorStop(0, f.char.palette.glow);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(-105, -105, 210, 210);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(f.x, f.y - hop);
+  ctx.scale(1 + 0.1 * k, 1 + 0.1 * k);
+  ctx.translate(-f.x, -f.y);
+  draw();
+  ctx.restore();
+}
+
+/** Placa con la frase del luchador, abajo y al centro para no tapar a nadie ni a los controles. */
+function drawSpeech(ctx: Ctx, e: FightEngine) {
+  const s = e.speech();
+  if (!s) return;
+  const k = Math.min(1, s.age * 8);
+  const color = s.side === 0 ? "#ef4444" : "#3b82f6";
+  const w = 430;
+  const x = (WIDTH - w) / 2;
+  const y = 462 + (1 - k) * 20;
+  ctx.save();
+  ctx.globalAlpha = k;
+  ctx.fillStyle = "rgba(8,9,14,0.9)";
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 62, 10);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillRect(s.side === 0 ? x + 4 : x + w - 10, y + 8, 6, 46);
+  ctx.textBaseline = "middle";
+  ctx.font = `600 13px ${UI}`;
+  fitText(ctx, `${s.win ? "VICTORIA · " : ""}${s.name.toUpperCase()}`, WIDTH / 2, y + 18, "center", "#fbbf24");
+  ctx.font = `600 20px ${UI}`;
+  fitText(ctx, `«${s.text}»`, WIDTH / 2, y + 42, "center", "#f8fafc");
+  ctx.restore();
 }
 
 function drawFinisherCinematic(ctx: Ctx, e: FightEngine, _time: number) {
@@ -746,7 +803,7 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
 function drawMessage(ctx: Ctx, e: FightEngine) {
   if (!e.message) return;
   // Los anuncios entran en grande y se asientan de golpe.
-  const age = e.message === "¡PELEA!" ? e.phaseTime - 1.2 : e.message === "¡PERFECTO!" ? e.phaseTime - 1.1 : e.phaseTime;
+  const age = e.message === "¡PELEA!" ? e.phaseTime - INTRO_TURN * 2 : e.message === "¡PERFECTO!" ? e.phaseTime - 1.1 : e.phaseTime;
   const pop = 1 + Math.max(0, 1 - age * 7) * 1.2;
   const bad = e.message.includes("K.O") || e.message.includes("DERROTA");
   ctx.save();

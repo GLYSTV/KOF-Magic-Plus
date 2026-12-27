@@ -890,7 +890,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     }
     ctx.restore();
   }
-  if (!reflection && f.tauntTime > 0) {
+  if (!reflection && f.tauntTime > 0 && !f.presenting) {
     // Señal visual compartida por los sprites y el modelo articulado.
     const pulse = 0.85 + 0.15 * Math.sin(t * 18);
     const bx = f.x + f.facing * 38;
