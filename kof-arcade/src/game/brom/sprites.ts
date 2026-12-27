@@ -1,6 +1,10 @@
 import type { Fighter } from "../fighter";
 import { GROUND_Y } from "../types";
 import { BROM_MOVES } from "./config";
+import bodyAtlasUrl from "../brom_sheet.webp";
+import transformUrl from "../brom_trans.webp";
+import effectAtlasUrl from "./effects.webp";
+import reserveUrl from "./idle-reserve.webp?inline";
 
 const FRAME_NAMES = [
   "entrada_01","entrada_02","reposo_01","reposo_02","caminar_01","caminar_02","caminar_03",
@@ -11,19 +15,40 @@ const FRAME_NAMES = [
 type Frame = typeof FRAME_NAMES[number];
 const FX_NAMES = ["corte","anillo","orbe","rayo","ruptura","fuego","onda","impacto","esfera","portal"] as const;
 type Fx = typeof FX_NAMES[number];
-const base = "./sprites/brom/";
-const cache = new Map<string,HTMLImageElement>();
-function image(path:string):HTMLImageElement {
-  let im = cache.get(path);
-  if(!im){ im = new Image();im.decoding="async";im.src=base+path;cache.set(path,im); }
+// Los archivos se importan desde src: Vite genera URLs con hash y las adapta
+// a GitHub Pages, cualquier subdirectorio y Android WebView. No depende de
+// URLs relativas de public/ ni se recurre al antiguo Brom de casco/martillo.
+const cache = new Map<string, HTMLImageElement>();
+function image(url: string): HTMLImageElement {
+  let im = cache.get(url);
+  if (!im) { im = new Image(); im.decoding = "async"; im.src = url; cache.set(url, im); }
   return im;
 }
-const ready=(im:HTMLImageElement)=> im.complete && im.naturalWidth>0;
-const pose=(name:Frame)=>image("frames/"+name+".png");
-export function preloadBromAssets() {
-  FRAME_NAMES.forEach(pose);
-  FX_NAMES.forEach(n=>image("fx/"+n+".png"));
+const ready = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
+const CELL_W = 360, CELL_H = 300, ATLAS_COLS = 5;
+const FX_W = 210, FX_H = 160;
+type Cut = { im: HTMLImageElement; sx: number; sy: number; sw: number; sh: number; frame: Frame };
+const cell = (im: HTMLImageElement, frame: Frame, i: number, sw = CELL_W, sh = CELL_H): Cut =>
+  ({im, frame, sx: (i % ATLAS_COLS) * sw, sy: Math.floor(i / ATLAS_COLS) * sh, sw, sh});
+function pose(frame: Frame): Cut | undefined {
+  const atlas = image(bodyAtlasUrl);
+  if (frame === "transformacion") {
+    const trans = image(transformUrl);
+    if (ready(trans)) return cell(trans, "armadura_infierno", 0);
+    if (ready(atlas)) return cell(atlas, "armadura_infierno", FRAME_NAMES.indexOf("armadura_infierno"));
+  }
+  if (ready(atlas)) return cell(atlas, frame, FRAME_NAMES.indexOf(frame));
+  // La reserva está embebida en el JS. Aunque falle toda la descarga del atlas,
+  // el luchador sigue siendo Brom de pelo blanco, nunca el personaje retirado.
+  const reserve = image(reserveUrl);
+  if (ready(reserve)) return cell(reserve, "reposo_01", 0);
+  return undefined;
 }
+export function preloadBromAssets() {
+  image(reserveUrl); image(bodyAtlasUrl); image(transformUrl); image(effectAtlasUrl);
+}
+// Iniciar decodificación del respaldo mientras se navega por el menú.
+if (typeof Image !== "undefined") image(reserveUrl);
 
 // El eje corresponde al centro corporal, no al centro de la capa o del efecto.
 // Coordenadas sobre los PNG 720x600. Ajustes iniciales, independientes de la caja de golpe.
@@ -73,7 +98,7 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
   if(f.defense?.type==="shield")return {frame:"armadura_infierno"};
   if(f.defense?.type==="counter")return {frame:"reposo_02",angle:-.05};
   if(f.defense?.type==="dodge")return {frame:walk[3-tick(time,16,4)],angle:-.15};
-  if(f.transTime>11.3&&!f.move&&!f.stun)return {frame:"transformacion",scale:1.22};
+  if(f.transTime>11.3&&!f.move&&!f.stun)return {frame:"transformacion",scale:1.04};
   if(f.stun>0||f.flash>0)return {frame:"reposo_02",angle:-.15,dx:-8};
   if(f.move)return actionPose(f);
   if(f.roll>0)return {frame:"salto_03",angle:(1-f.roll/.4)*Math.PI*2,scale:.72};
@@ -90,8 +115,11 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
 /** Recortes RGBA de Brom: no se dibuja texto ni la hoja completa. */
 export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:number,reflection:boolean,lost=false):boolean {
   const state=bromPose(f,time,lost);
-  let im=pose(state.frame), frame=state.frame;
-  if(!ready(im)){frame="reposo_01";im=pose(frame);if(!ready(im))return false;}
+  const selected = pose(state.frame);
+  // Si todavía se está decodificando, el render exclusivo consume el turno;
+  // no se permite al motor de hojas o al cuerpo antiguo dibujar a f2.
+  if (!selected) return true;
+  const {im, sx, sy, sw, sh, frame} = selected;
   const scale=.305*(state.scale??1);
   const w=720*scale,h=600*scale;
   if(!reflection){
@@ -110,16 +138,27 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   const anchor=(ANCHOR[frame]??360)*scale;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   if(f.transTime>0&&!reflection) {ctx.shadowColor="#a626f5";ctx.shadowBlur=7;}
-  ctx.drawImage(im,-anchor,-h,w,h);
-  if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.20;ctx.shadowBlur=0;ctx.drawImage(im,-anchor,-h,w,h);}
+  ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);
+  if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.20;ctx.shadowBlur=0;ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);}
   ctx.restore();
   return true;
 }
 
 /** Efectos independientes: se pintan detrás del cuerpo y a tamaño acotado. */
 export function drawBromFx(ctx:CanvasRenderingContext2D,name:Fx,x:number,y:number,w:number,h:number,alpha:number,flip=1):boolean {
-  const im=image("fx/"+name+".png");
+  const im=image(effectAtlasUrl);
   if(!ready(im))return false;
+  const i=FX_NAMES.indexOf(name);
   ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
-  ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();return true;
+  ctx.drawImage(im,(i%ATLAS_COLS)*FX_W,Math.floor(i/ATLAS_COLS)*FX_H,FX_W,FX_H,-w/2,-h/2,w,h);
+  ctx.restore();return true;
+}
+
+/** Vista previa sin esqueleto genérico ni casco: usa el mismo dibujo del combate. */
+export function drawBromPreview(ctx: CanvasRenderingContext2D): void {
+  const selected = pose("reposo_01");
+  if (!selected) return;
+  const {im,sx,sy,sw,sh,frame}=selected;
+  const scale=.305;
+  ctx.drawImage(im,sx,sy,sw,sh,-(ANCHOR[frame]??360)*scale,-600*scale,720*scale,600*scale);
 }

@@ -1,4 +1,6 @@
 import { drawSprite } from "./sprite";
+import { BROM_ID } from "./brom/config";
+import { drawBromPreview } from "./brom/sprites";
 import { cellOf, drawBody } from "./body";
 import type { CharacterDef } from "./characters";
 import type { Fighter } from "./fighter";
@@ -679,6 +681,7 @@ function drawArm(ctx: Ctx, sh: V, el: V, hand: V, b: number, p: CharacterDef["pa
 }
 
 export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpts) {
+  if (c.id === BROM_ID) { drawBromPreview(ctx); return; }
   const J = solve(pose, o.grounded);
   const p = c.palette;
   const b = c.build;

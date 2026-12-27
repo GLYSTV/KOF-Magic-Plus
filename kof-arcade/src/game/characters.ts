@@ -241,7 +241,7 @@ export const SECRET_BOSSES: CharacterDef[] = [
 
 // nombre|título|brillo|ropa|secundario|pelo|cabeza|arma|extras(c=capa,s=bufanda)|cuerpo
 const ROSTER = `Rey Aldric|Caballero de la Tormenta|60a5fa|1d4ed8|172554|5b3416|crown|sword|c|1.05
-Brom|Titán de Hierro|ef4444|991b1b|450a0a|1c1917|helm|hammer||1.22
+Brom|Emperador de la destrucción|ef4444|991b1b|450a0a|e8e8f2|headband|none|c|1.22
 Vel|Guardián Esmeralda|4ade80|16a34a|14532d|f1f5f9|ponytail|none|s|0.94
 Rey Oscuro|Soberano de Sombras|a855f7|4c1d95|1e1b4b|1e1b4b|hood|staff|c|1.08
 Lyra|Hechicera Ígnea|f97316|b91c1c|450a0a|dc2626|long|none|c|0.9

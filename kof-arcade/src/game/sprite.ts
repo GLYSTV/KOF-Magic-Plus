@@ -44,7 +44,7 @@ function load(url: string): HTMLImageElement {
 /** Descarga por adelantado las hojas de los luchadores del combate. */
 export function preloadSprites(ids: string[]) {
   for (const id of ids) {
-    if (id === BROM_ID) preloadBromAssets();
+    if (id === BROM_ID) { preloadBromAssets(); continue; }
     const sheet = SHEETS[id];
     if (!sheet) continue;
     load(sheet.url);
@@ -141,7 +141,11 @@ export function drawSprite(
   reflection: boolean,
   lost = false,
 ): boolean {
-  if (f.char.id === BROM_ID && drawBromSprite(ctx,f,time,reflection,lost)) return true;
+  // f2 nunca puede entrar en el atlas general ni caer al cuerpo genérico.
+  if (f.char.id === BROM_ID) {
+    drawBromSprite(ctx, f, time, reflection, lost);
+    return true;
+  }
   const sheet = SHEETS[f.char.id];
   const img = sheet ? load(sheet.url) : undefined;
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;
