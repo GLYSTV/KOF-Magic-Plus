@@ -1,0 +1,116 @@
+MAGIC BATTLE ARENA — 10 ESCENARIOS ANIMADOS
+=========================================
+
+FECHA: 26 de diciembre de 2026
+
+Esta actualización se basa en el ZIP entregado por el usuario. No elimina
+personajes, poderes, sprites, voces, escenarios anteriores ni archivos de
+configuración. Las diez imágenes originales de la conversación están en
+src/game/stages-mba/ (PNG de 1672 x 941). Conservan sus bytes originales.
+
+CÓMO PROBAR
+-----------
+1. Descomprimir el ZIP. Mantener la estructura .github/ y kof-arcade/.
+2. Dentro de kof-arcade, ejecutar npm install y npm run dev.
+   Para compilación: npm run build.
+3. Abrir el juego, seleccionar Entrenamiento y un luchador.
+4. En Escenarios están las diez arenas animadas por defecto. El botón
+   Animados / Clásicos alterna entre las nuevas y las diez anteriores.
+5. Seleccionar Barrio callejero, pulsar Entrenar y Comenzar combate.
+6. Durante combate, Pausa permite activar/desactivar "Escenario animado".
+   Esa preferencia queda guardada. No afecta colisiones, ataques ni controles.
+7. Para GitHub, conservar las rutas existentes y subir todos los archivos
+   indicados abajo. Los workflows originales de Android y web se mantienen.
+   El APK no fue compilado ni probado en un teléfono físico en esta sesión.
+
+MOVIMIENTOS INCLUIDOS
+---------------------
+01 Templo: banderas (extremos), vegetación, pétalos y luces de antorchas.
+02 Playa: superficie del mar, olas, palmeras y banderas.
+03 Montañas: cascada, neblina de agua, nubes, vegetación y banderas.
+04 Desierto: arena/polvo, pequeñas corrientes de aire, antorchas y banderas.
+05 Barrio: 17 zonas independientes de espectadores (cabezas/hombros),
+   ropa tendida, vegetación y extremos de banderas.
+06 Ring: movimiento sutil de espectadores en zonas entre cuerdas,
+   sin mover las cuerdas, el ring ni su lona.
+07 Murallas: banderas y antorchas, nubes.
+08 Volcán: lava/cascadas, llamas, humo y cenizas. Las grietas dibujadas
+   en el piso original permanecen estáticas; no se añade resplandor.
+09 Neblina: bancos de neblina móviles, cascadas, fuego y pétalos.
+10 Ring mar: olas, faro, fuego, nubes y vegetación. Ring fijo.
+
+DETALLE TÉCNICO
+---------------
+El sistema Canvas 2D de animatedStage.ts se ejecuta dentro del
+renderizado existente. Las máscaras y pequeños recortes toman sus
+texturas de las imágenes del usuario; no son videos generados ni otras
+imágenes sustitutas. El ambiente se calcula a 24 FPS y se reutiliza entre
+fotogramas del combate. El ciclo ambiental es de 12 segundos. El fondo
+se dibuja en coordenadas fijas de pantalla 960x540; las imágenes se
+escalan al canvas existente. Solo se retiene el caché del escenario
+animado activo. Las animaciones no afectan la simulación de juego o LAN.
+Todos los efectos ambientales nuevos se renderizan detrás de los luchadores.
+Se eliminó el efecto espejo de los luchadores que había en render.ts.
+Se preserva la iluminación dibujada dentro de cada imagen original.
+
+LIMITACIONES
+------------
+Los espectadores de las dos escenas se animan con pequeños movimientos
+del recorte original, con tiempos y fases individuales. No se han generado
+fotogramas en que aplaudan de verdad, doblen brazos o cambien de pose.
+Para eso hacen falta recortes transparentes y secuencias de poses
+adicionales, conservando la identidad de cada persona. No se presenta
+esa aproximación como una animación de aplausos terminada.
+registerStageSprites(id, sprites) permite incorporar esas secuencias más
+adelante: URL del atlas, posición, ancho/alto de pantalla, dimensiones
+del fotograma, columnas, cantidad, FPS y fase.
+El juego conserva sus efectos de cámara, sombras y poderes originales;
+la nueva animación ambiental no añade zoom ni desplazamiento de fondo.
+
+Se verificó la compilación Vite. La comprobación estricta de TypeScript
+del proyecto tiene avisos/errores anteriores en characters.ts, render.ts
+(getGrain sin uso) y sound.ts (comparaciones de ramas inalcanzables).
+No se modificaron las definiciones de luchadores ni los poderes para
+corregir esos problemas ajenos a esta actualización.
+
+ARCHIVOS MODIFICADOS PARA GITHUB (rutas desde kof-arcade/)
+--------------------------------------------------------
+package-lock.json (regenerado para sincronizar las dependencias Capacitor)
+src/components/FightScreen.tsx
+src/components/SelectScreen.tsx
+src/components/select.css
+src/game/render.ts
+src/game/stage.ts
+src/game/types.ts
+src/game/sound.ts (no cerrar el AudioContext compartido al salir del combate)
+
+ARCHIVOS NUEVOS
+---------------
+src/game/animatedStage.ts
+src/game/stages-mba/templo.png
+src/game/stages-mba/playa.png
+src/game/stages-mba/montanas.png
+src/game/stages-mba/desierto.png
+src/game/stages-mba/barrio.png
+src/game/stages-mba/boxeo.png
+src/game/stages-mba/murallas.png
+src/game/stages-mba/volcan.png
+src/game/stages-mba/neblina.png
+src/game/stages-mba/ring_mar.png
+FASE-49-ESCENARIOS-ANIMADOS.txt
+
+No subir node_modules ni dist. Los builds de GitHub los recrearán.
+
+PRUEBAS REALIZADAS
+------------------
+- npm run build: correcto.
+- node scripts/validate-project.mjs: correcto.
+- Chromium: 10 de 10 escenas cambian píxeles en las zonas animadas.
+- Chromium: 10 de 10 escenas coinciden píxel por píxel al inicio y al
+  cabo de 12 segundos; el área del piso no cambia; al desactivar las
+  animaciones el fondo coincide con el original dibujado.
+- Chromium: selección de 10 arenas nuevas y 10 clásicas, inicio de
+  Entrenamiento en Barrio, movimiento y teclas de golpe/especial,
+  y alternancia de la animación desde Pausa. Sin errores JavaScript
+  registrados en esa prueba tras corregir el AudioContext compartido.
+- El contenido original del ZIP se verificó: no faltan archivos.
