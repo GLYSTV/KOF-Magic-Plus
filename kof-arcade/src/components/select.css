@@ -38,3 +38,6 @@
 .sel .sel-back { border: 2px solid #5b8cff; background: linear-gradient(#1d4ed8, #0b1f6b); }
 .sel .sel-go { border: 2px solid #ffd23c; background: linear-gradient(#e11d2e, #7f0d16); font-size: 1.6em; white-space: nowrap; overflow: hidden; }
 .sel .sel-go:disabled { filter: grayscale(.55); opacity: .75; font-size: 1.15em; }
+
+.sel-stage-head { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.sel .sel-stage-switch { font-size:.78em; color:#ffd23c; border:1px solid #ffd23c80; border-radius:4px; padding:2px 5px; white-space:nowrap; }

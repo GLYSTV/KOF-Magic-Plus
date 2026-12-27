@@ -9,7 +9,7 @@ import arqueroPortrait from "../game/arquero_portrait.webp";
 import { NEW_ART } from "../game/newArt";
 import { CHARACTERS, SECRET_BOSSES } from "../game/characters";
 import type { CharacterDef } from "../game/characters";
-import { DIFFICULTIES, STAGES, TEAM_SIZE } from "../game/types";
+import { ANIMATED_STAGES, DIFFICULTIES, STAGES, TEAM_SIZE } from "../game/types";
 import type { Difficulty, Mode, StageDef } from "../game/types";
 
 export interface Setup {
@@ -169,6 +169,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
   const [team1, setTeam1] = useState<number[]>([]);
   const [team2, setTeam2] = useState<number[]>([]);
   const [stage, setStage] = useState(0);
+  const [classicStages, setClassicStages] = useState(false);
   const [diff, setDiff] = useState(1);
   const [bracketSize, setBracketSize] = useState<8 | 16>(8);
   const [secretBossId, setSecretBossId] = useState("");
@@ -304,12 +305,19 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
 
       <div className="sel-bottom">
         <section className="sel-panel">
-          <h2>{isTorneo ? "Recorrido del torneo" : "Escenarios"}</h2>
+          <h2>{isTorneo ? "Recorrido del torneo" : (
+            <span className="sel-stage-head">Escenarios
+              <button type="button" className="sel-stage-switch" onClick={() => {
+                setClassicStages(!classicStages);
+                setStage(classicStages ? 0 : ANIMATED_STAGES.length);
+              }}>{classicStages ? "Clásicos ▸" : "Animados ▸"}</button>
+            </span>
+          )}</h2>
           {isTorneo ? (
             <p className="sel-note">Cada rival es más difícil y el escenario cambia en cada combate.</p>
           ) : (
             <div className="sel-stages">
-              {STAGES.map((st, i) => (
+              {STAGES.map((st, i) => ({ st, i })).filter(({i}) => classicStages ? i >= ANIMATED_STAGES.length : i < ANIMATED_STAGES.length).map(({st, i}) => (
                 <button key={st.id} type="button" title={st.name} aria-label={st.name} onClick={() => setStage(i)} className={`sel-opt ${stage === i ? "on" : ""}`}
                   style={{ background: STAGE_IMAGES[st.id] ? `center / cover url("${STAGE_IMAGES[st.id]}")` : `linear-gradient(${st.skyTop}, ${st.skyBottom} 65%, ${st.ground} 65%)` }} />
               ))}

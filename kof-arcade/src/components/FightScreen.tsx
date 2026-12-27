@@ -6,6 +6,7 @@ import { FightEngine } from "../game/engine";
 import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene } from "../game/render";
+import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { preloadSprites } from "../game/sprite";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { drawTransBars } from "../game/render";
@@ -79,6 +80,7 @@ export default function FightScreen({
   const inputRef = useRef<InputManager | null>(null);
   const [paused, setPaused] = useState(false);
   const [musicOn, setMusicOn] = useState(musicEnabled);
+  const [stageMotion, setStageMotion] = useState(stageMotionEnabled);
   const musicRef = useRef<ArcadeMusic | null>(null);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const tournamentRecorded = useRef(false);
@@ -372,6 +374,9 @@ export default function FightScreen({
         {paused && winner === null && !showMoves && (
           <Overlay>
             <h2 className="text-4xl font-black text-stone-200">Pausa</h2>
+            {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
+              setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
+            }}>{stageMotion ? "Escenario animado: sí" : "Escenario animado: no"}</button>}
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" className={PRIMARY_BTN} onClick={resume}>
                 Continuar
