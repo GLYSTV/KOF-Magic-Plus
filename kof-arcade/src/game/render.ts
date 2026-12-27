@@ -117,8 +117,9 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     const s = Math.min(e.shake * 0.6, 8);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
+  const punch = e.effects.reduce((max, fx) => (fx.kind === "hit" && (fx.size ?? 1) >= 1.8 ? Math.max(max, 1 - fx.t / 0.18) : max), 0);
   ctx.translate(WIDTH / 2, CAM_ANCHOR);
-  ctx.scale(camZoom, camZoom);
+  ctx.scale(camZoom * (1 + punch * 0.045), camZoom * (1 + punch * 0.045));
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time);
 

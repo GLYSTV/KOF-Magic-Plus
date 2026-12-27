@@ -550,7 +550,7 @@ export class FightEngine {
       const strength = move.cost > 0 ? 2 : move.knockdown || move.grab || counter || move.damage >= 13 ? 1 : 0;
       this.shake = Math.max(this.shake, [8, 13, 18][strength]);
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
-      this.hitstop = (move.hits ?? 1) > 1 ? 0.045 : [0.06, 0.1, 0.14][strength];
+      this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
       this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id, strength);
       this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });

@@ -1,3 +1,5 @@
+import { BOSS, CHARACTERS } from "./characters";
+import { ELEMENT_BY_NAME } from "./elements";
 import hit1Sfx from "./voice/hit1.mp3";
 import hit2Sfx from "./voice/hit2.mp3";
 import hit3Sfx from "./voice/hit3.mp3";
@@ -200,7 +202,11 @@ export class ArcadeSound {
     if (this.muted || typeof window === "undefined") return;
     // Golpes grabados; el resto de efectos sigue sintetizado.
     if (kind === "block") return this.sample("block");
-    if (kind === "super") return this.sample("superhit");
+    if (kind === "super") {
+      this.elemental(characterId);
+      return this.sample("superhit");
+    }
+    if (kind === "hit" && strength > 1) this.elemental(characterId, 0.5);
     if (kind === "hit") return this.sample((["hit1", "hit2", "hit3"] as const)[strength] ?? "hit1");
     try {
       const AudioCtor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -258,6 +264,62 @@ export class ArcadeSound {
       }
     } catch {
       // Audio is optional: unsupported devices continue playing silently.
+    }
+  }
+
+  private lastElement = 0;
+
+  /** Sonido propio de cada elemento (sintetizado, sin archivos). */
+  private elemental(id: string, power = 1) {
+    const name = [...CHARACTERS, BOSS].find((c) => c.id === id)?.name ?? "";
+    const el = name === "Rey Aldric" ? "espada" : ELEMENT_BY_NAME[name] ?? "sombra";
+    const ctx = (this.context ??= audioContext());
+    const t = ctx.currentTime;
+    if (t - this.lastElement < 0.14) return; // los golpes múltiples no se amontonan
+    this.lastElement = t;
+
+    const envelope = (node: AudioNode, at: number, len: number, vol: number) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol * power, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      node.connect(g).connect(bus("sfx"));
+    };
+    const tone = (type: OscillatorType, from: number, to: number, len: number, vol: number, delay = 0) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t + delay);
+      o.frequency.exponentialRampToValueAtTime(to, t + delay + len);
+      envelope(o, t + delay, len, vol);
+      o.start(t + delay);
+      o.stop(t + delay + len);
+    };
+    const noise = (type: BiquadFilterType, from: number, to: number, len: number, vol: number) => {
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.setValueAtTime(from, t);
+      f.frequency.exponentialRampToValueAtTime(to, t + len);
+      src.connect(f);
+      envelope(f, t, len, vol);
+      src.start(t);
+    };
+
+    switch (el) {
+      case "fuego": noise("lowpass", 2600, 180, 0.55, 0.5); tone("sawtooth", 130, 45, 0.4, 0.12); break;
+      case "hielo": [2300, 3100, 4200, 2700].forEach((f, i) => tone("sine", f, f * 0.92, 0.22, 0.14, i * 0.05)); noise("highpass", 5000, 7000, 0.2, 0.12); break;
+      case "rayo": for (let i = 0; i < 6; i++) tone("square", 300 + Math.random() * 1800, 90, 0.06, 0.12, i * 0.045); noise("highpass", 3000, 1200, 0.35, 0.3); break;
+      case "sombra": tone("sawtooth", 220, 32, 0.6, 0.22); tone("sine", 110, 28, 0.7, 0.3); break;
+      case "luz":
+      case "arcano": [523, 784, 1047, 1568].forEach((f, i) => tone("triangle", f, f * 1.5, 0.35, 0.1, i * 0.04)); break;
+      case "viento": noise("bandpass", 300, 2600, 0.5, 0.5); break;
+      case "hojas": noise("bandpass", 4200, 1400, 0.35, 0.35); tone("triangle", 320, 160, 0.2, 0.1); break;
+      case "espada": [2600, 3900, 5200].forEach((f) => tone("sine", f, f * 0.97, 0.45, 0.09)); noise("highpass", 6000, 2500, 0.18, 0.25); break;
+      default: tone("square", 900, 700, 0.18, 0.1); tone("square", 1340, 1100, 0.22, 0.07); noise("lowpass", 900, 120, 0.3, 0.4); // metal y tierra
     }
   }
 

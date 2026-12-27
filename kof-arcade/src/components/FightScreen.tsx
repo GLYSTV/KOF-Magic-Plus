@@ -100,7 +100,7 @@ export default function FightScreen({
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
       // Vibración solo al conectar golpes, proporcional a su fuerza.
-      if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate([15, 30, 60][strength] ?? 15);
+      if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
     };
     engine.onEvent = (ev) => {
       setWins(ev.wins);

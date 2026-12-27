@@ -36,6 +36,15 @@ if (!java.includes("LanLinkPlugin")) {
 }
 console.log("Plugin Wi-Fi (LanLink) instalado.");
 
+// Sin este permiso Android ignora navigator.vibrate().
+const manifestFile = path.join(root, "android/app/src/main/AndroidManifest.xml");
+let manifest = fs.readFileSync(manifestFile, "utf8");
+if (!manifest.includes("android.permission.VIBRATE")) {
+  manifest = manifest.replace("</manifest>", '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
+  fs.writeFileSync(manifestFile, manifest);
+}
+console.log("Permiso de vibración listo.");
+
 // Icono de la aplicación.
 fs.cpSync(path.join(root, "native/android/res"), path.join(root, "android/app/src/main/res"), { recursive: true });
 console.log("Icono instalado.");
