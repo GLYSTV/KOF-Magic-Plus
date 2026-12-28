@@ -103,7 +103,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             U, o <Keys>F</Keys>
           </li>
           <li>
-            <b>Desesperación:</b> ↓↙← ↓↙← + J/U con 2 POW (los jefes tienen requisitos propios). En MAX: 1 POW. <Keys>F</Keys> es un atajo que prioriza el ataque más fuerte disponible.
+            <b>Desesperación:</b> ↓↙← ↓↙← + J/U con 2 POW (los jefes tienen requisitos propios). En MAX: 1 POW. <Keys>F</Keys> sola hace el súper normal; abajo + <Keys>F</Keys> el Desesperado (Brom: atrás + <Keys>F</Keys>).
           </li>
           <li>
             <b>MAX2:</b> modo MAX, vida al 20% o menos y 1 POW: ↓↙← ↓↙← + U+I. El modo MAX termina.
