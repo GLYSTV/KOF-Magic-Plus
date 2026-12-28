@@ -77,6 +77,7 @@ function actionPose(f:Fighter):PoseState {
     case BROM_MOVES.abyss: return pair("garra_carmesi","puno_tirano");
     case BROM_MOVES.rupture: return startup?{frame:"rodilla_imperial",crouch:true}:{frame:active?"puno_tirano":"reposo_02",crouch:active,angle:active?.12:0};
     case BROM_MOVES.rush: return startup?{frame:"caminar_02",angle:.10}:active?{frame:"salto_01",angle:.08,dx:10}:{frame:"caminar_03"};
+    case BROM_MOVES.eclipse: return startup?{frame:t<m.startup*.58?"entrada_02":"armadura_infierno",angle:-.02}:{frame:active?"garra_carmesi":"reposo_02",angle:active?.07:0};
     case BROM_MOVES.orb:
     case BROM_MOVES.super: return pair("esfera_condenacion","puno_tirano","reposo_01");
     case BROM_MOVES.dominion: return pair("garra_carmesi","puno_tirano");

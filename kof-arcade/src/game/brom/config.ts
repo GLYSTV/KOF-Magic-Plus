@@ -9,6 +9,7 @@ export const BROM_MOVES = {
   orb: "brom-esfera-condenacion",
   super: "brom-colera-carmesi",
   ultimate: "brom-juicio-emperador",
+  eclipse: "brom-eclipse-carmesi",
   dominion:"brom-dominio-abismo",
   descent:"brom-descenso-carmesi",
   charge:"brom-muro-carmesi",
@@ -16,6 +17,7 @@ export const BROM_MOVES = {
 export const BROM_TRANSFORMATION = "Emperador del Abismo";
 export const BROM_DEFENSES = ["Armadura del Infierno", "Contraataque Imperial", "Escape del Abismo"] as const;
 export const BROM_RUPTURE_RANGE = 310;
+export const BROM_ECLIPSE_RANGE = 420;
 const QCF: Dir[] = ["D","DF","F"];
 const QCB: Dir[] = ["D","DB","B"];
 const DP: Dir[] = ["F","D","DF"];
@@ -89,6 +91,14 @@ export function applyBrom(c: CharacterDef): CharacterDef {
     defenses:[...BROM_DEFENSES], comboRoute:["jab","hook","kick",BROM_MOVES.rush],
     specials,super:superMove,desperation:ultimateMove,
     advanced:[
+      // Súper independiente: la esfera cae en un punto fijo, marcado desde
+      // el inicio. La detonación usa una sola caja de impacto escapable.
+      projectile(c.super,{
+        id:BROM_MOVES.eclipse,name:"Eclipse Carmesí",button:"super",motion:DOUBLE_QCF,window:1,
+        cost:POWER_STOCK,startup:.92,active:.10,recovery:.60,damage:46,hitstun:.53,blockstun:.30,knockback:310,energy:0,
+        projectile:{speed:0,y:62,w:128,h:124,core:"#fff0ba",glow:"#d52aff",shape:"eclipse",life:.10},
+        launch:-420,knockdown:true,pose:{windup:{lean:-.12,fArm:[2.5,2.8]},hit:{lean:.20,fArm:[1.8,2]}}
+      }),
       strike(a,{id:BROM_MOVES.dominion,name:"Dominio del Abismo",button:"punch",stance:"stand",motion:null,rotation:360,heavyOnly:true,
         cost:0,startup:.13,active:.12,recovery:.48,damage:16,hitstun:.42,blockstun:0,knockback:260,energy:10,grab:true,unblockable:true,knockdown:true,wallBounce:true,box:{xo:0,yt:120,w:77,h:112},pose:fistPose}),
       strike(k,{id:BROM_MOVES.descent,name:"Descenso Carmesí",button:"punch",stance:"air",motion:QCF,heavyOnly:true,

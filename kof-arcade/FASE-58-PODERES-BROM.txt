@@ -1,0 +1,60 @@
+MAGIC BATTLE ARENA — FASE 58: PODERES EXPLOSIVOS DE BROM
+Actualización acumulativa de las fases 50–58. No es el juego completo.
+
+1. JUICIO DEL EMPERADOR — REMATE EXPLOSIVO
+    F (2 POW, o transformación con definitivo disponible) cerca del rival.
+    También doble cuarto hacia atrás + A/C.
+    Conserva 25 contactos físicos, elevación, caída de pie con mareo y
+    rayo final (impacto 26). El rayo ahora tiene núcleo ancho de energía,
+    tres hélices eléctricas, una gran corona de energía, explosión carmesí,
+    chispas, ondas expansivas y un rebote más fuerte del rival.
+    Se conserva el mismo daño de cada nivel del remate; no se agregan
+    impactos de daño ficticios. El estallido solo nace al contacto real.
+    Sonido de detonación original sintetizado y vibración compatible.
+
+2. ECLIPSE CARMESÍ — NUEVO SÚPER INDEPENDIENTE
+    Comando fácil en móvil: mantener ABAJO en palanca y pulsar F.
+    Comando clásico: ↓ ↘ → ↓ ↘ → + B o D (mirando a la derecha).
+    Invertir izquierda/derecha al mirar al otro lado.
+    No sustituye a Cólera Carmesí, Esfera, Ruptura ni Juicio.
+    Consume 1 POW, gratis en MAX neutral (con la reducción de daño de MAX).
+    Fuera de MAX, SC permitido desde especial confirmado marcado SC,
+    con coste de 2 POW. Durante MAX, el Super Cancel cuesta 1 POW.
+    Brom conjura un sol oscuro violeta y dorado sobre el punto marcado.
+    La esfera desciende y detona verticalmente; la zona no sigue al rival.
+    Alcance máximo de marcado: 420 unidades de escenario; caja activa
+    128 × 124. Un impacto del 25 % de vida máxima sin modificadores,
+    derribo y lanzamiento. Es bloqueable; se puede escapar de la zona,
+    esquivar o interrumpir a Brom antes de que termine la preparación.
+    No consume el Juicio gratuito de la transformación.
+    Aparece en Movimientos de Brom. La IA también puede usarlo a distancia.
+    El estallido, sonido y vibración ocurren al detonar, aunque falle.
+
+3. SE CONSERVA FASE 57
+    Tamaño fijo de los 26 luchadores, guardias de pie/agachado,
+    postura agachada neutral y animaciones de A/B/C/D.
+    No es un paquete de sprites nuevos: los poderes se dibujan por
+    capas con Canvas y las poses reutilizan el atlas original de Brom.
+    Los efectos grandes quedan detrás de los luchadores para verlos.
+
+INSTALACIÓN
+    Extrae el ZIP; mezcla la carpeta kof-arcade/ en la misma carpeta
+    existente del proyecto GitHub KOF-Magic-Plus. Reemplaza los archivos
+    con las mismas rutas, no borres archivos ajenos.
+    Sube los cambios a GitHub como las fases anteriores, espera la
+    publicación y recarga GitHub Pages (o abre en incógnito).
+    En móvil debe mostrarse Fase 58.
+    Para multijugador, ambos teléfonos deben actualizarse (protocolo 7).
+    El ZIP no es un APK ni instala ni publica automáticamente el juego.
+
+VERIFICACIÓN
+    Vite build correcto. Se mantiene una comprobación TypeScript previa
+    (getGrain no utilizado en render.ts); los diagnósticos anteriores
+    de código inalcanzable de audio fueron corregidos.
+    130 comprobaciones previas del motor, control y render pasaron.
+    14 pruebas F58 adicionales: comandos, ambos lados, coste, MAX,
+    daño, bloqueo, escape, interrupción, ráfaga 26, sincronización y audio.
+    Canvas RGBA real: seis escenas de los nuevos poderes revisadas.
+    Canvas RGBA de F57: 26 luchadores, posturas y escala conservadas.
+    Audio generado en Web Audio: se verifican eventos del motor, no se
+    escuchó en un teléfono real. Tampoco prueba física Android ni despliegue.

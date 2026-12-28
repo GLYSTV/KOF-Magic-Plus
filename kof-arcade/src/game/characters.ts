@@ -5,7 +5,7 @@ import { diversify } from "./variety";
 import { applyStyle } from "./styles";
 import { applySpecs } from "./specs";
 import { addPhysical } from "./physical";
-import { applyBrom } from "./brom/config";
+import { applyBrom, BROM_MOVES } from "./brom/config";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -26,7 +26,7 @@ export interface ProjectileDef {
   h: number;
   core: string;
   glow: string;
-  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb" | "quake";
+  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb" | "quake" | "eclipse";
   life: number;
 }
 
@@ -533,7 +533,10 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     input: motionLabel(m),
     note: `${i >= 4 ? (i === 4 ? "Z" : "X") + " teclado · poder físico" : `${QUICK_KEYS[i] ?? "—"} (rápido)`}${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}${m.superCancelable ? " · SC" : ""}`,
   }));
-  for (const m of c.advanced ?? []) list.push({name:m.name,input:motionLabel(m),note:"Técnica avanzada exclusiva" + (m.reflectProjectiles ? " · refleja proyectiles" : "")});
+  for (const m of c.advanced ?? []) {
+    if (m.id===BROM_MOVES.eclipse) list.push({name:m.name,input:"↓ + F o ↓ ↘ → ↓ ↘ → + B/D",note:"1 POW (gratis en MAX neutral) · esfera descendente · zona marcada y esquivable"});
+    else list.push({name:m.name,input:motionLabel(m),note:"Técnica avanzada exclusiva" + (m.reflectProjectiles ? " · refleja proyectiles" : "")});
+  }
   if (c.id === "f2") list.unshift(
     {name:"Puño del Tirano",input:"A / J",note:"Golpe rápido para abrir combos"},
     {name:"Garra Carmesí",input:"C / U",note:"Golpe diagonal pesado"},
@@ -544,7 +547,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({
     name: c.desperation.name,
     input: "↓ ↙ ← ↓ ↙ ← + A/C",
-    note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + rayo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
+    note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + rayo explosivo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
   });
   list.push({name:c.desperation.name+" · MAX",input:"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
   list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});

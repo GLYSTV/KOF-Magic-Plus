@@ -39,7 +39,7 @@ export interface Effect {
   x: number;
   y: number;
   t: number;
-  kind: "hit" | "block" | "shot" | "super" | "max";
+  kind: "hit" | "block" | "shot" | "super" | "max" | "bromBlast" | "bromEclipse";
 }
 
 export interface Popup {
@@ -128,7 +128,7 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist", characterId?: string, strength?: number) => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast", characterId?: string, strength?: number) => void) | null = null;
   onMagic: ((kind: "transform" | "power") => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
@@ -390,9 +390,18 @@ export class FightEngine {
       const f = this.fighters[idx];
       const m = f.wantShot;
       if (!m) continue;
-      const x = m.id === BROM_MOVES.rupture && f.bromRuptureX !== null ? f.bromRuptureX : f.x + f.facing * 46;
-      this.projectiles.push(new Projectile(m, idx, x, f.facing));
-      this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
+      const eclipse=m.id===BROM_MOVES.eclipse;
+      const x = eclipse && f.bromEclipseX!==null ? f.bromEclipseX :
+        m.id === BROM_MOVES.rupture && f.bromRuptureX !== null ? f.bromRuptureX : f.x + f.facing * 46;
+      const dir=eclipse?(x>=f.x?1:-1):f.facing;
+      this.projectiles.push(new Projectile(m, idx, x, dir));
+      if(eclipse){
+        // Detona en el lugar marcado, incluso si el adversario lo esquiva.
+        // El daño real sigue dependiendo de la caja del proyectil.
+        this.effects.push({x,y:GROUND_Y-62,t:0,kind:"bromEclipse",who:f.char.name,color:"#d52aff",ult:true});
+        this.shake=Math.max(this.shake,10);
+        this.onSound?.("eclipseBlast",f.char.id,2);
+      }else this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
       if (f.transTime > 0 && f.char.id !== BROM_ID) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
       f.wantShot = null;
       this.onMagic?.("power");
@@ -625,7 +634,7 @@ export class FightEngine {
       this.shake = Math.max(this.shake, [8, 13, 18][strength]);
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
-      this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
+      if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
       this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
@@ -704,9 +713,9 @@ export class FightEngine {
     // Golpes terrestres, elevación y cuatro contactos aéreos. Antes del
     // rayo, el rival vuelve exactamente al suelo y permanece DE PIE.
     def.x = t < launch ? targetNear : t < land ? nextTarget
-      : t < beamHit ? seq.landingX : clampX(seq.landingX + seq.dir*85*knock);
+      : t < beamHit ? seq.landingX : clampX(seq.landingX + seq.dir*145*knock);
     def.y = t < launch ? GROUND_Y : t < land ? GROUND_Y - 126*4*air*(1-air)
-      : t < beamHit ? GROUND_Y : GROUND_Y - 37*Math.sin(Math.PI*knock);
+      : t < beamHit ? GROUND_Y : GROUND_Y - 72*Math.sin(Math.PI*knock);
     const local=t-BROM_SEQUENCE.hits[bromStrikeIndex(t)];
     const recoil=t<=lastStrike+.12?Math.max(0,Math.min(1,local/.115))*9:0;
     const closeX=clampX(def.x-seq.dir*(bromStrikeGap(strike)+recoil));
@@ -740,12 +749,18 @@ export class FightEngine {
       this.comboDamage[seq.attacker] += hp-def.hp;
       this.comboShow[seq.attacker] = 1.6;
       def.flash = .12;
-      this.shake = Math.max(this.shake,last?12:3.5);
-      this.hitstop = last?.10:.038;
-      this.onSound?.(last?"super":"hit",att.char.id,last?2:1);
+      this.shake = Math.max(this.shake,last?21:3.5);
+      this.hitstop = last?.13:.038;
+      this.onSound?.(last?"bromBlast":"hit",att.char.id,last?2:1);
       const attack = BROM_STRIKES[hit];
       const contactHeight=last?84:attack==="knee"?62:attack==="kick"?96:attack==="uppercut"?105:attack==="hook"?103:87;
-      this.effects.push({x:def.x-seq.dir*17,y:def.y-contactHeight,t:0,kind:"hit",size:last?1.25:.70,who:att.char.name,color:att.char.palette.glow,ult:last});
+      this.effects.push({x:def.x-seq.dir*17,y:def.y-contactHeight,t:0,kind:"hit",size:last?1.8:.70,who:att.char.name,color:att.char.palette.glow,ult:last});
+      if(last){
+        // Segunda capa exclusivamente visual: una detonación fija, no
+        // otro golpe. El contador y el daño conservan 26 contactos.
+        this.effects.push({x:seq.landingX,y:GROUND_Y-84,t:0,kind:"bromBlast",who:att.char.name,color:"#ff3159",ult:true});
+        this.flashTime=Math.max(this.flashTime,.21);this.flashColor="#ff628b";
+      }
       def.gainPower(.6);
       def.gainTrans(.6);
     }

@@ -59,7 +59,7 @@ export type Clip = keyof typeof CLIPS;
 // Luchadoras (ids del elenco): Lyra, Glacia, Carmesí, Sombra Letal, Reina del Hielo, Cyra, Hechicera, Serena, Ángel, Psíquica y Nayra.
 const FEMALE = new Set(["f5", "f7", "f9", "f11", "f13", "f17", "f19", "f22", "f26", "f28", "f31"]);
 
-type SoundKind = "hit" | "block" | "super" | "hazard" | "assist";
+type SoundKind = "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast";
 
 /** Tiny synthesized arcade SFX: no external files, network or Android permissions. */
 export class ArcadeSound {
@@ -200,8 +200,35 @@ export class ArcadeSound {
     }
   }
 
+  /** Estallido original sintetizado: golpe seco, grave descendente y
+   * cola de ruido filtrado. No es música ni requiere otro archivo. */
+  private detonation(eclipse:boolean){
+    try{
+      const ctx=(this.context??=audioContext());
+      if(ctx.state==="suspended")void ctx.resume();
+      const now=ctx.currentTime,len=eclipse?.44:.55;
+      const out=bus("sfx");
+      this.fx(eclipse?138:105,36,len,"triangle",.26);
+      this.fx(eclipse?490:210,eclipse?82:48,.19,"sawtooth",.085);
+      const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate);
+      const data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++){
+        const u=i/data.length;
+        // Una cola rápida y otra más grave, evitando cortes y saturación.
+        data[i]=(Math.random()*2-1)*(Math.exp(-u*15)*.72+Math.exp(-u*5)*.28);
+      }
+      const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      noise.buffer=buffer;filter.type="lowpass";
+      filter.frequency.setValueAtTime(eclipse?2600:1800,now);
+      filter.frequency.exponentialRampToValueAtTime(eclipse?360:230,now+len);
+      gain.gain.setValueAtTime(.31,now);gain.gain.exponentialRampToValueAtTime(.001,now+len);
+      noise.connect(filter).connect(gain).connect(out);noise.start(now);noise.stop(now+len);
+    }catch{/* Audio opcional. */}
+  }
+
   play(kind: SoundKind, characterId = "", strength = 0) {
     if (this.muted || typeof window === "undefined") return;
+    if(kind==="bromBlast"||kind==="eclipseBlast"){this.detonation(kind==="eclipseBlast");return;}
     // Golpes grabados; el resto de efectos sigue sintetizado.
     if (kind === "block") return this.sample("block");
     if (kind === "super") {
@@ -224,46 +251,20 @@ export class ArcadeSound {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       const filter = ctx.createBiquadFilter();
-      const profile = kind === "super" ? [115, 42, 0.24, "sawtooth"] : kind === "hazard" ? [72, 28, 0.32, "triangle"] : kind === "assist" ? [330, 120, 0.18, "sine"] : kind === "block" ? [520, 190, 0.09, "square"] : [190, 75, 0.11, "triangle"];
+      const profile = kind === "hazard" ? [72, 28, 0.32, "triangle"] : [330, 120, 0.18, "sine"];
       osc.type = profile[3] as OscillatorType;
       osc.frequency.setValueAtTime((profile[0] as number) * tone, now);
       osc.frequency.exponentialRampToValueAtTime(Math.max(25, (profile[1] as number) * tone), now + (profile[2] as number));
       filter.type = "lowpass";
-      filter.frequency.value = kind === "super" ? 900 : 1800;
+      filter.frequency.value = 1800;
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(kind === "super" ? 0.22 : 0.12, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + (profile[2] as number));
       osc.connect(filter).connect(gain).connect(bus("sfx"));
       osc.start(now);
       osc.stop(now + (profile[2] as number) + 0.02);
 
-      if (kind === "hit" || kind === "super" || kind === "block") {
-        // Chasquido de ruido y, en golpes fuertes, un grave que da sensación de peso.
-        const len = kind === "block" ? 0.04 : [0.06, 0.1, 0.16][strength] ?? 0.06;
-        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-        const band = ctx.createBiquadFilter();
-        band.type = "bandpass";
-        band.frequency.value = kind === "block" ? 2600 : [1500, 950, 650][strength] ?? 1500;
-        const level = ctx.createGain();
-        level.gain.value = kind === "block" ? 0.12 : [0.22, 0.34, 0.45][strength] ?? 0.22;
-        noise.connect(band).connect(level).connect(bus("sfx"));
-        noise.start(now);
-        if (kind !== "block" && strength > 0) {
-          const low = ctx.createOscillator();
-          const vol = ctx.createGain();
-          low.frequency.setValueAtTime(110, now);
-          low.frequency.exponentialRampToValueAtTime(38, now + 0.18);
-          vol.gain.setValueAtTime(strength > 1 ? 0.4 : 0.25, now);
-          vol.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-          low.connect(vol).connect(bus("sfx"));
-          low.start(now);
-          low.stop(now + 0.22);
-        }
-      }
+
     } catch {
       // Audio is optional: unsupported devices continue playing silently.
     }

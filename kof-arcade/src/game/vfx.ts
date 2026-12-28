@@ -314,7 +314,7 @@ function ultimatePhase(f: Fighter) {
 let dim = 0;
 /** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
-  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || f.move?.id === BROM_MOVES.ultimate) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
+  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse)) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
   dim += ((on ? 0.2 : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
@@ -349,6 +349,8 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
         // La descarga real solo se pinta en bromCinematicBack, después de
         // la caída. No inventar una explosión si el rival bloqueó el puño.
       }
+      if(m?.id===BROM_MOVES.eclipse&&f.bromEclipseX!==null&&f.moveTime<m.startup)
+        bromEclipseCharge(ctx,f,f.bromEclipseX,t);
       if(m?.id===BROM_MOVES.rush && f.moveTime>=m.startup && f.moveTime<m.startup+m.active)
         drawBromFx(ctx,"rayo",f.x-f.facing*38,f.y-65,120,100,.52,f.facing);
       if(f.defense?.type==="dodge")
@@ -401,6 +403,10 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
   for (const fx of e.effects) {
     const k = clamp(fx.t / (fx.ult ? 0.85 : 0.5));
     const style = styleOf(fx.who ?? "");
+    if(fx.kind==="bromBlast"||fx.kind==="bromEclipse"){
+      bromDetonation(ctx,fx);
+      continue;
+    }
     if (fx.kind === "hit" && fx.who === "Brom" && (fx.size ?? 1) >= 1.8) { drawBromFx(ctx,"impacto",fx.x,fx.y,100,104,.68*(1-k)); }
     else if (fx.kind === "hit" && (fx.size ?? 1) >= 1.8) backdrop(ctx, style, fx.x, fx.color ?? "#ffc14d", k, Math.min(1, (1 - k) * 1.6), t, fx.ult ? 1.25 : 0.85);
     else if (fx.kind === "super" && fx.who) {
@@ -467,44 +473,167 @@ function impact(ctx: Ctx, fx: Effect) {
   }
 }
 
-/** Rayo original de Brom: se carga y viaja únicamente entre los luchadores.
- * El núcleo y la estela se pintan detrás para no ocultar sus siluetas. */
+/** Eclipse: un sol negro comprimido en un portal, con una caída vertical
+ * que coincide con el instante de la caja activa. El círculo del suelo
+ * permanece fijo y deja ver qué zona debe abandonar el rival. */
+function bromEclipseCharge(ctx:Ctx,f:Fighter,x:number,t:number){
+  const m=f.move!;
+  const q=clamp(f.moveTime/m.startup), fall=clamp((q-.52)/.48), cy=GROUND_Y-244+182*fall*fall;
+  const r=16+20*clamp(q/.52)+9*fall;
+  ctx.save();
+  groundRing(ctx,x,64,"#d52aff",4,.86);
+  groundRing(ctx,x,44+12*q,"#ffe18a",1.5,.75);
+  // Dientes del sello: el marcador no se mueve aunque el rival se aleje.
+  for(let i=0;i<8;i++){
+    const a=i*TAU/8+t*.8;
+    const gx=x+Math.cos(a)*60, gy=GROUND_Y+Math.sin(a)*10;
+    poly(ctx,[gx-4,gy,gx,gy-6,gx+4,gy,gx,gy+3],"#edb3ff");
+  }
+  // Portal separado del cuerpo y esfera de energía con núcleo oscuro.
+  const portalY=GROUND_Y-244;
+  halo(ctx,x,portalY,60,35,"#aa28ff",.46*(1-fall));
+  ctx.globalAlpha=.90*(1-fall);
+  ctx.strokeStyle="#b348ff";ctx.lineWidth=4;
+  ctx.beginPath();ctx.ellipse(x,portalY,46+q*11,12,0,0,TAU);ctx.stroke();
+  ctx.globalAlpha=1;
+  if(fall>0){
+    const tail=45+60*fall;
+    for(let i=-1;i<=1;i++) glowLine(ctx,[x+i*12,cy-tail,x+i*20,cy-tail*.45,x,cy],"#9e27f6","#ffe3ff",3+fall*2,.56);
+  }
+  const g=ctx.createRadialGradient(x-r*.18,cy-r*.22,r*.08,x,cy,r*1.55);
+  g.addColorStop(0,"#15051a");g.addColorStop(.47,"#260938");g.addColorStop(.60,"#7d1ce6");g.addColorStop(.69,"#f6aaff");g.addColorStop(.75,"#ffecb5");g.addColorStop(.82,"#a72cfa");g.addColorStop(1,"rgba(121,25,218,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,cy,r*1.55,0,TAU);ctx.fill();
+  for(let i=0;i<many(6);i++){
+    const a=t*5+i*TAU/6,rr=r+12+8*rnd(i);
+    glowLine(ctx,[x+Math.cos(a)*rr,cy+Math.sin(a)*rr,x+Math.cos(a+.5)*r*.9,cy+Math.sin(a+.5)*r*.9,x+Math.cos(a+.7)*r*.62,cy+Math.sin(a+.7)*r*.62],"#e04aff","#fff0b7",2,.78);
+  }
+  halo(ctx,f.x+f.facing*20,f.y-115,50,48,"#ad31ff",.45*(1-fall));
+  ctx.restore();
+}
+
+/** Explosión localizada, únicamente visual. Todos los elementos sólidos
+ * se dibujan DETRÁS de los personajes; las chispas delanteras son finas. */
+function bromDetonation(ctx:Ctx,fx:Effect){
+  const eclipse=fx.kind==="bromEclipse",k=clamp(fx.t/.85);
+  const fade=(1-k)*(1-k), burst=1-Math.pow(1-k,3);
+  const x=fx.x,y=fx.y, hot=eclipse?"#f6d4ff":"#fff0ba",c=eclipse?"#b329ff":"#ff3159",outer=eclipse?"#5622dc":"#9b22e8";
+  ctx.save();
+  // Nubes radiales luminosas con centro que se disipa, sin cubrir toda la pantalla.
+  halo(ctx,x,y-22,75+burst*140,65+burst*125,outer,.94*fade);
+  // Corona dentada de energía: silueta clara incluso sobre escenarios
+  // muy iluminados. Forma radial en Juicio, vertical en Eclipse.
+  const crown=38+burst*(eclipse?103:153),cy0=y-21*burst;
+  const flare=(1-k)*Math.min(1,.62+k*6);
+  for(const [scale,color,opacity] of [[1.15,outer,.76],[.91,c,.92],[.56,hot,.84]] as [number,string,number][]){
+    const pts:number[]=[];
+    for(let i=0;i<32;i++){
+      const a=i*TAU/32;
+      const radius=crown*scale*(i%2===0?.93+.32*rnd(i):.54+.16*rnd(i+6));
+      const sx=eclipse?.75:1.24,sy=eclipse?1.40:1.04;
+      pts.push(x+Math.cos(a)*radius*sx,cy0+Math.sin(a)*radius*sy);
+    }
+    ctx.globalAlpha=flare*opacity;poly(ctx,pts,color);
+  }
+  ctx.globalAlpha=1;
+  for(let i=0;i<many(10);i++){
+    const a=i*TAU/many(10), r=18+burst*(62+34*rnd(i+4));
+    const cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r*.72-35*burst;
+    halo(ctx,cx,cy,34+35*burst,31+37*burst,i%3===0?outer:c,.80*fade);
+  }
+  // Núcleo al instante de contacto: cae a cero rápidamente; no hay parpadeo.
+  if(k<.48){
+    const r=31+burst*92, light=1-k/.48;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r*1.6);
+    g.addColorStop(0,hot);g.addColorStop(.35,hot);g.addColorStop(.6,c);g.addColorStop(1,"rgba(130,30,220,0)");
+    ctx.globalAlpha=.96*light;ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(x,y,r*1.6,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  }
+  if(eclipse){
+    // Una detonación VERTICAL, distinta al haz horizontal.
+    for(let i=-2;i<=2;i++){
+      const h=(136+45*rnd(i+23))*Math.sin(Math.PI*Math.min(1,k+.20));
+      const base=x+i*15;
+      tongue(ctx,base,GROUND_Y,18+burst*10,h,Math.sin(i*2)*24,outer,hot,.65*fade);
+    }
+  }else{
+    // Las lenguas del estallido empujan hacia arriba, con bordes de fuego.
+    for(let i=-2;i<=2;i++)tongue(ctx,x+i*22,y+45,18,65+burst*82,Math.sin(i*2)*28,c,hot,.6*fade);
+  }
+  for(let i=0;i<3;i++){
+    const q=clamp(k*1.4-i*.13);
+    if(q<=0||q>=1)continue;
+    const rr=35+q*(eclipse?164:255);
+    ctx.globalAlpha=(1-q)*.9;
+    ctx.strokeStyle=i===0?hot:c;ctx.lineWidth=6-i;
+    ctx.beginPath();ctx.ellipse(x,y,rr,rr*(eclipse?.85:.68),0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=1;
+    groundRing(ctx,x,rr,i===0?hot:outer,6-i,(1-q)*.90);
+  }
+  // Esquirlas de energía y rayo quebrado que salen de la explosión.
+  const n=many(22);
+  for(let i=0;i<n;i++){
+    const a=i*TAU/n+rnd(i)*.45;
+    const inner=28+burst*(90+77*rnd(i+19)),len=(28+57*rnd(i+36))*fade;
+    glowLine(ctx,[x+Math.cos(a)*inner,y+Math.sin(a)*inner*.80-17*burst,
+      x+Math.cos(a)*(inner+len),y+Math.sin(a)*(inner+len)*.80-17*burst],i%3===0?outer:c,hot,2.9,fade*.83);
+  }
+  ctx.restore();
+}
+
+/** Rayo del Juicio: núcleo grueso, bordes turbulentos y hélices de
+ * electricidad entre las manos de Brom y el punto de impacto confirmado. */
 function bromCinematicBack(ctx: Ctx, e: FightEngine, t: number) {
   const seq = e.bromDesperation;
   if (!seq) return;
   const f = e.fighters[seq.attacker], rival = e.fighters[1-seq.attacker];
   const age = seq.time;
-  const dx = f.facing, y = f.y - 91;
+  const dx = seq.dir, y = f.y - 91;
   const from = f.x + dx * 54;
   if (age >= BROM_SEQUENCE.land && age < BROM_SEQUENCE.beamStart) {
     const q = clamp((age-BROM_SEQUENCE.land)/(BROM_SEQUENCE.beamStart-BROM_SEQUENCE.land));
-    const r = 12+q*19;
+    const r = 14+q*28;
     ctx.save();
     const g=ctx.createRadialGradient(from,y,0,from,y,r*1.8);
-    g.addColorStop(0,"#fff3ff");g.addColorStop(.25,"#fbb2ff");g.addColorStop(.54,"#f43f83");g.addColorStop(1,"rgba(145,35,255,0)");
+    g.addColorStop(0,"#fff8df");g.addColorStop(.25,"#ffe9b0");g.addColorStop(.50,"#ff3b59");g.addColorStop(.72,"#b92bff");g.addColorStop(1,"rgba(145,35,255,0)");
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(from,y,r*1.8,0,TAU);ctx.fill();
-    for(let i=0;i<many(6);i++){
-      const a=t*7+i*TAU/6;
-      const rr=r+18+(1-q)*24;
-      glowLine(ctx,[from+Math.cos(a)*rr,y+Math.sin(a)*rr,from+Math.cos(a+.6)*r,y+Math.sin(a+.6)*r,from,y],"#b43bff","#ffefff",2,.58);
+    for(let i=0;i<many(10);i++){
+      const a=t*7+i*TAU/10,rr=r+24+(1-q)*22;
+      glowLine(ctx,[from+Math.cos(a)*rr,y+Math.sin(a)*rr,from+Math.cos(a+.6)*r,y+Math.sin(a+.6)*r,from,y],"#bd3bff","#fff1da",2.6,.69);
     }
+    groundRing(ctx,f.x,47+q*45,"#ff4d71",3,.62);
     ctx.restore();return;
   }
   if(age < BROM_SEQUENCE.beamStart || age > BROM_SEQUENCE.beamEnd) return;
   const reach=clamp((age-BROM_SEQUENCE.beamStart)/(BROM_SEQUENCE.beamHit-BROM_SEQUENCE.beamStart));
-  const fade=clamp((BROM_SEQUENCE.beamEnd-age)/.18);
-  const tip=from+(rival.x-from)*reach, tipY=y+(rival.y-84-y)*reach;
+  const fade=age<BROM_SEQUENCE.beamHit?1:clamp((BROM_SEQUENCE.beamEnd-age)/(BROM_SEQUENCE.beamEnd-BROM_SEQUENCE.beamHit));
+  const dest=seq.landingX??rival.x;
+  const tip=from+(dest-from)*reach, tipY=y+(GROUND_Y-84-y)*reach;
   if(reach<=0) return;
   ctx.save();
-  const w=(18+6*Math.sin(t*24)*Math.sin(t*24))*fade;
-  glowLine(ctx,[from,y,tip,tipY],"#9a2bff","#ffc0f7",w*1.4,fade*.8);
-  glowLine(ctx,[from,y,tip,tipY],"#ff2954","#fff7ff",w,fade);
-  for(let i=0;i<2;i++){
-    const s=(i?1:-1);
-    glowLine(ctx,[from,y+s*4,(from+tip)*.5,(y+tipY)*.5+s*(14+Math.sin(t*21)*7),tip,tipY],"#e046ff","#ffe1f4",2.6,fade*.9);
+  const w=(27+8*Math.sin(t*24)*Math.sin(t*24))*fade;
+  halo(ctx,from,y,50*fade,48*fade,"#d129fa",.66*fade);
+  // Tres capas del haz, con contorno orgánico y núcleo blanco continuo.
+  for(const [mul,color,alpha] of [[2.15,"#6920da",.35],[1.65,"#db207e",.70],[1,"#ff503e",.95],[.46,"#fff3c5",.95]] as [number,string,number][]){
+    const pts:number[]=[];
+    for(let i=0;i<=14;i++){const u=i/14,yy=y+(tipY-y)*u;
+      const radius=w*mul*(.42+.58*Math.sin(Math.PI*u*.94))*(1+.10*Math.sin(u*31-age*28));
+      pts.push(from+(tip-from)*u,yy-radius);
+    }
+    for(let i=14;i>=0;i--){const u=i/14,yy=y+(tipY-y)*u;
+      const radius=w*mul*(.42+.58*Math.sin(Math.PI*u*.94))*(1+.09*Math.sin(u*35+age*28));
+      pts.push(from+(tip-from)*u,yy+radius);
+    }
+    ctx.globalAlpha=alpha*fade;poly(ctx,pts,color);
   }
-  ctx.fillStyle="#fff0ff";ctx.globalAlpha=.90*fade;
-  ctx.beginPath();ctx.arc(from,y,10+5*fade,0,TAU);ctx.fill();
+  ctx.globalAlpha=1;
+  glowLine(ctx,[from,y,tip,tipY],"#ff673d","#fffdf0",w*.65,fade);
+  for(let i=0;i<3;i++){
+    const pts:number[]=[];
+    for(let j=0;j<=18;j++){const u=j/18;pts.push(from+(tip-from)*u,y+(tipY-y)*u+Math.sin(u*TAU*2-age*21+i*TAU/3)*w*.95*Math.sin(Math.PI*u));}
+    glowLine(ctx,pts,i===0?"#e84fff":"#ff9c56","#fff8dd",3.0,fade*.84);
+  }
+  ctx.fillStyle="#fff4d8";ctx.globalAlpha=.93*fade;
+  ctx.beginPath();ctx.arc(from,y,11+9*fade,0,TAU);ctx.fill();
   ctx.restore();
 }
 /** Indicador de mareo sobre la cabeza: sin cubrir la cara del rival. */
@@ -608,10 +737,18 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
     if (p.move.id===BROM_MOVES.orb || p.move.id===BROM_MOVES.super) {
       const size=p.move.id===BROM_MOVES.super?104:76;
       if (!drawBromFx(ctx,"esfera",p.x,GROUND_Y-p.height,size,size,.89,p.dir)) projectile(ctx,p,e.fighters[p.owner],t);
-    } else if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake") projectile(ctx, p, e.fighters[p.owner], t);
+    } else if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake" && def.shape !== "eclipse") projectile(ctx, p, e.fighters[p.owner], t);
   }
   for (const fx of e.effects) {
     if (fx.kind === "hit" || fx.kind === "max") impact(ctx, fx);
+    if(fx.kind==="bromBlast"||fx.kind==="bromEclipse"){
+      const k=clamp(fx.t/.75),fade=1-k;
+      for(let i=0;i<many(14);i++){
+        const a=i*TAU/14,rr=38+k*(96+rnd(i)*42);
+        const x=fx.x+Math.cos(a)*rr,y=fx.y+Math.sin(a)*rr*.7-k*30;
+        ctx.globalAlpha=fade*.85;poly(ctx,[x,y-4,x+2.7,y,x,y+4,x-2.7,y],i%3===0?"#ffc8ff":"#fff3b4");
+      }ctx.globalAlpha=1;
+    }
     // Ataque definitivo de la transformación: onda dirigida al rival.
     if (fx.to && fx.who) {
       const k = clamp(fx.t / 0.5);
@@ -625,7 +762,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
 /** Nombre del definitivo, arriba y sin tapar a nadie (coordenadas de pantalla). */
 export function drawPowerTitle(ctx: Ctx, e: FightEngine) {
-  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.tier==="max" || x.move?.tier==="hidden" || x.move?.id === BROM_MOVES.ultimate);
+  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.tier==="max" || x.move?.tier==="hidden" || (x.move?.id === BROM_MOVES.ultimate||x.move?.id===BROM_MOVES.eclipse));
   if (!f?.move || e.finisher) return;
   const [c] = colors(styleOf(f.char.name), f.char.palette.glow);
   ctx.save();

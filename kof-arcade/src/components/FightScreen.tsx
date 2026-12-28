@@ -109,7 +109,8 @@ export default function FightScreen({
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
-      // Vibración solo al conectar golpes, proporcional a su fuerza.
+      // Vibración de impactos y de detonaciones mágicas, proporcional a su fuerza.
+      if((kind==="bromBlast"||kind==="eclipseBlast")&&"vibrate" in navigator)navigator.vibrate([45,25,85]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
     };
     engine.onEvent = (ev) => {
@@ -494,7 +495,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {isTouch && winner === null && <span className="mobile-build-label">Fase 57</span>}
+        {isTouch && winner === null && <span className="mobile-build-label">Fase 58</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

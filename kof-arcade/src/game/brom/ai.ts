@@ -1,7 +1,7 @@
 import type { Fighter } from "../fighter";
 import type { Command, Difficulty } from "../types";
-import { noCommand, DESPERATION_COST } from "../types";
-import { BROM_RUPTURE_RANGE } from "./config";
+import { noCommand, DESPERATION_COST, POWER_STOCK } from "../types";
+import { BROM_RUPTURE_RANGE, BROM_ECLIPSE_RANGE } from "./config";
 
 /** Brom: presiona a media distancia, espera aperturas y castiga con ataques pesados. */
 export class BromBrain {
@@ -51,6 +51,8 @@ export class BromBrain {
       cmd.super=true;return act(.75);
     }
     if (range>230) {
+      if(range>BROM_RUPTURE_RANGE&&range<=BROM_ECLIPSE_RANGE&&self.power>=POWER_STOCK&&
+        (recovering||opp.stun>.1||random()<.24)){cmd.down=true;cmd.super=true;return act(.95);}
       if (range<=BROM_RUPTURE_RANGE && affordable(1) && opp.grounded && random()<.48) {cmd.special=1;return act(.70);}
       if (affordable(3) && random()<.32) {cmd.special=3;return act(.68);}
       if (range<340 && affordable(2) && random()<.55) {cmd.special=2;return act(.45);}
