@@ -1,5 +1,6 @@
 import type { Fighter } from "../fighter";
 import { GROUND_Y } from "../types";
+import { cleanFrame } from "../frameCleanup";
 import { BROM_MOVES } from "./config";
 import bodyAtlasUrl from "../brom_sheet.webp";
 import transformUrl from "../brom_trans.webp";
@@ -118,7 +119,7 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
   if(f.defense?.type==="shield")return {frame:"salto_03",guard:true,crouch:f.crouching};
   if(f.defense?.type==="counter"||f.parryWindow>0)return {frame:"salto_03",guard:true,crouch:f.crouching};
   if(f.defense?.type==="dodge")return {frame:walk[3-tick(time,16,4)],angle:-.15};
-  if(f.transTime>11.3&&!f.move&&!f.stun&&!f.blocking&&!f.crouching)return {frame:"transformacion"};
+  // La transformación se muestra mediante su aura, sin cambiar los píxeles del cuerpo.
   if(f.blocking||f.blockStun>0)return {frame:"salto_03",guard:true,crouch:f.crouching};
   if(f.stun>0||f.flash>0)return {frame:"reposo_02",angle:f.flash>0?-.16:-.04,dx:f.flash>0?-8:0};
   if(f.move)return actionPose(f);
@@ -130,6 +131,34 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
     return {frame:walk[f.vx*f.facing<0?3-i:i],angle:f.dash>0?.07:0};
   }
   return {frame:idle[tick(time,2,2)]};
+}
+
+// Poses compuestas con el propio arte de Brom. El empalme de cintura se
+// funde y se alinea por el eje del torso; los pies quedan sobre el suelo.
+const stanceCache=new Map<string,{canvas:HTMLCanvasElement,h:number}>();
+function composedStance(upper:Cut,lower:Cut,guard:boolean,low:boolean){
+  if(typeof document==="undefined")return undefined;
+  const key=guard+":"+low;
+  const saved=stanceCache.get(key);if(saved)return saved;
+  try{
+    const top=guard?135:175,split=guard?145:170;
+    const lowerH=Math.round((300-split)*(low?.72:1)),blend=12;
+    const h=top+lowerH-blend;
+    const canvas=document.createElement("canvas");canvas.width=420;canvas.height=h;
+    const layer=document.createElement("canvas");layer.width=420;layer.height=top;
+    const g=canvas.getContext("2d"),u=layer.getContext("2d");if(!g||!u)return undefined;
+    const lo=cleanFrame(lower.im,lower.sx,lower.sy,lower.sw,lower.sh,.025);
+    const up=cleanFrame(upper.im,upper.sx,upper.sy,upper.sw,upper.sh,.025);
+    g.drawImage(lo.image,lo.x,lo.y+split,360,300-split,210-168,top-blend,360,lowerH);
+    u.drawImage(up.image,up.x,up.y,360,top,210-(guard?224:217),0,360,top);
+    u.globalCompositeOperation="destination-in";
+    const fade=u.createLinearGradient(0,top-blend,0,top);
+    fade.addColorStop(0,"#fff");fade.addColorStop(1,"rgba(255,255,255,0)");
+    u.fillStyle=fade;u.fillRect(0,0,420,top);
+    g.drawImage(layer,0,0);
+    const final=cleanFrame(canvas as unknown as HTMLImageElement,0,0,420,h,.027);
+    const result={canvas:final.image as HTMLCanvasElement,h};stanceCache.set(key,result);return result;
+  }catch{return undefined;}
 }
 
 /** Recortes RGBA de Brom: no se dibuja texto ni la hoja completa. */
@@ -165,20 +194,25 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     if(state.guard||state.rest){
       const lower=pose("puno_tirano");
       if(lower&&lower.frame==="puno_tirano" && (frame==="salto_03"||frame==="reposo_01")){
-        const split=156, foot=300, lowerScale=state.crouch?.48:1;
+        const composed=selected.im===lower.im?composedStance(selected,lower,!!state.guard,!!state.crouch):undefined;
+        if(composed){
+          ctx.drawImage(composed.canvas,0,0,420,composed.h,-420*scale,-composed.h*2*scale,840*scale,composed.h*2*scale);
+          return;
+        }
+        const split=state.guard?145:170,foot=300,lowerScale=state.crouch?.72:1;
         const lo=(foot-split)*2*scale*lowerScale;
-        const top=state.guard?132:175;
+        const top=state.guard?135:175;
         const upperH=top*2*scale;
         const baseAnchor=(ANCHOR.puno_tirano??336)*scale;
         ctx.drawImage(lower.im,lower.sx,lower.sy+split,lower.sw,foot-split,-baseAnchor,-lo,w,lo);
-        // Puños levantados y piernas de la postura ancha del golpe,
-        // sin la parte de los brazos que colgaba en el reposo.
         const topAnchor=(state.guard?448:435)*scale;
         ctx.drawImage(im,sx,sy,sw,top,-topAnchor,-lo-upperH,w,upperH);
         return;
       }
     }
-    ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);
+    const cut=cleanFrame(im,sx,sy,sw,sh);
+    // El recorte no altera el tamaño: se conserva el lienzo original.
+    ctx.drawImage(cut.image,cut.x,cut.y,sw,sh,-anchor,-h,w,h);
   };
   paint();
   if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}

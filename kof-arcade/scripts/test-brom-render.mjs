@@ -58,15 +58,15 @@ test("Caminata y golpe usan celdas distintas",()=>{
   drawSprite(ctx,{...fighter,move:{id:"jab",startup:.1,active:.1},moveTime:.15},0,false);
   assert.deepEqual(calls[0].slice(1,5),[0,600,360,300]);
 });
-test("Transformación usa la nueva imagen f2",()=>{
+test("Transformación conserva exactamente la pose base f2",()=>{
   drawSprite(ctx,{...fighter,transTime:11.9},0,false);
-  assert(calls[0][0].endsWith("brom_trans.webp"));
+  assert(calls[0][0].endsWith("brom_sheet.webp"));assert.deepEqual(calls[0].slice(1,5),[720,0,360,300]);
 });
 test("Enlace de transformación fallido conserva pose de cuerpo completo del atlas",()=>{
   blocked.add("brom_trans.webp");
   drawSprite(ctx,{...fighter,transTime:11.9},0,false);
   assert(calls[0][0].endsWith("brom_sheet.webp"));
-  assert.deepEqual(calls[0].slice(1,5),[1080,900,360,300]);blocked.clear();
+  assert.deepEqual(calls[0].slice(1,5),[720,0,360,300]);blocked.clear();
 });
 test("Derrota y victoria mantienen el nuevo Brom",()=>{
   drawSprite(ctx,{...fighter,ko:true},0,false);

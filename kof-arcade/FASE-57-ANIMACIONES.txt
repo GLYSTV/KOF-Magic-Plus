@@ -1,0 +1,49 @@
+MAGIC BATTLE ARENA - FASE 57 - POSTURAS Y ANIMACIONES
+Actualización acumulativa pequeña para el proyecto KOF-Magic-Plus.
+No es el juego completo; REEMPLAZA los archivos con la misma ruta.
+
+CORRECCIONES
+1. Cada personaje conserva su estatura de reposo al activar E/MAX.
+   Brom conserva su cuerpo y el aura de transformación; los efectos
+   siguen siendo independientes. Los definitivos no amplían la talla.
+2. Atrás: guardia alta. Abajo+atrás: guardia baja. Abajo sin atrás:
+   agachado neutral, sin bloquear. Se distinguen las tres posturas.
+   Se han corregido cuadros de guardia que antes mostraban saltos,
+   y se han articulado antebrazos usando parte de los sprites propios.
+3. A puño débil, B patada débil, C puño fuerte, D patada fuerte.
+   Anticipación, contacto, retirada; las patadas que no tenían una
+   pose nativa usan una articulación de la pierna del dibujo original.
+   El Rey Dorado utiliza sus verdaderas patadas, puños, guardia y
+   agachado, corrigiendo las filas mal recortadas de su atlas.
+   Se elimina parte de las estelas duplicadas durante los golpes
+   y se limpia el ruido de cuadros adyacentes.
+4. Conserva las mecánicas de Fase 55 y 56, controles táctiles y
+   desesperación de Brom: 25 contactos físicos seguidos de un rayo
+   una vez que el rival aterriza mareado. No se cambian los comandos,
+   el daño, la sincronización de red o los poderes de los luchadores.
+
+INSTALACIÓN
+1. Descomprime el ZIP. Conserva la carpeta kof-arcade/ y todas sus rutas.
+2. Mezcla su contenido con la carpeta existente en el proyecto.
+   Acepta reemplazar archivos, sin borrar otros archivos del juego.
+3. Sube los cambios a GitHub como en las actualizaciones anteriores.
+4. Espera a que GitHub Pages finalice. Recarga o abre en incógnito si
+   el navegador conserva caché. En móvil debe indicar Fase 57.
+   El ZIP no se instala como APK ni se publica automáticamente.
+
+VERIFICACIÓN
+- Compilación Vite correcta.
+- 130 comprobaciones del motor, mandos, rutas de render y estructura
+  superadas. Se conservan los diagnósticos TypeScript preexistentes
+  de render.ts y sound.ts (7); ninguno nuevo en los cambios de F57.
+- Canvas RGBA real: 26 luchadores comprobados en reposo y transformados
+  con píxeles del cuerpo idénticos (sin contar aura), tres posturas
+  diferentes y fotogramas de preparación/contacto de A/B/C/D distintos.
+- Se comprobaron además las hojas en una galería de render real.
+- Las nuevas poses se construyen con el arte original; no se generaron
+  sprites dibujados nuevos. En las hojas incompletas la articulación es
+  una aproximación, no animación artística fotograma a fotograma.
+- La Reina del Hielo vuelve a usar su atlas coherente en las poses de
+  combate para evitar diferencias de tamaño y fragmentos que aparecían
+  al mezclar PNG de distinto origen. Sus técnicas siguen siendo propias.
+- No se probó en un teléfono Android físico ni se publicó en GitHub.

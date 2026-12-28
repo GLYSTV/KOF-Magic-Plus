@@ -1,4 +1,6 @@
 import { SHEETS } from "./sheets";
+import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
+import { cleanFrame } from "./frameCleanup";
 import { statureFactor } from "./stature";
 import { preloadBromAssets, drawBromSprite } from "./brom/sprites";
 import { BROM_ID } from "./brom/config";
@@ -7,30 +9,6 @@ import { GROUND_Y } from "./types";
 
 const cache: Record<string, HTMLImageElement> = {};
 
-// Recursos exclusivos de Reina del Hielo. Son poses individuales RGBA de 600 px
-// de alto, no una hoja de cuadros; se reproducen por fases del movimiento súper.
-const ICE_QUEEN_POSES = {
-  idle: "/sprites/reina-hielo/01_idle_front.png",
-  walk: "/sprites/reina-hielo/03_walk_step.png",
-  jump: "/sprites/reina-hielo/04_jump_start.png",
-  air: "/sprites/reina-hielo/06_air_dive.png",
-  light: "/sprites/reina-hielo/23_low_attack.png",
-  kick: "/sprites/reina-hielo/21_kick_pose.png",
-  heavy: "/sprites/reina-hielo/13_heavy_ice_slash.png",
-  special: "/sprites/reina-hielo/12_spin_ice_slash.png",
-  specialStart: "/sprites/reina-hielo/11_ground_ice_sweep.png",
-  specialEnd: "/sprites/reina-hielo/15_ice_wave.png",
-  guard: "/sprites/reina-hielo/17_frost_seal.png",
-  hit: "/sprites/reina-hielo/22_recovery_pose.png",
-  knockdown: "/sprites/reina-hielo/06_air_dive.png",
-  recover: "/sprites/reina-hielo/22_recovery_pose.png",
-} as const;
-const ICE_QUEEN_SUPER = [
-  "/sprites/reina-hielo/07_cast_ice_bolt.png",
-  "/sprites/reina-hielo/09_raise_ice_orb.png",
-  "/sprites/reina-hielo/10_ice_prison_ultimate.png",
-  "/sprites/reina-hielo/25_final_magic_pose.png",
-] as const;
 function load(url: string): HTMLImageElement {
   let img = cache[url];
   if (!img) {
@@ -50,10 +28,7 @@ export function preloadSprites(ids: string[]) {
     if (!sheet) continue;
     load(sheet.url);
     if (sheet.ex) load(sheet.ex.url);
-    if (id === "f13") {
-      ICE_QUEEN_SUPER.forEach(load);
-      Object.values(ICE_QUEEN_POSES).forEach(load);
-    }
+
   }
 }
 
@@ -64,13 +39,13 @@ const downAt = new WeakMap<Fighter, number>();
 // Poses de preparación/guardia física de las hojas originales. Los cuadros
 // 30 y 31 de varios personajes son escudos mágicos, NO una guardia normal.
 const PHYSICAL_GUARD: Record<string,number> = {
-  f1:30,f3:31,f4:30,f5:0,f6:1,f8:1,f9:1,f11:1,f12:30,
-  f13:1,f14:1,f15:30,f16:1,f17:30,f18:26,f19:1,f20:1,
-  f21:3,f22:1,f23:1,f24:1,f25:1,f26:1,f30:30,f31:30
+  f1:30,f3:31,f4:30,f5:0,f6:30,f8:30,f9:1,f11:30,f12:30,
+  f13:30,f14:1,f15:30,f16:1,f17:30,f18:30,f19:1,f20:1,
+  f21:30,f22:1,f23:1,f24:1,f25:1,f26:30,f30:30,f31:30
 };
 // Estas hojas usan un salto, un ataque o una rodilla alzada en el slot 20.
 // Para agacharse sin atacar se usa la pose neutral y una cadera más baja.
-const NEUTRAL_CROUCH = new Set(["f5","f8","f9","f21","f30"]);
+const NEUTRAL_CROUCH = new Set(["f5","f9","f21"]);
 const guardFrame=(f:Fighter)=>PHYSICAL_GUARD[f.char.id]??30;
 const guardPose=(f:Fighter)=>f.blocking||f.blockStun>0||f.parryWindow>0||f.defense?.type==="shield"||f.defense?.type==="counter";
 /** Cuadro de la hoja nueva de Aldric, o -1 para los demás luchadores. */
@@ -137,13 +112,15 @@ export function slashFrame(f: Fighter, time: number): number {
       if (t <= m.startup + m.active) return sd.spec[1 + part((t - m.startup) / Math.max(0.01, m.active), 2)];
       return sd.spec[3];
     }
+    const heavy=/heavy|hook|overhead|blowback|sweep/i.test(m.id);
     if (m.button === "kick") {
-      if (t < m.startup) return 26 + part(startK, 2);
-      return t <= m.startup + m.active ? 28 : 29;
+      if (t < m.startup) return startK<.45?sd.idle??0:26;
+      if (t <= m.startup + m.active) return heavy||["f31","f1","f3","f4","f6","f18"].includes(f.char.id)?28:27;
+      return endK<.4?26:sd.idle??0;
     }
-    if (t < m.startup) return part(startK, 4);
-    if (t <= m.startup + m.active) return 4 + part((t - m.startup) / Math.max(0.01, m.active), 4);
-    return 8 + part(endK, 4);
+    if (t < m.startup) return startK<.35?sd.idle??0:1;
+    if (t <= m.startup + m.active) return heavy?6:f.char.id==="f30"?4:3;
+    return endK<.45?1:sd.idle??0;
   }
   if (!f.grounded) {
     lastAir.set(f, time);
@@ -181,142 +158,31 @@ export function drawSprite(
   const img = sheet ? load(sheet.url) : undefined;
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;
 
-  // Súper híbrido exclusivo de Reina del Hielo: preparación, orbe, prisión
-  // cristalina y pose final. Si un PNG aún carga, se conserva el sprite normal.
-  if (f.char.id === "f13" && f.move?.button === "super" && !f.blocking && !f.bromDizzy) {
-    const move = f.move;
-    const elapsed = Math.max(0, f.moveTime);
-    const activeStart = move.startup;
-    const activeEnd = move.startup + move.active;
-    const phase = elapsed < activeStart
-      ? 0
-      : elapsed < activeEnd
-        ? (elapsed < activeStart + move.active * 0.42 ? 1 : 2)
-        : 3;
-    const iceImage = load(ICE_QUEEN_SUPER[phase]);
-    if (iceImage.complete && iceImage.naturalWidth > 0) {
-      const scale = 0.26 * statureFactor(f.char);
-      const w = iceImage.naturalWidth * (600 / iceImage.naturalHeight) * scale;
-      const h = 600 * scale;
-      if (!reflection) {
-        ctx.save();
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.beginPath();
-        ctx.ellipse(f.x, GROUND_Y + 2, Math.max(22, w * 0.22), 8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.scale(f.facing, 1);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(iceImage, -w / 2, -h, w, h);
-      if (f.flash > 0) {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
-        ctx.drawImage(iceImage, -w / 2, -h, w, h);
-      }
-      ctx.restore();
-      return true;
-    }
-  }
-
-  // Fase 2 del piloto: poses PNG para locomoción y ataques básicos de f13.
-  // Se mantiene el atlas original como fallback mientras cada recurso carga.
-  if (f.char.id === "f13" && f.move?.button !== "super" && !f.crouching && !guardPose(f)) {
-    const move = f.move;
-    let poseUrl: string | undefined;
-    if (f.bromDizzy || (f.bromCaught && f.downTimer<=0)) {
-      poseUrl=f.grounded?ICE_QUEEN_POSES.idle:ICE_QUEEN_POSES.air;
-    } else if (f.won) {
-      poseUrl = ICE_QUEEN_SUPER[3];
-    } else if (f.ko || f.downTimer > 0) {
-      poseUrl = ICE_QUEEN_POSES.knockdown;
-    } else if (move) {
-      const t = Math.max(0, f.moveTime);
-      const startup = Math.max(0.01, move.startup);
-      const activeEnd = move.startup + move.active;
-      if (move.button === "kick") {
-        poseUrl = t < startup || t>=activeEnd ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.kick;
-      } else if (move.motion) {
-        poseUrl = t < startup
-          ? ICE_QUEEN_POSES.specialStart
-          : t < activeEnd
-            ? ICE_QUEEN_POSES.special
-            : ICE_QUEEN_POSES.specialEnd;
-      } else if (move.button === "punch") {
-        poseUrl = t < startup || t>=activeEnd ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.heavy;
-      } else {
-        poseUrl = t < startup || t>=activeEnd ? ICE_QUEEN_POSES.light : ICE_QUEEN_POSES.heavy;
-      }
-    } else if (!f.grounded) {
-      poseUrl = f.vy < 0 ? ICE_QUEEN_POSES.jump : ICE_QUEEN_POSES.air;
-    } else if (f.downTimer > 0) {
-      poseUrl = ICE_QUEEN_POSES.knockdown;
-    } else if (f.blocking) {
-      poseUrl = ICE_QUEEN_POSES.guard;
-    } else if (f.stun > 0 || f.blockStun > 0 || f.flash > 0) {
-      poseUrl = ICE_QUEEN_POSES.hit;
-    } else if (f.dash > 0 || Math.abs(f.vx) > 18) {
-      poseUrl = ICE_QUEEN_POSES.walk;
-    } else {
-      poseUrl = ICE_QUEEN_POSES.idle;
-    }
-    if (poseUrl) {
-      const pose = load(poseUrl);
-      if (pose.complete && pose.naturalWidth > 0) {
-        const scale = 0.26 * statureFactor(f.char);
-        const w = pose.naturalWidth * (600 / pose.naturalHeight) * scale;
-        const h = 600 * scale;
-        if (!reflection) {
-          ctx.save();
-          const air = Math.max(0, GROUND_Y - f.y);
-          ctx.fillStyle = `rgba(0,0,0,${Math.max(0.12, 0.42 - air * 0.002)})`;
-          ctx.beginPath();
-          ctx.ellipse(f.x, GROUND_Y + 2, Math.max(22, w * 0.2), 8, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.scale(f.facing, 1);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        if(f.bromDizzy)ctx.rotate(Math.sin(time*8)*.035);
-        else if(f.bromCaught&&f.flash>0)ctx.rotate(-.10*(f.flash/.12));
-        ctx.drawImage(pose, -w / 2, -h, w, h);
-        if (f.flash > 0) {
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
-          ctx.drawImage(pose, -w / 2, -h, w, h);
-        }
-        ctx.restore();
-        return true;
-      }
-    }
-  }
-
   let extra = slashFrame(f, time);
   const chosen=extra;
   const exImg = sheet.ex ? load(sheet.ex.url) : undefined;
   const isEx = extra >= 100 && !!exImg && exImg.complete && exImg.naturalWidth > 0;
   if (extra >= 100 && !isEx) extra = 0;
   const fi = isEx ? extra - 100 : extra;
-  const [bx, by, bw, bh] = isEx ? sheet.ex!.frames[fi] : sheet.frames[fi];
+  const [rawX, rawY, bw, rawH] = isEx ? sheet.ex!.frames[fi] : sheet.frames[fi];
   const footX = isEx ? sheet.ex!.foot[fi] : sheet.foot[fi];
   const srcImg = isEx ? exImg! : img;
   const idleIndex=sheet.idle??0;
-  const idleH=sheet.frames[idleIndex][3];
+  const [ix,iy,iw,ih]=sheet.frames[idleIndex];
+  const base=cleanFrame(img,ix,iy,iw,ih);
+  const idleH=base.bottom-base.top;
+  const cut=cleanFrame(srcImg,rawX,rawY,bw,rawH);
+  const bx=cut.x,by=cut.y+cut.top,bh=cut.bottom-cut.top;
   const idleScale=.68*statureFactor(f.char)*(sheet.mult[idleIndex]??1);
-  const standingH=f.char.id==="f13"?600*.26*statureFactor(f.char):idleH*idleScale;
-  const nominal=f.char.id==="f13"?standingH/idleH:.68*statureFactor(f.char)*(sheet.mult[fi]??sheet.mult[idleIndex]??1);
+  const standingH=idleH*idleScale;
+  const nominal=.68*statureFactor(f.char)*(sheet.mult[fi]??sheet.mult[idleIndex]??1);
   // La hoja extra se calibra contra la talla individual de reposo,
   // en vez de usar el multiplicador de la transformación antigua.
   const scale=isEx?standingH/bh:(f.move?.button==="super"?Math.min(nominal,standingH/bh):nominal);
   const drawW=bw*scale, drawH=bh*scale;
   const lowPose=f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
-  const crouchH=lowPose?Math.min(drawH,standingH*.72):drawH;
+  const syntheticLow=lowPose&&(guardPose(f)||NEUTRAL_CROUCH.has(f.char.id))&&!f.move;
+  const crouchH=syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):drawH;
 
   // Animación procedural: da peso e inercia a las poses dibujadas.
   const air = Math.max(0, GROUND_Y - f.y);
@@ -334,15 +200,22 @@ export function drawSprite(
     rot = -0.12;
   } else if (f.roll > 0) {
     rot = (1 - f.roll / 0.4) * Math.PI * 2;
-  } else if (f.move && !lying && chosen < 0) {
+  } else if (f.move && !lying && !guardPose(f)) {
     const m = f.move;
     const t = Math.max(0, f.moveTime);
-    if (t < m.startup) {
-      const k = t / Math.max(0.01, m.startup); // toma impulso
-      dx = -12 * k; rot = -0.1 * k; sy2 = 1 - 0.04 * k;
-    } else {
-      const k = Math.max(0, 1 - (t - m.startup) / Math.max(0.05, m.active + m.recovery)); // estocada y regreso
-      dx = 30 * k; rot = 0.12 * k; sx2 = 1 + 0.07 * k; sy2 = 1 - 0.03 * k;
+    // Anticipación, extensión y retirada en cada golpe (también en combos).
+    // Solo desplazamiento/inclinación: jamás aumentar la talla.
+    if(t<m.startup){
+      const k=t/Math.max(.01,m.startup);dx=-5*k;rot=-.045*k;
+    }else if(t<m.startup+m.active){
+      const k=(t-m.startup)/Math.max(.01,m.active);
+      const phase=(k*(m.hits??1))%1;
+      const pulse=Math.sin(Math.PI*Math.min(1,phase/.78));
+      dx=(m.button==="kick"?11:8)*pulse;
+      rot=(m.button==="kick"?-.05:.065)*pulse;
+    }else{
+      const k=Math.max(0,1-(t-m.startup-m.active)/Math.max(.01,m.recovery));
+      dx=4*k;rot=.02*k;
     }
   } else if (!f.grounded && chosen < 0) {
     rot = Math.max(-0.16, Math.min(0.16, f.vy * 0.00018 + forward * 0.08));
@@ -352,7 +225,9 @@ export function drawSprite(
     dy = -Math.abs(step) * 6;
     rot = forward * 0.07 + step * 0.025;
     sy2 = 1;
-  } else if (!lying) {
+  } else if (guardPose(f)) {
+    rot=-.045;dx=-3;
+  } else if (!lying && !lowPose) {
     sy2 = 1;
     sx2 = 1;
     rot = Math.sin(time * 1.6) * 0.012;
@@ -381,24 +256,43 @@ export function drawSprite(
   ctx.imageSmoothingQuality = "high";
   const left = -footX * scale;
   const paint = (offset: number) => {
+    if(guardPose(f)&&!lying){
+      const art=guardArtwork(f.char.id,img,sheet.frames[idleIndex]);
+      if(art){
+        const w=art.width*idleScale,h=art.height*idleScale;
+        const x=-sheet.foot[idleIndex]*idleScale+offset;
+        if(lowPose){
+          const split=Math.round(art.height*.52),top=split*idleScale,lo=(art.height-split)*idleScale*.62;
+          ctx.drawImage(art,0,split,art.width,art.height-split,x,-lo,w,lo);
+          ctx.drawImage(art,0,0,art.width,split,x,-lo-top,w,top);
+        }else ctx.drawImage(art,x,-h,w,h);
+        return;
+      }
+    }
+    if(!guardPose(f)&&!lying&&f.stun<=0&&hasArticulatedKick(f.char.id)&&f.move?.button==="kick"){
+      ctx.save();ctx.translate(offset,0);
+      const drawn=drawArticulatedKick(ctx,f,img,sheet.frames[idleIndex],sheet.foot[idleIndex],idleScale);
+      ctx.restore();if(drawn)return;
+    }
     if(crouchH<drawH-.1){
-      // Bajar las caderas sin deformar cabeza ni brazos: se acortan
-      // únicamente las franjas inferiores cuando no hay un cuadro bajo.
-      const split=Math.round(bh*.51), upper=split*scale;
+      // Flexión progresiva a partir de la cintura, sin aplastar el torso.
+      const split=Math.round(bh*.51),upper=split*scale;
       const lower=Math.max(4,crouchH-upper);
-      ctx.drawImage(srcImg,bx,by+split,bw,bh-split,left+offset,-lower,drawW,lower);
-      ctx.drawImage(srcImg,bx,by,bw,split,left+offset,-lower-upper,drawW,upper);
-    }else ctx.drawImage(srcImg,bx,by,bw,bh,left+offset,-drawH,drawW,drawH);
+      ctx.drawImage(cut.image,bx,by,bw,split,left+offset,-crouchH,drawW,upper);
+      const strips=8;
+      for(let i=0;i<strips;i++){
+        const a=Math.round((bh-split)*i/strips),b=Math.round((bh-split)*(i+1)/strips);
+        if(b<=a)continue;
+        const u=a/(bh-split),v=b/(bh-split);
+        const shift=4*Math.sin(u*Math.PI);
+        ctx.drawImage(cut.image,bx,by+split+a,bw,b-a,left+offset+shift,-lower+u*lower,drawW,(v-u)*lower+.2);
+      }
+    }else ctx.drawImage(cut.image,bx,by,bw,bh,left+offset,-drawH,drawW,drawH);
   };
 
-  // Estela al atacar o correr.
-  if (!reflection && (f.dash > 0 || (f.move && f.moveTime >= f.move.startup && f.moveTime <= f.move.startup + f.move.active))) {
-    const alpha = ctx.globalAlpha;
-    ctx.globalAlpha = alpha * 0.09;
-    paint(-21);
-    ctx.globalAlpha = alpha * 0.14;
-    paint(-10);
-    ctx.globalAlpha = alpha;
+  // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.
+  if(!reflection&&f.dash>0&&!f.move){
+    const alpha=ctx.globalAlpha;ctx.globalAlpha=alpha*.10;paint(-12);ctx.globalAlpha=alpha;
   }
   paint(0);
 
