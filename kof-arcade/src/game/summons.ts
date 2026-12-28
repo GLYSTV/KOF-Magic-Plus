@@ -3,7 +3,7 @@ import type { Fighter, Projectile } from "./fighter";
 import { GROUND_Y } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
-type Beast = "dragon" | "fenix" | "lobo" | "espada" | "titan" | "portal" | "sombra";
+type Beast = "dragon" | "fenix" | "lobo" | "espada" | "titan" | "parca";
 
 const GROUPS: Record<Beast, string[]> = {
   dragon: ["Rey Aldric", "Samurai Hideo", "Maestra Carmesí", "Guerrero Cósmico", "Rey Dorado", "Reina del Hielo"],
@@ -11,9 +11,7 @@ const GROUPS: Record<Beast, string[]> = {
   lobo: ["Vel", "Ryn", "Torbellino", "Arquero Verde", "Kunoichi Serena"],
   espada: ["Arcángel Celestial", "Caballero de la Luz", "Espadachín Valiente"],
   titan: ["Titán Esmeralda", "Dios del Trueno", "Cyra"],
-  portal: ["Rey Oscuro"],
-  // Pantera y cuervo conservan sus imágenes.
-  sombra: ["Sombra Letal", "Asesino Sombrío"],
+  parca: ["Rey Oscuro", "Sombra Letal", "Asesino Sombrío"],
 };
 
 /** Imagen opcional: public/powers/rey-aldric.png (mirando a la derecha, fondo transparente). */
@@ -118,48 +116,23 @@ function beast(ctx: Ctx, kind: Beast, color: string, t: number) {
     shape(ctx, [85 + reach, -65, 155 + reach, -55, 165 + reach, -10, 140 + reach, 25, 85 + reach, 15], skin, color);
     for (let i = 0; i < 3; i++) shape(ctx, [150 + reach, -48 + i * 22, 172 + reach, -42 + i * 22, 150 + reach, -30 + i * 22], color, "#000");
   } else {
-    // Portal violeta que lanza rayos hacia delante.
-    ctx.shadowColor = "#a855f7";
-    ctx.shadowBlur = 28;
-    const core = ctx.createRadialGradient(-30, 0, 5, -30, 0, 110);
-    core.addColorStop(0, "#f5e9ff");
-    core.addColorStop(0.35, "#9333ea");
-    core.addColorStop(1, "rgba(30,0,60,0.15)");
-    ctx.fillStyle = core;
+    shape(ctx, [-30, -105, 45, -85, 70, -20, 40, 0, 75, 100, 25, 70, 0, 120, -25, 75, -80, 105 + flap * 8, -130, 40, -70, -20, -65, -75], "#0a0610", color);
+    shape(ctx, [-12, -75, 25, -78, 48, -55, 45, -30, 25, -22, 22, -5, -5, -10, -10, -30, -28, -48], "#d8d0bd", "#000");
+    eye(ctx, 2, -48);
+    eye(ctx, 33, -48);
+    ctx.strokeStyle = "#6b4a2a";
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(-30, 0, 75, 120, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 6;
-    for (let i = 0; i < 4; i++) {
-      const a = t * (i % 2 ? -5 : 4) + i * 1.6;
-      ctx.strokeStyle = i % 2 ? "#e9d5ff" : "#a855f7";
-      ctx.beginPath();
-      ctx.ellipse(-30, 0, 80 - i * 14, 125 - i * 22, 0, a, a + Math.PI * 1.4);
-      ctx.stroke();
-    }
-    ctx.lineCap = "round";
-    for (let b = 0; b < 4; b++) {
-      const path: number[] = [];
-      for (let k = 0; k <= 7; k++) {
-        const jitter = k === 0 ? 0 : Math.sin(Math.floor(t * 18) * 7.3 + b * 4.1 + k * 2.7) * 24;
-        path.push(-20 + k * 28, (b - 1.5) * k * 12 + jitter);
-      }
-      for (const [width, color] of [[11, "#7e22ce"], [3, "#ffffff"]] as const) {
-        ctx.lineWidth = width;
-        ctx.strokeStyle = color;
-        ctx.beginPath();
-        for (let k = 0; k < path.length; k += 2) ctx.lineTo(path[k], path[k + 1]);
-        ctx.stroke();
-      }
-    }
-    ctx.shadowBlur = 0;
+    ctx.moveTo(40, 80);
+    ctx.lineTo(100, -115);
+    ctx.stroke();
+    shape(ctx, [100, -118, 145, -100, 170, -45, 130, -82, 93, -96], "#cfd8e8", color);
   }
 }
 
 function summon(ctx: Ctx, f: Fighter, x: number, y: number, dir: number, scale: number, alpha: number, t: number) {
-  const kind = (Object.keys(GROUPS) as Beast[]).find((k) => GROUPS[k].includes(f.char.name)) ?? "portal";
-  // El portal se dibuja por código: no usa las imágenes antiguas.
-  const img = kind === "portal" ? null : customImage(f.char.name);
+  const img = customImage(f.char.name);
+  const kind = (Object.keys(GROUPS) as Beast[]).find((k) => GROUPS[k].includes(f.char.name)) ?? "parca";
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir * scale, scale);
