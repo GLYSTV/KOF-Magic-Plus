@@ -6,6 +6,7 @@ import { applyStyle } from "./styles";
 import { applySpecs } from "./specs";
 import { addPhysical } from "./physical";
 import { applyBrom, BROM_MOVES } from "./brom/config";
+import { applyAldric, ALDRIC_ID } from "./aldric/config";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -26,7 +27,7 @@ export interface ProjectileDef {
   h: number;
   core: string;
   glow: string;
-  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb" | "quake" | "eclipse";
+  shape: "orb" | "wave" | "fire" | "kunai" | "bigorb" | "quake" | "eclipse" | "aldricDragon" | "aldricSwords";
   life: number;
 }
 
@@ -504,7 +505,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).map(applyBrom).map(c=>({...c,specials:c.specials.map((m,i)=>i===0||i===2?{...m,superCancelable:true}:m)})).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).map(applyBrom).map(applyAldric).map(c=>({...c,specials:c.specials.map((m,i)=>i===0||i===2?{...m,superCancelable:true}:m)})).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
@@ -567,11 +568,11 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     {name:"Rodilla Imperial",input:"B / K",note:"Ataque cercano"},
     {name:"Patada del Exterminio",input:"D / I",note:"Patada larga con caída"}
   );
-  list.push({ name: c.super.name, input: "↓ ↘ → ↓ ↘ → + A/C", note: "1 POW · gratis en neutral durante MAX · F sola" });
+  list.push({ name: c.super.name, input: c.id===ALDRIC_ID?"↓ + F o ↓ ↘ → ↓ ↘ → + A/C/B/D":"↓ ↘ → ↓ ↘ → + A/C", note: c.id===ALDRIC_ID?"1 POW · sin transformar · 25 impactos · cinco oleadas de espadas eléctricas · gratis en MAX neutral":"1 POW · gratis en neutral durante MAX · F sola" });
   list.push({
     name: c.desperation.name,
     input: "↓ ↙ ← ↓ ↙ ← + A/C",
-    note: c.id === "f2" ? "← + F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + Rayo del Abismo masivo, 60% del daño en el remate" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
+    note: c.id===ALDRIC_ID ? "F · 2 POW o una vez tras transformar · 20 impactos al subir + 15 al caer · el dragón captura si conecta" : c.id === "f2" ? "← + F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + Rayo del Abismo masivo, 60% del daño en el remate" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
   });
   list.push({name:c.desperation.name+" · MAX",input:"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
   list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});
@@ -586,6 +587,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   if (c.defenses) list.push({ name: "Defensas básicas", input: "Atrás bloquear · S agacha · S+atrás guardia baja · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
   // Combos básicos, arriba de la lista.
   const strong = c.id === "f2" ? "← + F" : "↓ + F";
+  const superLine = c.id === ALDRIC_ID ? "↓ + F (espadas) / F (dragón)" : `F / ${strong}`;
   const own = c.signature;
   list.unshift(
     ...(own ? [{name:"Combo propio",input:own.keys.join(" → ")+(own.finisher ? ` → ${own.finisher.input}` : ""),note:own.finisher ? `Remate: ${own.finisher.name}` : "Exclusivo de este luchador"}] : []),
@@ -593,7 +595,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     {name:"Combo completo",input:"A → B → C → D",note:"Sin avanzar al pulsar C"},
     {name:"Combo aéreo",input:"Saltar, A → B → D",note:"Pulsar rápido antes de aterrizar"},
     {name:"Combo con súper",input:"A → C → F",note:"Necesita barra de poder"},
-    {name:"Súper / Desesperado",input:`F / ${strong}`,note:"← significa alejándose del rival · requiere barras y condiciones"},
+    {name:"Súper / Desesperado",input:superLine,note:"← significa alejándose del rival · requiere barras y condiciones"},
   );
   return list;
 }

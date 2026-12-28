@@ -305,8 +305,9 @@ export class CpuBrain {
         if (!this.fired && self.power >= POWER_STOCK) {
           this.fired = true;
           cmd.super = true;
+          if(self.char.id==="f1" && self.power<2*POWER_STOCK && !(self.transTime>0&&self.novaReady))cmd.down=true;
           // Comando del Desesperado cuando puede usarlo.
-          if (self.canDesperation() || self.maxMode) {
+          if (self.char.id !== "f1" && (self.canDesperation() || self.maxMode)) {
             if (self.char.id === "f2") cmd.moveX = -self.facing as 1 | -1;
             else cmd.down = true;
           }

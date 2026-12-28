@@ -139,6 +139,7 @@ export default function FightScreen({
       sound.play(kind, characterId, strength);
       // Vibración de impactos y de detonaciones mágicas, proporcional a su fuerza.
       if((kind==="bromBlast"||kind==="eclipseBlast")&&"vibrate" in navigator)navigator.vibrate(kind==="bromBlast"?[95,35,110,35,70]:[50,25,85]);
+      if((kind==="aldricSlam"||kind==="aldricSwords")&&"vibrate" in navigator)navigator.vibrate(kind==="aldricSlam"?[115,30,85]:[30,20,45]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
     };
     engine.onEvent = (ev) => {
@@ -473,7 +474,7 @@ export default function FightScreen({
   return (
     <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("fight-mobile landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
       {isTouch ? (
-        <TouchControls onAction={handleAction} layout={layout} inactive={winner !== null} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} bromShortcut={config.teams[me].some(c => c.id==="f2")}>
+        <TouchControls onAction={handleAction} layout={layout} inactive={winner !== null} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} bromShortcut={currentChar.id==="f2"} aldricShortcut={currentChar.id==="f1"}>
           {arena}
         </TouchControls>
       ) : arena}
@@ -532,7 +533,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 59</span>}
+        {winner === null && <span className="mobile-build-label">Fase 61</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">
