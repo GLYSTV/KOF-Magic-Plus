@@ -78,7 +78,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             <b>Mover:</b> <Keys>A</Keys> <Keys>D</Keys> (J1) · <Keys>←</Keys> <Keys>→</Keys> (J2). Doble toque = correr
           </li>
           <li>
-            <b>Saltar:</b> <Keys>W</Keys> / <Keys>↑</Keys> · <b>Bloquear:</b> <Keys>S</Keys> / <Keys>↓</Keys> o atrás
+            <b>Saltar:</b> <Keys>W</Keys> / <Keys>↑</Keys> · <b>Agacharse:</b> <Keys>S</Keys> / <Keys>↓</Keys> · <b>Guardia:</b> atrás o abajo+atrás
           </li>
           <li>
             <b>Golpes:</b> <Keys>J</Keys> directo · <Keys>U</Keys> gancho · <Keys>K</Keys> patada · <Keys>I</Keys> patada

@@ -91,6 +91,7 @@ export class Fighter {
   bromCounterTime = 0;
   bromCinematicPose: BromCinematicPose | null = null;
   bromDizzy = false;
+  bromCaught = false;
 
   gainTrans(v: number) {
     if (this.transTime <= 0) this.trans = Math.min(100, this.trans + v);
@@ -165,6 +166,7 @@ export class Fighter {
     this.bromCounterTime = 0;
     this.bromCinematicPose = null;
     this.bromDizzy = false;
+    this.bromCaught = false;
     this.tauntTime = 0;
     this.presenting = false;
     this.x = x;
@@ -245,7 +247,7 @@ export class Fighter {
     const t = this.moveTime - m.startup;
     if (t < 0 || t >= m.active) return -1;
     // El primer impacto del definitivo de Brom es la única caja normal.
-    // Los cinco siguientes pertenecen a la secuencia confirmada del motor.
+    // Los veinticinco siguientes pertenecen a la secuencia confirmada del motor.
     const n = m.id === BROM_MOVES.ultimate ? 1 : m.hits ?? 1;
     return Math.min(n - 1, Math.floor(t / (m.active / n)));
   }
@@ -481,9 +483,12 @@ export class Fighter {
     }
     if(!this.move) this.armor=0;
     const attacking = cmd.grab || cmd.a || cmd.b || cmd.c || cmd.d || cmd.special >= 0 || cmd.super;
-    this.crouching = this.grounded && cmd.down && this.roll === 0;
-    this.blocking =
-      !busy && this.defense === null && this.grounded && this.move === null && this.dash === 0 && !attacking && (cmd.down || cmd.moveX === -this.facing);
+    // Abajo solo se agacha. Atrás guarda de pie; abajo+atrás guarda bajo.
+    // Durante el impacto bloqueado conserva la postura hasta que termina.
+    const retainingGuard = this.blockStun > 0 && this.blocking && this.grounded && this.stun <= 0 && this.downTimer <= 0;
+    if (!retainingGuard) this.crouching = this.grounded && (this.move ? this.move.stance==="crouch" : cmd.down) && this.roll === 0 && this.downTimer <= 0 && this.stun <= 0;
+    this.blocking = retainingGuard ||
+      (!busy && this.defense === null && this.grounded && this.move === null && this.dash === 0 && !attacking && cmd.moveX === -this.facing);
 
     // Input buffer: a button pressed up to 0.15s before a cancel window opens still counts.
     if (attacking) {
@@ -548,7 +553,7 @@ export class Fighter {
     else if (mv && mv.lunge !== undefined && this.activeSlice() >= 0) this.vx = this.facing * mv.lunge;
     else if (mv) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
     else if (this.defense) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
-    else if (this.blocking) this.vx = cmd.moveX === -this.facing ? -this.facing * speed * 0.45 : 0;
+    else if (this.blocking) this.vx = !this.crouching && cmd.moveX === -this.facing ? -this.facing * speed * 0.45 : approach(this.vx, 0, FRICTION_MOVE * dt);
     else if (this.crouching) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
     else this.vx = cmd.moveX * speed * (this.grounded ? (this.running ? 1.8 : 1) : 0.9);
 

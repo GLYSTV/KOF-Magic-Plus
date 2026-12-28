@@ -64,12 +64,14 @@ const ANCHOR: Partial<Record<Frame,number>> = {
 const tick=(time:number,fps:number,n:number)=>Math.floor(Math.max(0,time)*fps)%n;
 const walk:Frame[]=["caminar_01","caminar_02","caminar_03","caminar_02"];
 const idle:Frame[]=["reposo_01","reposo_02"];
-type PoseState = { frame:Frame, crouch?:boolean, angle?:number, scale?:number, dx?:number };
+type PoseState = { frame:Frame, crouch?:boolean, guard?:boolean, rest?:boolean, angle?:number, scale?:number, dx?:number };
 
 function actionPose(f:Fighter):PoseState {
   const m=f.move!;
   const t=f.moveTime, startup=t<m.startup, active=t<m.startup+m.active;
-  const pair=(wind:Frame,hit:Frame,finish:Frame="reposo_02"):PoseState=>({frame:startup?wind:active?hit:finish});
+  const slice=(t-m.startup)/Math.max(.001,m.active)*(m.hits??1);
+  const retract=active&&(m.hits??1)>1&&slice%1>.60;
+  const pair=(wind:Frame,hit:Frame,finish:Frame="reposo_02"):PoseState=>({frame:startup||retract?wind:active?hit:finish});
   switch(m.id){
     case BROM_MOVES.abyss: return pair("garra_carmesi","puno_tirano");
     case BROM_MOVES.rupture: return startup?{frame:"rodilla_imperial",crouch:true}:{frame:active?"puno_tirano":"reposo_02",crouch:active,angle:active?.12:0};
@@ -97,11 +99,12 @@ function actionPose(f:Fighter):PoseState {
 export function bromPose(f:Fighter,time:number,lost=false):PoseState {
   if(f.ko||lost) return {frame:"derrota"};
   switch(f.bromCinematicPose){
-    case "punch":return {frame:"puno_tirano"};
-    case "knee":return {frame:"rodilla_imperial"};
-    case "hook":return {frame:"garra_carmesi"};
-    case "kick":return {frame:"patada_exterminio"};
+    case "punch":return {frame:"puno_tirano",dx:3};
+    case "knee":return {frame:"rodilla_imperial",dx:4};
+    case "hook":return {frame:"garra_carmesi",angle:.045};
+    case "kick":return {frame:"patada_exterminio",dx:5};
     case "uppercut":return {frame:"salto_02",angle:-.10};
+    case "windup":return {frame:"salto_03",guard:f.grounded,dx:-4};
     case "step":return {frame:walk[3-tick(time,12,4)],angle:-.06};
     case "charge":return {frame:"entrada_02",angle:-.025};
     case "beam":return {frame:"puno_tirano",angle:.035};
@@ -112,16 +115,16 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
   if(f.won) return {frame:"victoria"};
   if(f.presenting || f.tauntTime>0) return {frame:tick(time,2,2)?"entrada_02":"entrada_01"};
   if(f.bromCounterTime>0) return {frame:"contraataque_imperial"};
-  if(f.defense?.type==="shield")return {frame:"armadura_infierno"};
-  if(f.defense?.type==="counter")return {frame:"reposo_02",angle:-.05};
+  if(f.defense?.type==="shield")return {frame:"salto_03",guard:true,crouch:f.crouching};
+  if(f.defense?.type==="counter"||f.parryWindow>0)return {frame:"salto_03",guard:true,crouch:f.crouching};
   if(f.defense?.type==="dodge")return {frame:walk[3-tick(time,16,4)],angle:-.15};
-  if(f.transTime>11.3&&!f.move&&!f.stun)return {frame:"transformacion",scale:1.04};
-  if(f.stun>0||f.flash>0)return {frame:"reposo_02",angle:-.15,dx:-8};
+  if(f.transTime>11.3&&!f.move&&!f.stun&&!f.blocking&&!f.crouching)return {frame:"transformacion"};
+  if(f.blocking||f.blockStun>0)return {frame:"salto_03",guard:true,crouch:f.crouching};
+  if(f.stun>0||f.flash>0)return {frame:"reposo_02",angle:f.flash>0?-.16:-.04,dx:f.flash>0?-8:0};
   if(f.move)return actionPose(f);
   if(f.roll>0)return {frame:"salto_03",angle:(1-f.roll/.4)*Math.PI*2,scale:.72};
   if(!f.grounded)return {frame:f.vy< -200?"salto_01":f.vy<130?"salto_02":"salto_03"};
-  if(f.blocking)return {frame:"reposo_02",crouch:f.crouching,angle:-.08};
-  if(f.crouching)return {frame:"rodilla_imperial",crouch:true};
+  if(f.crouching)return {frame:"reposo_01",rest:true,crouch:true};
   if(f.dash>0||Math.abs(f.vx)>18){
     const i=tick(time,f.dash>0?15:9,4);
     return {frame:walk[f.vx*f.facing<0?3-i:i],angle:f.dash>0?.07:0};
@@ -151,12 +154,34 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     if(f.ko||f.downTimer>0||f.roll>0){ctx.translate(0,-25);ctx.rotate(state.angle);ctx.translate(0,25);}
     else ctx.rotate(state.angle);
   }
-  ctx.scale(1,state.crouch?.73:1);
+  if (state.crouch&&!state.rest&&!state.guard) ctx.scale(1,.76);
   const anchor=(ANCHOR[frame]??360)*scale;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   if(f.transTime>0&&!reflection) {ctx.shadowColor="#a626f5";ctx.shadowBlur=7;}
-  ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);
-  if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.20;ctx.shadowBlur=0;ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);}
+  const paint=()=>{
+    // Se reutilizan partes del atlas original: torso con ambos puños
+    // levantados de salto_03 + piernas plantadas del reposo. No es rodillazo.
+    // En agachado se baja la cadera; cabeza y torso conservan escala.
+    if(state.guard||state.rest){
+      const lower=pose("puno_tirano");
+      if(lower&&lower.frame==="puno_tirano" && (frame==="salto_03"||frame==="reposo_01")){
+        const split=156, foot=300, lowerScale=state.crouch?.48:1;
+        const lo=(foot-split)*2*scale*lowerScale;
+        const top=state.guard?132:175;
+        const upperH=top*2*scale;
+        const baseAnchor=(ANCHOR.puno_tirano??336)*scale;
+        ctx.drawImage(lower.im,lower.sx,lower.sy+split,lower.sw,foot-split,-baseAnchor,-lo,w,lo);
+        // Puños levantados y piernas de la postura ancha del golpe,
+        // sin la parte de los brazos que colgaba en el reposo.
+        const topAnchor=(state.guard?448:435)*scale;
+        ctx.drawImage(im,sx,sy,sw,top,-topAnchor,-lo-upperH,w,upperH);
+        return;
+      }
+    }
+    ctx.drawImage(im,sx,sy,sw,sh,-anchor,-h,w,h);
+  };
+  paint();
+  if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
   ctx.restore();
   return true;
 }

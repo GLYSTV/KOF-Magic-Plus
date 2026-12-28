@@ -1,4 +1,5 @@
 import { drawSprite } from "./sprite";
+import { statureFactor } from "./stature";
 import { BROM_ID } from "./brom/config";
 import { drawBromPreview } from "./brom/sprites";
 import { cellOf, drawBody } from "./body";
@@ -965,7 +966,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   const lying = f.downTimer > 0 || f.ko;
   ctx.save();
   ctx.translate(f.x, f.y);
-  ctx.scale(f.facing, 1);
+  const stature=statureFactor(f.char);
+  ctx.scale(f.facing*stature, stature);
   const painted = cellOf(f.char) >= 0;
   if (lying) {
     if (painted) {

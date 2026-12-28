@@ -2,7 +2,7 @@ import { introLine, winLine } from "./phrases";
 import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
 import { hitDamage, totalDamage, isNormal, MAX_POWER_DAMAGE } from "./damage";
 import { guardCost, HIDDEN_HP, projectileLevel } from "./combatRules";
-import { BROM_SEQUENCE, bromSequenceDamage, bromSequencePose, type BromDesperation } from "./brom/desperation";
+import { BROM_SEQUENCE, BROM_STRIKES, bromStrikeIndex, bromStrikeGap, bromSequenceDamage, bromSequencePose, type BromDesperation } from "./brom/desperation";
 import type { DefSpec } from "./defenses";
 import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
@@ -678,7 +678,7 @@ export class FightEngine {
     att.vx = att.vy = def.vx = def.vy = 0;
     att.bromCinematicPose = "punch";
     att.moveTime = move.startup;
-    def.move = null; def.blocking = false; def.crouching = false;
+    def.move = null; def.blocking = false; def.crouching = false; def.bromCaught=true;
     def.downPending = false; def.downTimer = 0; def.iceLock = 0; def.wirePending=false; def.armor=0;
     def.defense = null; def.defTime = 0; def.stun = 1;
     def.roll = def.dash = 0;
@@ -693,25 +693,26 @@ export class FightEngine {
     const t = seq.time = Math.min(BROM_SEQUENCE.end, seq.time + dt);
     const k = (x: number) => Math.max(0, Math.min(1, x));
     const lerp = (a: number, b: number, x: number) => a + (b - a) * k(x);
-    const rise = k((t - .73) / .25);
-    const air = k((t - .98) / (BROM_SEQUENCE.land - .98));
-    const retreat = k((t - 1.24) / (BROM_SEQUENCE.land - 1.24));
-    const launch = k((t - .73) / (BROM_SEQUENCE.land - .73));
-    const knock = k((t - BROM_SEQUENCE.beamHit) / (BROM_SEQUENCE.end - BROM_SEQUENCE.beamHit));
-    const targetNear = clampX(seq.targetX + seq.dir * 15 * k(t / .73));
-    // El rival vuela por los golpes ascendentes y vuelve a pisar suelo
-    // ANTES de que el rayo se pueda disparar; no hay daño en el aire por el rayo.
-    def.x = t < .73 ? targetNear
-      : t < BROM_SEQUENCE.land ? lerp(clampX(seq.targetX + seq.dir*15),seq.landingX,launch)
-      : t < BROM_SEQUENCE.beamHit ? seq.landingX : clampX(seq.landingX + seq.dir * 85 * knock);
-    def.y = t < .73 ? GROUND_Y
-      : t < .98 ? GROUND_Y - 58 * rise
-      : t < BROM_SEQUENCE.land ? GROUND_Y - (58 * (1-air) + 142 * 4 * air * (1-air))
-      : t < BROM_SEQUENCE.beamHit ? GROUND_Y
-      : GROUND_Y - 37 * Math.sin(Math.PI * knock);
-    const closeX = clampX(seq.startX + seq.dir * 15 * k(t / .73));
-    att.x = t < 1.24 ? closeX : lerp(closeX,seq.firingX,retreat);
-    att.y = GROUND_Y - (t >= .98 && t < 1.32 ? 35 * Math.sin(Math.PI * (t-.98)/.34) : 0);
+    const {launch,lastStrike,land,beamHit,end} = BROM_SEQUENCE;
+    const air = k((t-launch)/(land-launch));
+    const retreat = k((t-lastStrike-.10)/(land-lastStrike-.10));
+    const drift = k((t-launch)/(lastStrike-launch));
+    const knock = k((t-beamHit)/(end-beamHit));
+    const strike = BROM_STRIKES[bromStrikeIndex(t)];
+    const targetNear = clampX(seq.targetX + seq.dir*32*k(t/launch));
+    const nextTarget = lerp(targetNear,seq.landingX,drift);
+    // Golpes terrestres, elevación y cuatro contactos aéreos. Antes del
+    // rayo, el rival vuelve exactamente al suelo y permanece DE PIE.
+    def.x = t < launch ? targetNear : t < land ? nextTarget
+      : t < beamHit ? seq.landingX : clampX(seq.landingX + seq.dir*85*knock);
+    def.y = t < launch ? GROUND_Y : t < land ? GROUND_Y - 126*4*air*(1-air)
+      : t < beamHit ? GROUND_Y : GROUND_Y - 37*Math.sin(Math.PI*knock);
+    const local=t-BROM_SEQUENCE.hits[bromStrikeIndex(t)];
+    const recoil=t<=lastStrike+.12?Math.max(0,Math.min(1,local/.115))*9:0;
+    const closeX=clampX(def.x-seq.dir*(bromStrikeGap(strike)+recoil));
+    const lastX=clampX(seq.landingX-seq.dir*bromStrikeGap(BROM_STRIKES[BROM_STRIKES.length-1]));
+    att.x=t<lastStrike+.10?closeX:lerp(lastX,seq.firingX,retreat);
+    att.y=t>=launch&&t<land?Math.min(GROUND_Y,def.y+18+retreat*120):GROUND_Y;
     att.facing = seq.dir; def.facing = -seq.dir as 1|-1;
     att.bromCinematicPose = bromSequencePose(t);
     att.vx = att.vy = def.vx = def.vy = 0;
@@ -739,19 +740,22 @@ export class FightEngine {
       this.comboDamage[seq.attacker] += hp-def.hp;
       this.comboShow[seq.attacker] = 1.6;
       def.flash = .12;
-      this.shake = Math.max(this.shake,last?17:9);
-      this.hitstop = last?.10:.045;
+      this.shake = Math.max(this.shake,last?12:3.5);
+      this.hitstop = last?.10:.038;
       this.onSound?.(last?"super":"hit",att.char.id,last?2:1);
-      this.effects.push({x:def.x-seq.dir*20,y:def.y-82,t:0,kind:"hit",size:last?1.8:1.3,who:att.char.name,color:att.char.palette.glow,ult:last});
-      def.gainPower(3);
-      def.gainTrans(3);
+      const attack = BROM_STRIKES[hit];
+      const contactHeight=last?84:attack==="knee"?62:attack==="kick"?96:attack==="uppercut"?105:attack==="hook"?103:87;
+      this.effects.push({x:def.x-seq.dir*17,y:def.y-contactHeight,t:0,kind:"hit",size:last?1.25:.70,who:att.char.name,color:att.char.palette.glow,ult:last});
+      def.gainPower(.6);
+      def.gainTrans(.6);
     }
-    def.pose = lerpPose(def.pose,targetPose(def),Math.min(1,dt*18));
+    att.pose = lerpPose(att.pose,targetPose(att),Math.min(1,dt*24));
+    def.pose = lerpPose(def.pose,targetPose(def),Math.min(1,dt*24));
     this.comboShow[seq.attacker] = Math.max(this.comboShow[seq.attacker], .25);
     if (t >= BROM_SEQUENCE.end) {
       const ko = def.hp <= 0;
       att.move = null; att.moveTime = 0; att.connected = false; att.bromCinematicPose = null;
-      def.bromDizzy = false; def.stun = 0; def.y = GROUND_Y;
+      def.bromDizzy = false; def.bromCaught=false; def.stun = 0; def.y = GROUND_Y;
       def.downTimer = .75; def.downPending = false; def.vx = def.vy = 0;
       this.bromDesperation = null;
       if (ko) {
@@ -1155,7 +1159,7 @@ export class FightEngine {
   private beginRoundEnd(winner: 0 | 1 | null, message: string, sub: string) {
     if (this.phase !== "fight") return;
     this.bromDesperation = null;
-    for (const f of this.fighters) { f.bromCinematicPose = null; f.bromDizzy = false; }
+    for (const f of this.fighters) { f.bromCinematicPose = null; f.bromDizzy = false; f.bromCaught=false; }
     this.phase = "ko";
     this.phaseTime = 0;
     this.roundWinner = winner;

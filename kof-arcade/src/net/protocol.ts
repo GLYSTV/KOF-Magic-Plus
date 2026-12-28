@@ -1,5 +1,5 @@
 /** Súbelo si cambia el combate o los mensajes: dos APK distintas no deben mezclarse. */
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 
 export type NetMessage =
   | { t: "hello"; v: number }

@@ -22,13 +22,13 @@ export const IDLE: Pose = {
 };
 
 const CROUCH: Pose = {
-  lean: 0.22,
-  dip: 14,
-  head: 0.1,
-  fArm: [1.0, 2.1],
-  bArm: [0.7, 1.9],
-  fLeg: [0.55, 0.28],
-  bLeg: [-0.3, -0.2],
+  lean: 0.05,
+  dip: 26,
+  head: 0,
+  fArm: [0.32, 0.7],
+  bArm: [-0.15, 0.55],
+  fLeg: [0.96, -0.56],
+  bLeg: [-0.7, 0.44],
 };
 
 const JUMP: Pose = {
@@ -55,13 +55,13 @@ const BLOCK: Pose = {
   lean: 0.02,
   dip: 0,
   head: 0,
-  fArm: [1.35, 2.5],
-  bArm: [1.1, 2.4],
+  fArm: [1.08, 2.95],
+  bArm: [0.75, 2.83],
   fLeg: [0.2, 0.05],
   bLeg: [-0.25, -0.1],
 };
 
-const BLOCK_CROUCH: Pose = { ...CROUCH, fArm: [1.3, 2.4], bArm: [1.05, 2.3] };
+const BLOCK_CROUCH: Pose = { ...CROUCH, fArm: [1.08, 2.95], bArm: [0.75, 2.83] };
 
 const ROLL: Pose = {
   lean: 0.5,
@@ -127,9 +127,10 @@ export function targetPose(f: Fighter): Pose {
     if (mt < m.startup) return lerpPose(base, windup, m.startup > 0 ? mt / m.startup : 1);
     if (mt < m.startup + m.active) {
       const phase = (mt - m.startup) / Math.max(0.001, m.active);
-      const pose = lerpPose(windup, hit, phase);
-      // Los impactos múltiples tienen pequeños latigazos de cuerpo, no una pose congelada.
       const hits = Math.max(1, m.hits ?? 1);
+      const local=(phase*hits)%1;
+      const pose = lerpPose(windup, hit, hits>1 ? (local<.38 ? 1 : Math.max(0,1-(local-.38)/.62)) : 1);
+      // Los impactos múltiples tienen pequeños latigazos de cuerpo, no una pose congelada.
       if (hits > 1) {
         const pulse = Math.sin(phase * Math.PI * hits * 2);
         if (m.button === "kick") {
@@ -145,6 +146,8 @@ export function targetPose(f: Fighter): Pose {
     return lerpPose(hit, base, Math.min(1, (mt - m.startup - m.active) / Math.max(0.05, m.recovery)));
   }
 
+  if (f.bromDizzy) return withPose(IDLE,{lean:Math.sin(f.animTime*11)*.045,head:Math.sin(f.animTime*8)*.09,fArm:[.25,.65],bArm:[-.2,.45]});
+  if (f.blocking || f.blockStun>0 || f.parryWindow>0 || f.defense?.type==="shield" || f.defense?.type==="counter") return f.crouching ? BLOCK_CROUCH : BLOCK;
   if (f.stun > 0) return f.grounded ? HURT : JUMP;
   if (f.tauntTime > 0 && f.grounded) {
     const elapsed = 1.15 - f.tauntTime;
@@ -159,7 +162,6 @@ export function targetPose(f: Fighter): Pose {
     });
   }
   if (!f.grounded) return JUMP;
-  if (f.blocking) return f.crouching ? BLOCK_CROUCH : BLOCK;
   if (f.crouching) return CROUCH;
 
   if (Math.abs(f.vx) > 30) {

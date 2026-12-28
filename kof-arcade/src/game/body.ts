@@ -329,7 +329,8 @@ export function drawBody(ctx: Ctx, f: Fighter, st: BodyState) {
   // Brazos extendidos al atacar, celebrar o defender.
   const m = f.move;
   const attacking = !!m && f.moveTime >= m.startup * 0.7 && f.moveTime < m.startup + m.active + m.recovery * 0.6;
-  const showArms = attacking || f.tauntTime > 0 || (f.won && !st.lost) || f.blocking || (f.defense !== null && f.defense.type !== "dodge");
+  const guarding=f.blocking||f.blockStun>0||f.parryWindow>0||f.defense?.type==="shield"||f.defense?.type==="counter";
+  const showArms = guarding || attacking || f.tauntTime > 0 || (f.won && !st.lost) || f.blocking || (f.defense !== null && f.defense.type !== "dodge");
   const w = info ? info.w * (b ? b.k : 0.5) : 60;
   if (b && info) {
     drawLegs(ctx, J, info, c, w, grounded);
@@ -347,14 +348,20 @@ export function drawBody(ctx: Ctx, f: Fighter, st: BodyState) {
     const reachF = Math.hypot(J.fHand.x - J.fSh.x, J.fHand.y - J.fSh.y);
     const reachB = Math.hypot(J.bHand.x - J.bSh.x, J.bHand.y - J.bSh.y);
     const aw = Math.max(8, Math.min(11, 6 + w * 0.03));
-    if (reachB > 30) drawArm(ctx, bS, bE, bH, c, aw * 0.92);
-    if (reachF > 30) {
+    if (!guarding && reachB > 30) drawArm(ctx, bS, bE, bH, c, aw * 0.92);
+    if (!guarding && reachF > 30) {
       drawArm(ctx, fS, fE, fH, c, aw);
     }
   }
     ctx.save();
     drawArt(ctx, b, J.hip, pose, 1, sy, sway);
     ctx.restore();
+    if(guarding){
+      const aw=Math.max(8,Math.min(11,6+w*.03));
+      const fy=J.fSh.y-14, by=J.bSh.y-14;
+      drawArm(ctx,{x:J.bSh.x,y:by},{x:J.bSh.x+19,y:by+13},{x:J.bSh.x+21,y:by-22},c,aw*.92);
+      drawArm(ctx,{x:J.fSh.x,y:fy},{x:J.fSh.x+23,y:fy+12},{x:J.fSh.x+28,y:fy-24},c,aw);
+    }
     if (f.flash > 0 && !st.reflection) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";

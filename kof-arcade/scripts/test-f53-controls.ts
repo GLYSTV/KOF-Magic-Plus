@@ -52,20 +52,20 @@ test("Media luna atrás más B activa Embestida del Tirano",()=>{
 test("Dos medias lunas adelante más A tienen prioridad: Cólera Carmesí",()=>{
   const {a,gesture}=practice();gesture(DOUBLE_FORWARD,"a");assert.equal(a.move?.id,BROM_MOVES.super);
 });
-test("Dos medias lunas atrás más A ejecutan seis impactos de Juicio",()=>{
+test("Dos medias lunas atrás más A ejecutan 26 impactos de Juicio",()=>{
   const {a,e,tick,gesture}=practice();gesture(DOUBLE_BACK,"a");assert.equal(a.move?.id,BROM_MOVES.ultimate);
-  tick(300);assert.equal(e.comboHits[0],6);
+  tick(630);assert.equal(e.comboHits[0],26);
 });
 test("El comando de Juicio se invierte correctamente al mirar hacia la izquierda",()=>{
   const {a,gesture,e,tick}=practice(brom,-1);gesture(DOUBLE_BACK,"a");assert.equal(a.move?.id,BROM_MOVES.ultimate);
-  tick(300);assert.equal(e.comboHits[0],6);
+  tick(630);assert.equal(e.comboHits[0],26);
 });
 test("E y doble media luna atrás activan el Juicio transformado gratuito",()=>{
   const {tap,a,tick,gesture}=practice();tap("trans");tick(20);gesture(DOUBLE_BACK,"a");assert.equal(a.move?.id,BROM_MOVES.ultimate);assert.equal(a.move?.cost,0);assert(!a.novaReady);
 });
 test("F sigue activando Juicio con la barra lista después de reiniciar",()=>{
   const {e,a,b,tap,tick}=practice();assert(Math.abs(a.x-b.x)<=110);
-  tap("sup");assert.equal(a.move?.id,BROM_MOVES.ultimate);tick(300);assert.equal(e.comboHits[0],6);
+  tap("sup");assert.equal(a.move?.id,BROM_MOVES.ultimate);tick(630);assert.equal(e.comboHits[0],26);
 });
 test("F pulsado cerca del final de recuperación queda en cola",()=>{
   const {a,tap,tick}=practice();a.x=360;

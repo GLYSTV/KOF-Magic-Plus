@@ -118,9 +118,8 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     const s = Math.min(e.shake * 0.6, 8);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
-  const punch = e.effects.reduce((max, fx) => (fx.kind === "hit" && (fx.size ?? 1) >= 1.8 ? Math.max(max, 1 - fx.t / 0.18) : max), 0);
   ctx.translate(WIDTH / 2, CAM_ANCHOR);
-  ctx.scale(camZoom * (1 + punch * 0.045), camZoom * (1 + punch * 0.045));
+  ctx.scale(camZoom, camZoom);
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time);
 
@@ -153,6 +152,8 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
   drawStageForeground(ctx, e.config.stage, time);
   drawFrontFx(ctx, e, time);
+  // Destello localizado DELANTE de cada contacto, sin cubrir los cuerpos.
+  for (const fx of e.effects) if (fx.kind === "hit" && fx.t < .16) drawContact(ctx, fx);
   for (const p of e.popups) drawPopup(ctx, p);
   ctx.restore();
 
@@ -166,7 +167,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawHazardWarning(ctx, e, time);
 }
 
-/** Pose común a todos: luz de su color, crece un poco y, si ganó, celebra con saltitos. */
+/** Pose común a todos: luz de su color, conserva su estatura y, si ganó, celebra con saltitos. */
 function drawPosing(ctx: Ctx, f: FightEngine["fighters"][number], s: { age: number; win: boolean }, draw: () => void) {
   const k = Math.min(1, s.age * 4);
   const hop = s.win ? Math.abs(Math.sin(s.age * 6)) * 12 * Math.max(0, 1 - s.age / 1.8) : 0;
@@ -183,7 +184,6 @@ function drawPosing(ctx: Ctx, f: FightEngine["fighters"][number], s: { age: numb
   ctx.restore();
   ctx.save();
   ctx.translate(f.x, f.y - hop);
-  ctx.scale(1 + 0.1 * k, 1 + 0.1 * k);
   ctx.translate(-f.x, -f.y);
   draw();
   ctx.restore();
@@ -578,10 +578,26 @@ function drawHUD(ctx: Ctx, e: FightEngine, dt: number) {
 }
 
 /** Fondo de velocidad azul durante combos largos, inspirado en los juegos arcade clásicos. */
+function drawContact(ctx: Ctx, fx: FightEngine["effects"][number]) {
+  const k=Math.min(1,fx.t/.16);
+  const radius=10+18*k;
+  ctx.save();ctx.translate(fx.x,fx.y);
+  ctx.globalAlpha=(1-k)*.9;
+  ctx.strokeStyle=fx.color??"#ffdf9e";
+  ctx.lineWidth=2.3;
+  for(let i=0;i<7;i++){
+    const a=i*Math.PI*2/7+fx.x*.04;
+    ctx.beginPath();ctx.moveTo(Math.cos(a)*radius*.45,Math.sin(a)*radius*.45);
+    ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);ctx.stroke();
+  }
+  ctx.fillStyle="#fff4d6";ctx.beginPath();ctx.arc(0,0,3.5*(1-k)+1,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
 function drawComboRush(ctx: Ctx, e: FightEngine, time: number) {
   const hits = Math.max(e.comboHits[0], e.comboHits[1]);
   const show = Math.max(e.comboShow[0], e.comboShow[1]);
-  if (hits < 10 || show <= 0) return;
+  if (e.bromDesperation || hits < 10 || show <= 0) return;
   const strength = Math.min(1, (hits - 8) / 28);
   const alpha = Math.min(0.30, (0.08 + strength * 0.18) * Math.min(1, show / 0.18));
   ctx.save();
@@ -842,14 +858,11 @@ function drawMessage(ctx: Ctx, e: FightEngine) {
   ctx.restore();
 }
 
-/** Luchador con su forma transformada: más grande, más brillante, con aura y rayos. */
-function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFighter>[1], t: number, lost: Parameters<typeof drawFighter>[4]) {
+/** Luchador con su forma transformada: mismo tamaño, más brillante, con aura y rayos. */
+export function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFighter>[1], t: number, lost: Parameters<typeof drawFighter>[4]) {
   if (f.transTime <= 0) return drawFighter(ctx, f, t, false, lost);
   const color = f.char.palette.glow;
   ctx.save();
-  ctx.translate(f.x, f.y);
-  ctx.scale(1.14, 1.14);
-  ctx.translate(-f.x, -f.y);
   ctx.shadowColor = color;
   ctx.shadowBlur = getQuality() === "low" ? 0 : 14;
   drawFighter(ctx, f, t, false, lost);

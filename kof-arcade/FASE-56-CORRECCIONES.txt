@@ -1,0 +1,82 @@
+MAGIC BATTLE ARENA · FASE 56
+TAMAÑO, GUARDIA, POSTURAS Y ANIMACIONES DE COMBATE
+
+1. ESTATURA PERMANENTE
+Se quitó el aumento general de 14% al transformarse (E) y el
+aumento temporal de tamaño al hablar o celebrar. También se quitó
+el zoom de cámara que simulaba crecimiento durante un impacto.
+Cada luchador conserva una talla individual basada en la complexión
+de su ficha. Las hojas extra de transformación se calibran respecto
+al tamaño de reposo. MAX y aura de transformación no modifican
+la talla ni la escala del cuerpo. Los saltos, agachados y caídas
+sí cambian la postura, como corresponde. No se cambiaron cajas
+de daño ni fuerzas por estas correcciones de dibujo.
+
+2. AGACHARSE Y CUBRIRSE SON ACCIONES DISTINTAS
+- Abajo: agachado neutral, sin guardia automática ni gesto de ataque.
+- Atrás (dirección opuesta al rival): guardia alta.
+- Diagonal abajo+atrás: guardia baja, sin caminar mientras te cubres.
+- Al bloquear un impacto se conserva la postura durante blockstun.
+  Al soltar la dirección, vuelve al estado neutral cuando termina.
+- Se mantienen A+B evasión, A+C parada, B+C MAX, C+D derribo y demás
+  comandos de Fase 55. La parada y las defensas de barrera muestran
+  la pose defensiva correspondiente.
+- Se seleccionaron las posturas físicas de los atlas, en lugar de
+  mostrar un escudo mágico durante la guardia ordinaria.
+- Brom combina el torso de puños levantados de su atlas y piernas
+  en postura ancha. El agachado neutral usa el torso de reposo y
+  caderas bajas; no usa el rodillazo como si fuera un agachado.
+
+3. JUICIO DEL EMPERADOR DE BROM
+25 impactos físicos separados (puñetazos, ganchos, patadas,
+rodillazos y golpe ascendente). Cada impacto tiene su propio instante,
+pose, daño, efecto sonoro y destello localizado. Los últimos golpes
+se encadenan en el aire. El rival aterriza de pie, tiene estrellas
+de mareo, y permanece vulnerable durante la carga del rayo.
+El rayo es el impacto número 26. Solo se dispara si conecta el
+primer golpe de la secuencia; una guardia o esquiva evita el combo.
+El contador de entrenamiento muestra 26 golpes al finalizar.
+Se conservan los daños máximos de la fase anterior: 25% normal,
+35% MAX y 43% MAX2. Más golpes no significa daño desbalanceado.
+La secuencia dura aproximadamente 8 segundos incluyendo hitstop.
+Los demás personajes conservan sus propios ataques y supers.
+
+4. MOVIMIENTOS VISIBLES
+Se prioriza la animación del ataque incluso durante saltos,
+se alternan preparación, contacto y repliegue en ataques múltiples,
+se selecciona una postura de recepción para el rival, y se muestran
+chispas pequeñas delante del cuerpo. La pantalla ya no se cubre
+con la capa azul de combo durante el remate de Brom.
+No se cambió la música ni la distribución táctil: E,F y burla
+continúan debajo del escenario.
+
+5. PRUEBA EN ENTRENAMIENTO
+Acércate al rival con Brom, carga la transformación si hace falta
+y pulsa F con la cantidad de POW requerida; o realiza el comando de
+la desesperación que figura en Movimientos. Confirma que se ven
+los golpes 1–25, el mareo de pie, y el impacto 26 del rayo.
+Prueba abajo, atrás y abajo+atrás con ambos jugadores.
+Transforma a distintos personajes y comprueba que la talla se mantiene.
+
+6. INSTALACIÓN
+Parche acumulativo de las fases 50–56, NO juego completo.
+Mantén todos los demás archivos del repositorio.
+- Renombra este archivo ZIP a KOF-Magic-Plus.zip.
+- Súbelo a la raíz del repositorio y reemplaza el ZIP anterior.
+- Actions > Descomprimir > Run workflow.
+- Actions > Deploy to GitHub Pages > Run workflow (main).
+- Espera y recarga el juego. Debe aparecer Fase 56 en el combate.
+  En red ambos jugadores deben tener versión 56 (protocolo 6).
+
+VERIFICACIÓN Y LÍMITES
+130 pruebas automatizadas pasaron (109 actualizadas de las fases
+previas más 21 nuevas), incluida la comprobación de cada contacto,
+ambos sentidos de guardia y geometría de los sprites simulados.
+Compilación Vite correcta. El chequeo TypeScript conserva los siete
+diagnósticos previos en sound.ts y render.ts, sin diagnósticos nuevos.
+La generación de nuevas láminas de arte no estaba disponible; se
+reutilizaron los dibujos existentes mediante selección y composición.
+Algunas guardias y poses bajas son aproximaciones a partir del atlas
+y no fotogramas dibujados desde cero para cada personaje.
+No se verificaron las animaciones en un navegador real/Android
+físico ni se publicó la versión en GitHub.

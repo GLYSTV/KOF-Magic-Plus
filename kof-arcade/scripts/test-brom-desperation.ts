@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { CHARACTERS, NORMALS } from "../src/game/characters";
 import { FightEngine } from "../src/game/engine";
 import { BROM_MOVES } from "../src/game/brom/config";
-import { BROM_SEQUENCE, bromSequenceDamage } from "../src/game/brom/desperation";
+import { BROM_SEQUENCE, BROM_STRIKES, bromSequenceDamage } from "../src/game/brom/desperation";
 import { DIFFICULTIES, STAGES, GROUND_Y, LEFT_WALL, RIGHT_WALL, type Action } from "../src/game/types";
 import { stateHash } from "../src/net/lockstep";
 import type { InputSource } from "../src/game/input";
@@ -34,40 +34,43 @@ test("Juicio paga dos barras, no aplica daño antes de contacto, inicia con puñ
  tap(0,"sup");assert.equal(a.move?.id,BROM_MOVES.ultimate);assert.equal(a.power,100);assert.equal(b.hp,hp);assert.equal(e.bromDesperation,null);
  wait(()=>!!e.bromDesperation);assert.equal(e.bromDesperation?.hits,1);assert.equal(a.bromCinematicPose,"punch");near(hp-b.hp,bromSequenceDamage(b.maxHp,0));
 });
-test("Cinco impactos físicos y dos poses de patada antes de la caída",()=>{
+test("Cada uno de los 25 golpes físicos tiene su tiempo, pose, daño y reacción",()=>{
  const {e,a,b,begin,at}=arena();const hp=b.hp;begin();
- for(const [time,pose,hits] of [[.25,"knee",2],[.50,"hook",3],[.74,"kick",4],[.99,"uppercut",5]] as const){
-   at(time);assert.equal(a.bromCinematicPose,pose);assert.equal(e.bromDesperation?.hits,hits);
+ for(let i=0;i<BROM_STRIKES.length;i++){
+   at(BROM_SEQUENCE.hits[i]+.018);
+   assert.equal(a.bromCinematicPose,BROM_STRIKES[i]);
+   assert.equal(e.bromDesperation?.hits,i+1);
+   assert(b.flash>0||i===0);
  }
  assert(b.y<GROUND_Y);near(hp-b.hp,b.maxHp*.15);
 });
-test("Lanzamiento visible; aterriza y permanece mareado antes de disparo",()=>{
- const {e,a,b,begin,at}=arena();begin();at(1.28);assert(b.y<GROUND_Y-110);
- at(1.80);assert.equal(b.y,GROUND_Y);assert(b.bromDizzy);assert.equal(b.downTimer,0);
- assert.equal(a.bromCinematicPose,"charge");assert.equal(e.bromDesperation?.hits,5);
- at(BROM_SEQUENCE.beamStart+.02);assert.equal(a.bromCinematicPose,"beam");assert(b.bromDizzy);assert.equal(e.bromDesperation?.hits,5);
+test("Lanzamiento visible; aterriza y permanece mareado antes del disparo",()=>{
+ const {e,a,b,begin,at}=arena();begin();at(BROM_SEQUENCE.launch+.62);assert(b.y<GROUND_Y-110);
+ at(BROM_SEQUENCE.land+.02);assert.equal(b.y,GROUND_Y);assert(b.bromDizzy);assert.equal(b.downTimer,0);
+ assert.equal(a.bromCinematicPose,"charge");assert.equal(e.bromDesperation?.hits,25);
+ at(BROM_SEQUENCE.beamStart+.02);assert.equal(a.bromCinematicPose,"beam");assert(b.bromDizzy);assert.equal(e.bromDesperation?.hits,25);
 });
-test("Rayo aplica el sexto impacto al llegar y daño total exactamente 25%",()=>{
+test("Rayo aplica el impacto 26 al llegar y daño total exactamente 25%",()=>{
  const {e,a,b,begin,at,finish}=arena();const hp=b.hp;begin();at(BROM_SEQUENCE.beamHit+.02);
- assert.equal(e.bromDesperation?.hits,6);assert(!b.bromDizzy);near(hp-b.hp,b.maxHp*.25);
- finish();assert.equal(a.bromCinematicPose,null);assert.equal(a.move,null);assert.equal(b.y,GROUND_Y);assert(b.downTimer>0);assert.equal(e.comboHits[0],6);near(e.comboDamage[0],b.maxHp*.25);
+ assert.equal(e.bromDesperation?.hits,26);assert(!b.bromDizzy);near(hp-b.hp,b.maxHp*.25);
+ finish();assert.equal(a.bromCinematicPose,null);assert.equal(a.move,null);assert.equal(b.y,GROUND_Y);assert(b.downTimer>0);assert.equal(e.comboHits[0],26);near(e.comboDamage[0],b.maxHp*.25);
 });
 test("Rival débil no muere antes del rayo; K.O. abre al terminar animación",()=>{
- const {e,b,begin,at,finish}=arena();b.hp=15;begin();at(2.52);assert.equal(b.hp,1);assert.equal(e.phase,"fight");
- at(2.70);assert.equal(b.hp,0);assert.equal(e.phase,"fight");finish();assert.equal(e.phase,"ko");assert.equal(e.finisher?.name,brom.desperation.name);
+ const {e,b,begin,at,finish}=arena();b.hp=15;begin();at(BROM_SEQUENCE.beamHit-.08);assert.equal(b.hp,1);assert.equal(e.phase,"fight");
+ at(BROM_SEQUENCE.beamHit+.05);assert.equal(b.hp,0);assert.equal(e.phase,"fight");finish();assert.equal(e.phase,"ko");assert.equal(e.finisher?.name,brom.desperation.name);
 });
 test("En entrenamiento el rayo nunca mata y reset limpia cualquier secuencia",()=>{
- const {e,a,b,begin,at,finish}=arena(0,85,true);begin();at(2.7);assert(b.hp>=1);finish();assert.equal(e.phase,"fight");
+ const {e,a,b,begin,at,finish}=arena(0,85,true);begin();at(BROM_SEQUENCE.beamHit+.05);assert(b.hp>=1);finish();assert.equal(e.phase,"fight");
  // Forzar otra apertura una vez recuperados sin pasar por la UI.
  a.move=null;a.stun=0;a.power=300;b.downTimer=0;b.stun=0;b.x=a.x+70;begin();e.resetTraining();
  assert.equal(e.bromDesperation,null);assert.equal(a.bromCinematicPose,null);assert.equal(b.bromDizzy,false);
 });
 test("Bloqueo del primer golpe no encadena ni libera energía",()=>{
- const {e,b,tap,step,held}=arena();held[1].add("down");const hp=b.hp;tap(0,"sup");step(4.5);
+ const {e,b,tap,step,held}=arena();held[1].add("right");const hp=b.hp;tap(0,"sup");step(9.5);
  assert.equal(e.bromDesperation,null);assert(b.hp<=hp);assert(b.hp>hp*.97);
 });
 test("Esquiva y proyectil fallido no fuerzan el combo",()=>{
- const {e,b,tap,step}=arena(0,380);tap(0,"sup");step(4.5);assert.equal(e.bromDesperation,null);assert.equal(b.hp,b.maxHp);
+ const {e,b,tap,step}=arena(0,380);tap(0,"sup");step(9.5);assert.equal(e.bromDesperation,null);assert.equal(b.hp,b.maxHp);
  const other=arena();other.tap(0,"sup");other.step(.36);other.tap(1,"evade");other.step(3.8);assert.equal(other.e.bromDesperation,null);assert.equal(other.b.hp,other.b.maxHp);
 });
 test("Simultáneo se intercambia sin capturar a quien golpea a Brom",()=>{
@@ -82,14 +85,14 @@ test("La transformación habilita la misma secuencia gratuita",()=>{
  tap(0,"sup");assert.equal(a.move?.cost,0);wait(()=>!!e.bromDesperation);finish();near(b.maxHp-b.hp,b.maxHp*.25);assert.equal(a.power,power);assert(!a.novaReady);
 });
 test("Jugador 2 y esquina: rayos hacia izquierda, cuerpos dentro del escenario",()=>{
- const {e,a,b,begin,at,finish}=arena(1,80,false,true);begin();at(2.45);
+ const {e,a,b,begin,at,finish}=arena(1,80,false,true);begin();at(BROM_SEQUENCE.beamStart+.02);
  assert.equal(e.bromDesperation?.dir,-1);assert(a.x>b.x);assert(a.x-b.x>=70);
  for(const f of [a,b])assert(f.x>=LEFT_WALL+30&&f.x<=RIGHT_WALL-30);
  finish();near(b.maxHp-b.hp,b.maxHp*.25);
 });
 test("Determinismo de dos simulaciones con las mismas entradas; reloj pausado",()=>{
  const a=arena(), b=arena();a.begin();b.begin();const timer=a.e.timeLeft;
- for(let i=0;i<250&&a.e.bromDesperation;i++){
+ for(let i=0;i<650&&a.e.bromDesperation;i++){
    if(i%9===0){a.pressed[1].add("a");b.pressed[1].add("a");}
    a.tick();b.tick();assert.equal(stateHash(a.e),stateHash(b.e));
    if(a.e.bromDesperation)near(a.e.timeLeft,timer);

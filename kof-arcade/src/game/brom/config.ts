@@ -69,7 +69,7 @@ export function applyBrom(c: CharacterDef): CharacterDef {
   });
   const ultimateMove = strike(c.desperation,{
     id:BROM_MOVES.ultimate,name:"Juicio del Emperador",button:"super",motion:DOUBLE_QCB,window:1,
-    hiddenName:"Apocalipsis Carmesí",cost:DESPERATION_COST,startup:.44,active:.27,recovery:.78,damage:60,hits:6,hitstun:.65,blockstun:.35,
+    hiddenName:"Apocalipsis Carmesí",cost:DESPERATION_COST,startup:.44,active:.27,recovery:.78,damage:60,hits:26,hitstun:.65,blockstun:.35,
     knockback:90,energy:0,box:{xo:4,yt:128,w:165,h:120},lunge:290,pose:fistPose
   });
   return {

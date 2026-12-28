@@ -544,7 +544,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({
     name: c.desperation.name,
     input: "↓ ↙ ← ↓ ↙ ← + A/C",
-    note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · combo + rayo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
+    note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + rayo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
   });
   list.push({name:c.desperation.name+" · MAX",input:"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
   list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});
@@ -556,6 +556,6 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({name:"Relevo",input:"↓ + C+D",note:"Cambio del luchador activo"});
   defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
   if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · F: Juicio del Emperador una vez"});
-  if (c.defenses) list.push({ name: "Defensas básicas", input: "S bloquear · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
+  if (c.defenses) list.push({ name: "Defensas básicas", input: "Atrás bloquear · S agacha · S+atrás guardia baja · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
   return list;
 }
