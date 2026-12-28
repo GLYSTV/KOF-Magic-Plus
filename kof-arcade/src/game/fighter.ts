@@ -109,7 +109,7 @@ export class Fighter {
   /** Número de ataque: distingue dos usos seguidos de la misma técnica. */
   moveSerial = 0;
   /** Normales ya usados en la cadena actual (evita bucles B → C → B). */
-  private chain = new Set<string>();
+  private chain: string[] = [];
   /** Golpes recibidos en el aire desde el último lanzamiento. */
   juggleCount = 0;
   juggleKey = "";
@@ -808,7 +808,11 @@ export class Fighter {
     // Los especiales pueden cancelar cualquier normal confirmado (chooseSpecial arriba).
     if (cancelling && next.id!=="blowback") {
       const cur = this.move;
-      if (!cur || next.id === cur.id) return;
+      if (!cur) return;
+      // El combo propio permite enlaces y repeticiones que las reglas comunes no dan.
+      const own = this.char.signature?.ids;
+      const ownStep = !!own && own[this.chain.length] === next.id && this.chain.every((id, i) => own[i] === id);
+      if (!ownStep && next.id === cur.id) return;
       const route = this.char.comboRoute ?? ["jab", "hook", "heavyKick"];
       const curIndex = route.indexOf(cur.id);
       const nextIndex = route.indexOf(next.id);
@@ -818,11 +822,11 @@ export class Fighter {
       const universalLink = (lightStarter && ["hook", "kick", "heavyKick", "overhead", "sweep","crouchHeavyPunch"].includes(next.id)) ||
         (mediumStarter && ["heavyKick", "sweep", "overhead"].includes(next.id)) ||
         (cur.id === "kick" && next.id === "hook"); // cadena A → B → C → D
-      if (!signatureLink && !universalLink) return;
-      if (this.chain.has(next.id)) return;
-    } else this.chain.clear();
-    this.chain.add(next.id);
+      if (!ownStep && ((!signatureLink && !universalLink) || this.chain.includes(next.id))) return;
+    } else this.chain = [];
+    this.chain.push(next.id);
     this.startMove(next);
+    this.pressCmd = null; // una pulsación no puede dar dos golpes
   }
 
   /** Combo aéreo: A → B → D (también A → D), solo si el golpe anterior conectó. */

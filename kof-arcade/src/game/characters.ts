@@ -108,6 +108,8 @@ export interface CharacterDef {
   defenses?: string[];
   /** Signature combo route: character-specific normal chain identifiers. */
   comboRoute?: string[];
+  /** Combo propio: normales en orden y, si lo tiene, un especial de remate. */
+  signature?: { ids: string[]; keys: string[]; finisher?: { id: string; name: string; input: string } };
   /** Golpes normales propios, por id. */
   normals?: Record<string, Partial<MoveDef>>;
   specials: MoveDef[];
@@ -526,6 +528,28 @@ function motionLabel(m: MoveDef): string {
   return `${(m.motion ?? []).map((d) => ARROW[d]).join(" ")} + ${buttonLabel(m)}`;
 }
 
+// Combo propio: los rápidos pegan más veces; los fuertes, menos.
+const SIGNATURE_POOLS = {
+  fast: ["AABCD","AACBD","ABACD","AABDC","BAACD","ABBCD","AAACD","BAABD","ABABD","AACCD","BABCD","ABAAD","BBACD"],
+  mid: ["AACD","ABBD","BACD","AABD","ACBD","BBCD","ABAD","AACB","BAAD","ACCD","ABCA","AADC","BABD"],
+  heavy: ["ACC","CCD","BBD","ACB","CBD","ADC","CAD","BDC","ABB","CCB","BDD","CBC","DCD"],
+};
+const KEY_MOVE: Record<string, string> = { A: "jab", B: "kick", C: "hook", D: "heavyKick" };
+{
+  const used = new Set<string>();
+  for (const c of CHARACTERS) {
+    const style = c.speed >= 1.04 ? "fast" : c.power >= 4 || c.speed < .96 ? "heavy" : "mid";
+    const all = [...SIGNATURE_POOLS[style], ...SIGNATURE_POOLS.mid, ...SIGNATURE_POOLS.fast, ...SIGNATURE_POOLS.heavy];
+    const seq = all.find((s) => !used.has(s)) ?? all[0];
+    used.add(seq);
+    const m = c.specials.find((x) => x.cost === 0 && x.stance !== "air" && x.stance !== "crouch" && !x.charge && !x.rotation && x.motion && !x.grab);
+    c.signature = {
+      ids: seq.split("").map((k) => KEY_MOVE[k]), keys: seq.split(""),
+      finisher: m ? { id: m.id, name: m.name, input: motionLabel(m) } : undefined,
+    };
+  }
+}
+
 /** Texto de los movimientos de un luchador, para mostrar en pantalla de pausa. */
 export function moveList(c: CharacterDef): MoveListEntry[] {
   const list: MoveListEntry[] = c.specials.map((m, i) => ({
@@ -562,7 +586,9 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   if (c.defenses) list.push({ name: "Defensas básicas", input: "Atrás bloquear · S agacha · S+atrás guardia baja · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
   // Combos básicos, arriba de la lista.
   const strong = c.id === "f2" ? "← + F" : "↓ + F";
+  const own = c.signature;
   list.unshift(
+    ...(own ? [{name:"Combo propio",input:own.keys.join(" → ")+(own.finisher ? ` → ${own.finisher.input}` : ""),note:own.finisher ? `Remate: ${own.finisher.name}` : "Exclusivo de este luchador"}] : []),
     {name:"Combo fácil",input:"A → C → D",note:"Cerca del rival · cada golpe debe tocar para seguir"},
     {name:"Combo completo",input:"A → B → C → D",note:"Sin avanzar al pulsar C"},
     {name:"Combo aéreo",input:"Saltar, A → B → D",note:"Pulsar rápido antes de aterrizar"},
