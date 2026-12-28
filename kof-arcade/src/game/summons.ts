@@ -152,7 +152,7 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
     if (!fx.ult || fx.t > 0.85) continue;
     const i = fighters.findIndex((f) => f.char.name === fx.who);
     const f = fighters[i];
-    if (!f || f.char.id === "f2") continue;
+    if (!f || (f.char.id === "f2" || f.char.id==="f1")) continue;
     const k = fx.t / 0.85;
     const alpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 2.2) * 0.9;
     summon(ctx, f, fx.x + f.facing * (-30 + k * 50), GROUND_Y - 175 - k * 20, f.facing, 1.05 + k * 0.3, alpha, t);
@@ -162,14 +162,14 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
 export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projectile[], t: number) {
   // Súper a distancia: la criatura es el propio disparo.
   for (const p of projectiles) {
-    if (fighters[p.owner].char.id === "f2" || p.move.cost < 200 || !p.move.projectile) continue;
+    if ((fighters[p.owner].char.id === "f2" || fighters[p.owner].char.id==="f1") || p.move.cost < 200 || !p.move.projectile) continue;
     const scale = Math.min(1.2, 0.7 + p.age);
     summon(ctx, fighters[p.owner], p.x, GROUND_Y - Math.max(p.height, 80), p.dir, scale, 1, t);
   }
   // Carga y súper cuerpo a cuerpo: la criatura surge detrás y ataca.
   for (const f of fighters) {
     const m = f.move;
-    if (f.char.id === "f2" || !m || m.cost < 200) continue;
+    if ((f.char.id === "f2" || f.char.id==="f1") || !m || m.cost < 200) continue;
     const charge = Math.min(1, f.moveTime / m.startup);
     const after = f.moveTime - m.startup;
     if (m.kind === "projectile" && after >= 0) continue;
@@ -177,4 +177,14 @@ export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projecti
     const fade = after > m.active ? Math.max(0, 1 - (after - m.active) / 0.4) : 1;
     summon(ctx, f, f.x + f.facing * push, f.y - 130, f.facing, 0.5 + charge * 0.6, charge * fade * 0.93, t);
   }
+}
+
+/** Mouth is the collision anchor; body trails behind the moving target. */
+export function drawAldricDragonSprite(ctx:Ctx,x:number,y:number,dir:1|-1,angle:number,scale:number,alpha:number,t:number){
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.rotate(angle);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
+  const img=customImage("Rey Aldric");
+  ctx.shadowColor="#27aaff";ctx.shadowBlur=15;
+  if(img)ctx.drawImage(img,-270,-55,304,152);
+  else {ctx.translate(-115,0);ctx.scale(.8,.8);beast(ctx,"dragon","#51bdff",t);}
+  ctx.restore();
 }

@@ -43,7 +43,8 @@ export function stateHash(engine: FightEngine): string {
   const fighters = engine.teams.flat().map((f) => [f.x, f.y, f.hp, f.power, f.trans, f.stun, f.guard, f.maxTime, f.armor, f.running?1:0, f.wirePending?1:0, f.move?.id ?? "", f.move?.tier??"", f.bromEclipseX??"", f.eliminated ? 1 : 0].join(","));
   const shots = engine.projectiles.map((p) => `${p.owner}:${p.x}:${p.move.id}:${p.age}`);
   const b = engine.bromDesperation;
-  const cinematic = b ? `brom:${b.attacker}:${b.time}:${b.hits}:${b.move.tier??""}` : "";
+  const a=engine.aldricSequence;
+  const cinematic = a ? `aldric:${a.kind}:${a.attacker}:${a.time}:${a.x}:${a.y}:${a.landingX}:${a.swing}:${a.hits}:${a.fullDamage}:${a.remainingDamage}:${a.slammed}:${a.move.tier??""}` : b ? `brom:${b.attacker}:${b.time}:${b.hits}:${b.move.tier??""}` : "";
   return [engine.phase, engine.battle, engine.timeLeft, engine.fighters[0].char.id, engine.fighters[1].char.id, cinematic, ...fighters, ...shots].join("|");
 }
 

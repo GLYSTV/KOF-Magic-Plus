@@ -1,3 +1,6 @@
+import { ALDRIC_MOVES, isAldricPower } from "./aldric/config";
+import { DRAGON, SWORD_HITS, dragonTarget, dragonHead, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
+import { drawAldricDragonSprite } from "./summons";
 /**
  * Efectos de poderes, por capas. Regla: lo grande va DETRÁS de los luchadores;
  * delante solo quedan filos, chispas y partículas finas y transparentes.
@@ -301,7 +304,7 @@ function backdrop(ctx: Ctx, style: Style, x: number, color: string, k: number, a
 /** Fase del ataque definitivo en curso (preparación, liberación, disipación). */
 function ultimatePhase(f: Fighter) {
   const m = f.move;
-  if (!m || (m.cost < 200 && m.tier!=="max" && m.tier!=="hidden" && m.id !== BROM_MOVES.ultimate)) return null;
+  if (!m || (m.cost < 200 && m.tier!=="max" && m.tier!=="hidden" && m.id !== BROM_MOVES.ultimate && !isAldricPower(m.id))) return null;
   const after = f.moveTime - m.startup;
   return {
     m,
@@ -314,7 +317,7 @@ function ultimatePhase(f: Fighter) {
 let dim = 0;
 /** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
-  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse)) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
+  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse||isAldricPower(f.move?.id))) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
   dim += ((on ? 0.2 : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
@@ -395,6 +398,7 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
   });
 
   bromCinematicBack(ctx,e,t);
+  aldricBack(ctx,e,t);
   for (const p of e.projectiles) if (p.move.id===BROM_MOVES.rupture) {
     drawBromFx(ctx,"ruptura",p.x,GROUND_Y-35,112,84,.85);
   }
@@ -407,6 +411,7 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
       bromDetonation(ctx,fx);
       continue;
     }
+    if(fx.kind==="aldricSlam"||fx.kind==="aldricSwordsHit"||isAldricPower(fx.moveId))continue;
     if (fx.kind === "hit" && fx.who === "Brom" && (fx.size ?? 1) >= 1.8) { drawBromFx(ctx,"impacto",fx.x,fx.y,100,104,.68*(1-k)); }
     else if (fx.kind === "hit" && (fx.size ?? 1) >= 1.8) backdrop(ctx, style, fx.x, fx.color ?? "#ffc14d", k, Math.min(1, (1 - k) * 1.6), t, fx.ult ? 1.25 : 0.85);
     else if (fx.kind === "super" && fx.who) {
@@ -414,6 +419,209 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     }
   }
   ctx.restore();
+}
+
+/** Filo real: metal luminoso, guardamanos dorado y gema azul. */
+function royalBlade(ctx:Ctx,x:number,y:number,len:number,angle:number,a:number,final=false){
+  const cyan=final?"#ffe2a0":"#95f4ff",gold="#ffcf6c";
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=a;
+  const base=-len*.27,tip=len*.53,h=len*.064;
+  const g=ctx.createLinearGradient(0,-h,0,h);
+  g.addColorStop(0,"#185dbb");g.addColorStop(.25,cyan);g.addColorStop(.50,"#ffffff");g.addColorStop(.70,"#42a8fa");g.addColorStop(1,"#1547a0");
+  ctx.shadowColor=final?gold:"#35bfff";ctx.shadowBlur=7;
+  ctx.beginPath();ctx.moveTo(base,-h);ctx.lineTo(tip*.73,-h*.74);ctx.lineTo(tip,0);ctx.lineTo(tip*.73,h*.74);ctx.lineTo(base,h);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  ctx.shadowBlur=0;ctx.strokeStyle=cyan;ctx.lineWidth=1.3;ctx.stroke();
+  ctx.strokeStyle=gold;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(base+3,0);ctx.lineTo(tip-7,0);ctx.stroke();
+  poly(ctx,[base-8,-h*2.45,base+7,-h*1.45,base+3,0,base+7,h*1.45,base-8,h*2.45,base-4,0],gold);
+  poly(ctx,[base-22,-h*.43,base-5,-h*.43,base-5,h*.43,base-22,h*.43],"#172743");
+  poly(ctx,[base-26,0,base-21,-h*.8,base-16,0,base-21,h*.8],gold);
+  poly(ctx,[base-6,0,base,-h*.72,base+6,0,base,h*.72],"#3dd9ff");
+  ctx.restore();
+}
+
+/** Sello circular detrás del rival; las marcas giran con el reloj real. */
+function royalSeal(ctx:Ctx,x:number,y:number,rx:number,ry:number,spin:number,a:number){
+  ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+  ctx.globalAlpha=a;ctx.strokeStyle="#ffd570";ctx.lineWidth=1.6;
+  for(const ratio of [1,.76,.47]){ctx.beginPath();ctx.arc(0,0,rx*ratio,0,TAU);ctx.stroke();}
+  for(let i=0;i<12;i++){
+    const q=i*TAU/12+spin;ctx.save();ctx.rotate(q);
+    ctx.beginPath();ctx.moveTo(rx*.80,-4);ctx.lineTo(rx*.94,0);ctx.lineTo(rx*.80,4);ctx.lineTo(rx*.83,0);ctx.closePath();ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle="#52d9ff";ctx.lineWidth=2.3;
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,rx*1.05,spin+i*TAU/3,spin+i*TAU/3+.70);ctx.stroke();}
+  ctx.restore();
+}
+/** Estela curvada, doble hélice de luz; cuerpo del dragón y rival
+ * conservan su silueta. Todo esto queda detrás del combate. */
+function dragonCinematic(ctx:Ctx,seq:AldricSequence){
+  const time=seq.time,blue="#269eff",gold="#ffd56c",white="#eaffff";
+  const p=dragonTarget(seq,time),head=dragonHead(seq,time);
+  const rising=time<DRAGON.rise,turn=time>=DRAGON.rise&&time<DRAGON.dive+.25;
+  const down=clamp((time-DRAGON.dive)/(DRAGON.slam-DRAGON.dive));
+  const phase=time<DRAGON.dive?time*3.9:(time-DRAGON.dive)*5+DRAGON.dive*3.9;
+  const ringY=p.y-63;
+  halo(ctx,p.x,ringY,83+down*28,93,blue,.20);
+  royalSeal(ctx,p.x,GROUND_Y,54+down*30,13+down*5,phase*.33,.62);
+  royalSeal(ctx,p.x,ringY+24,63,18,-phase*.8,.54);
+  // Dos cintas helicoidales se cruzan por detrás del cuerpo, no por la cara.
+  for(let side=0;side<2;side++){
+    const pts:number[]=[];
+    for(let j=0;j<=24;j++){
+      const u=j/24,angle=phase+u*TAU*1.25+side*Math.PI;
+      const taper=.72+.28*Math.sin(Math.PI*u);
+      pts.push(p.x+Math.cos(angle)*67*taper,p.y-120+u*153+Math.sin(angle)*8);
+    }
+    glowLine(ctx,pts,side?gold:blue,side?"#fff1b6":white,side?1.9:3.1,.65);
+  }
+  // Huella de movimiento real de la cabeza: forma una curva continua mientras
+  // el dragón sube, gira de lado y apunta hacia el suelo.
+  if(time>.05){
+    for(let layer=0;layer<2;layer++){
+      const pts:number[]=[];
+      for(let j=0;j<=14;j++){
+        const q=dragonHead(seq,Math.max(0,time-(1-j/14)*.75)),u=j/14;
+        pts.push(q.x+seq.dir*(layer?10:-12)*(1-u),q.y+(layer?13:26)*(1-u));
+      }
+      glowLine(ctx,pts,layer?gold:blue,white,layer?1.6:4,.45+down*.20);
+    }
+  }
+  if(turn){
+    const q=clamp((time-DRAGON.rise)/.40);
+    royalSeal(ctx,p.x,ringY,90+12*q,45,phase,.72*(1-.30*q));
+    // Al coronar la espiral, las chispas convergen hacia la mandíbula.
+    for(let i=0;i<6;i++){
+      const a=phase*.9+i*TAU/6,r=78-q*40;
+      glowLine(ctx,[p.x+Math.cos(a)*r,ringY+Math.sin(a)*r*.8,head.x,head.y],gold,white,2,.45);
+    }
+  }
+  drawAldricDragonSprite(ctx,head.x,head.y,seq.dir,head.angle,head.scale,1,time);
+  // Partículas en espiral adheridas al recorrido; su cantidad baja en móviles.
+  for(let i=0;i<many(19);i++){
+    const u=(i*.067+time*(rising?.48:.72))%1,ang=phase+i*2.39;
+    const x=p.x+Math.cos(ang)*(52+u*24),y=p.y-18-126*u;
+    ctx.globalAlpha=(1-u)*.78;poly(ctx,[x,y-5,x+2.3,y,x,y+5,x-2.3,y],i%4===0?gold:white);
+  }ctx.globalAlpha=1;
+  if(down>.68){
+    const q=(down-.68)/.32;
+    for(let i=-2;i<=2;i++){
+      const x=head.x+i*22;
+      glowLine(ctx,[x-seq.dir*12,head.y-125*q-25,x,head.y+10],blue,white,2.3,.24+q*.34);
+    }
+    groundRing(ctx,seq.landingX,25+q*62,gold,3,.85);
+  }
+}
+
+/** Cinco oleadas, una espada distinta por cada contacto confirmado. */
+function swordCinematic(ctx:Ctx,seq:AldricSequence){
+  const t=seq.time,p=swordsTarget(seq,t),blue="#269eff",gold="#ffd56c",white="#eaffff";
+  royalSeal(ctx,p.x,GROUND_Y,62,14,t*.8,.65);
+  const wave=Math.min(4,Math.floor(t/.85));
+  const local=t-wave*.85;
+  if(local<.3){
+    const q=clamp(local/.30);
+    royalSeal(ctx,p.x,p.y-92,70+q*30,45+q*16,-t*1.8,.44*(1-q));
+  }
+  for(let i=0;i<SWORD_HITS.length;i++){
+    const h=SWORD_HITS[i],delta=t-h,final=i===24,lead=final?.35:.27,after=final?.18:.13;
+    if(delta < -lead || delta>after)continue;
+    const r=swordRay(i,seq.dir),contact=swordsTarget(seq,h),sign=i%2?1:-1;
+    const cx=contact.x+seq.dir*sign*13,cy=contact.y-r.height;
+    const ux=Math.cos(r.angle),uy=Math.sin(r.angle);
+    const progress=delta<0?1+delta/lead:delta/after;
+    const travel=delta<0?-r.travel*(1-progress)**1.17:70*progress;
+    const x=cx+ux*(travel-r.length*.53),y=cy+uy*(travel-r.length*.53);
+    const alpha=delta<0?Math.min(1,progress*4):1-progress;
+    halo(ctx,x,y,final?74:40,final?46:28,blue,.33*alpha);
+    glowLine(ctx,[x-ux*73,y-uy*73,x+ux*r.length*.50,y+uy*r.length*.50],blue,final?gold:white,final?5:2.5,.85*alpha);
+    royalBlade(ctx,x,y,r.length,r.angle,alpha,final);
+  }
+  // Los cinco puntos de la corona muestran la oleada, no sustituyen los golpes.
+  for(let i=0;i<5;i++){
+    const a=-Math.PI*.83+i*Math.PI*.165,rx=92,ry=66;
+    const x=p.x+Math.cos(a)*rx,y=p.y-92+Math.sin(a)*ry;
+    if(i<=wave){ctx.globalAlpha=.78;poly(ctx,[x,y-5,x+3,y,x,y+5,x-3,y],gold);}
+    else{ctx.globalAlpha=.30;poly(ctx,[x,y-4,x+2,y,x,y+4,x-2,y],blue);}
+  }ctx.globalAlpha=1;
+}
+
+/** El destello se genera solo cuando el motor registra el impacto. */
+function aldricContactFx(ctx:Ctx,fx:Effect){
+  const k=clamp(fx.t/.23),a=1-k,index=fx.hitIndex??0,dir=fx.hitDir??1,swords=fx.moveId===ALDRIC_MOVES.swords;
+  const blue="#40bfff",gold="#ffd875",white="#f7ffff";
+  const angle=swords?swordRay(index,dir).angle:(index%2===0?-.64:.78)*dir;
+  const radius=(fx.size??1)*(18+24*k);
+  ctx.save();ctx.translate(fx.x,fx.y);ctx.rotate(angle);
+  // Un corte en media luna (dos capas) o mordida de electricidad.
+  const pts:number[]=[];
+  for(let j=0;j<=10;j++){const q=-.9+j*.18;pts.push(Math.cos(q)*radius*.47,Math.sin(q)*radius*1.02);}
+  glowLine(ctx,pts,blue,index%5===4?gold:white,3.2*(1-k)+.7,a*.95);
+  const nr=many(8);
+  for(let j=0;j<nr;j++){
+    const q=(j*TAU/nr)+index*.41,rr=radius*(.45+.65*k);
+    glowLine(ctx,[Math.cos(q)*rr*.42,Math.sin(q)*rr*.42,Math.cos(q)*rr,Math.sin(q)*rr],j%3===0?gold:blue,white,1.5,a*.82);
+  }
+  ctx.globalAlpha=a*.95;poly(ctx,[-6,0,0,-4,6,0,0,4],white);ctx.restore();
+}
+
+/** Efectos reales de los dos supers del Rey: no se simulan impactos fallidos. */
+function aldricBack(ctx:Ctx,e:FightEngine,t:number){
+  const blue="#269eff", gold="#ffd56c", white="#eaffff";
+  for(const p of e.projectiles){
+    const y=GROUND_Y-p.height;
+    if(p.move.id===ALDRIC_MOVES.dragon){
+      const scale=.84+Math.min(.16,p.age*.8);
+      halo(ctx,p.x-p.dir*55,y,160,72,blue,.45);
+      drawAldricDragonSprite(ctx,p.x+p.dir*18,y,p.dir,0,scale,1,t);
+      for(let i=0;i<3;i++)bolt(ctx,p.x-p.dir*(120+i*24),y+Math.sin(i*4+t*10)*30,p.x+p.dir*28,y+i*10-10,i+Math.floor(t*24),blue,white,2.3,.8);
+    }else if(p.move.id===ALDRIC_MOVES.swords){
+      // Una espada de apertura, no cinco colisiones simultáneas ficticias.
+      // Las otras 24 se crean después de confirmar el primer contacto.
+      const angle=p.dir===1?0:Math.PI,x=p.x-p.dir*36;
+      halo(ctx,x,y,95,48,blue,.40);
+      glowLine(ctx,[x-p.dir*105,y+12,x-p.dir*70,y-8,x+p.dir*56,y],blue,white,4,.85);
+      royalBlade(ctx,x,y,128,angle,1);
+    }
+  }
+  const seq=e.aldricSequence;
+  if(seq&&!seq.slammed){
+    if(seq.kind==="dragon")dragonCinematic(ctx,seq);
+    else swordCinematic(ctx,seq);
+  }
+  for(const fx of e.effects){
+    if(fx.kind!=="aldricSlam" && fx.kind!=="aldricSwordsHit")continue;
+    const slam=fx.kind==="aldricSlam",k=clamp(fx.t/1.05),fade=1-k;
+    halo(ctx,fx.x,fx.y-(slam?55:0),slam?190:108,slam?131:83,blue,.67*fade);
+    if(slam){
+      const pulse=Math.max(0,1-k*2);
+      halo(ctx,fx.x,GROUND_Y-35,140+80*k,72+60*k,white,.75*pulse);
+      ctx.save();ctx.globalAlpha=.63*pulse;
+      const g=ctx.createLinearGradient(fx.x,GROUND_Y-180,fx.x,GROUND_Y);
+      g.addColorStop(0,"rgba(62,160,255,0)");g.addColorStop(.65,"#2aa5ff");g.addColorStop(1,"#f8ffff");
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fx.x-64-28*k,GROUND_Y);ctx.lineTo(fx.x-20,GROUND_Y-150);ctx.lineTo(fx.x+20,GROUND_Y-150);ctx.lineTo(fx.x+64+28*k,GROUND_Y);ctx.closePath();ctx.fill();ctx.restore();
+      for(let i=0;i<4;i++)groundRing(ctx,fx.x,35+k*(120+i*44),i%2?gold:blue,5*fade+1,.85*fade);
+      royalSeal(ctx,fx.x,GROUND_Y,55+k*118,15+k*14,k*2.5,.9*fade);
+      for(let i=0;i<11;i++){
+        const q=(i-5)*.20,r=70+k*(86+15*rnd(i+4));
+        const ex=fx.x+Math.sin(q)*r*1.7,ey=GROUND_Y-Math.cos(q)*r;
+        glowLine(ctx,[fx.x+(i-5)*9,GROUND_Y-4,ex,ey],blue,i%3===0?gold:white,2.5*fade,.75*fade);
+      }
+      for(let i=0;i<7;i++){
+        const x=fx.x+(i-3)*(18+28*k);
+        bolt(ctx,fx.x,GROUND_Y-8,x,GROUND_Y-40-(1-k)*(110+40*rnd(i)),i+Math.floor(t*12),blue,i%2?gold:white,4,fade*.9);
+      }
+    }else{
+      for(let i=-2;i<=2;i++)royalBlade(ctx,fx.x+i*(8+45*k),fx.y-i*8,106,(-.8+i*.38)+k*.35,fade*.87,true);
+      royalSeal(ctx,fx.x,fx.y,48+k*106,30+k*42,k*2.3,.8*fade);
+      groundRing(ctx,fx.x,30+k*100,blue,4,fade);
+    }
+    for(let i=0;i<many(18);i++){
+      const q=i*TAU/18,rr=24+k*(62+60*rnd(i));
+      const x=fx.x+Math.cos(q)*rr,y=fx.y+Math.sin(q)*rr*.75-k*38;
+      ctx.globalAlpha=fade;poly(ctx,[x,y-6,x+3,y,x,y+6,x-3,y],i%3?white:gold);
+    }ctx.globalAlpha=1;
+  }
 }
 
 /** Disparos: cabeza compacta con forma propia y estela, en vez de bolas de luz. */
@@ -816,12 +1024,14 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
   bromCinematicFront(ctx,e,t);
   for (const p of e.projectiles) {
     const def = p.move.projectile;
+    if(isAldricPower(p.move.id))continue;
     if (p.move.id===BROM_MOVES.orb || p.move.id===BROM_MOVES.super) {
       const size=p.move.id===BROM_MOVES.super?104:76;
       if (!drawBromFx(ctx,"esfera",p.x,GROUND_Y-p.height,size,size,.89,p.dir)) projectile(ctx,p,e.fighters[p.owner],t);
     } else if (p.move.cost < 200 && def && def.shape !== "kunai" && def.shape !== "quake" && def.shape !== "eclipse") projectile(ctx, p, e.fighters[p.owner], t);
   }
   for (const fx of e.effects) {
+    if(fx.kind==="aldricContact"){aldricContactFx(ctx,fx);continue;}
     if (fx.kind === "hit" || fx.kind === "max") impact(ctx, fx);
     if(fx.kind==="bromBlast"||fx.kind==="bromEclipse"){
       const k=clamp(fx.t/(fx.kind==="bromBlast"?1.45:1.18)),fade=1-k;
@@ -844,8 +1054,8 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
 /** Nombre del definitivo, arriba y sin tapar a nadie (coordenadas de pantalla). */
 export function drawPowerTitle(ctx: Ctx, e: FightEngine) {
-  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.tier==="max" || x.move?.tier==="hidden" || (x.move?.id === BROM_MOVES.ultimate||x.move?.id===BROM_MOVES.eclipse));
-  if (!f?.move || e.finisher) return;
+  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.tier==="max" || x.move?.tier==="hidden" || (x.move?.id === BROM_MOVES.ultimate||x.move?.id===BROM_MOVES.eclipse||isAldricPower(x.move?.id)));
+  if (!f?.move || e.finisher || (e.aldricSequence && e.aldricSequence.time>.17 && !e.aldricSequence.slammed)) return;
   const [c] = colors(styleOf(f.char.name), f.char.palette.glow);
   ctx.save();
   ctx.font = "italic 900 24px Impact, 'Arial Black', sans-serif";

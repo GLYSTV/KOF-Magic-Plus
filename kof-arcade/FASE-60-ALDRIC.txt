@@ -1,0 +1,57 @@
+MAGIC BATTLE ARENA — FASE 60
+REY ALDRIC: DRAGÓN DE LA ÚLTIMA TORMENTA Y CORONA DE ESPADAS
+
+Actualización acumulativa de las fases 50–60. Conserva la Fase 59 de Brom,
+incluidos sus 25 golpes, Rayo del Abismo y Eclipse Carmesí.
+
+1. DRAGÓN DE LA ÚLTIMA TORMENTA
+   Pulsa F con 2 barras POW (o una vez gratis después de transformar).
+   Alternativa: doble cuarto de vuelta hacia atrás + A/C.
+   Con el rival delante, el dragón eléctrico azul y dorado sale de Aldric.
+   Si impacta, lo captura, lo eleva, gira y lo estrella contra el piso.
+   El impacto final tiene rayos, estallido, onda expansiva, sonido y vibración.
+   Dos golpes reales: contacto inicial y caída; la caída aporta 65% del daño.
+   El daño total sigue siendo 25% de la vida máxima (35% MAX / 43% MAX2,
+   antes de modificadores). El KO solo llega en la caída si el daño basta.
+   Se puede bloquear, cancelar con proyectiles apropiados o esquivar.
+   Si el golpe coincide con un intercambio, no fuerza la captura.
+   La estatura de los luchadores no aumenta al ejecutar el súper.
+
+2. CORONA DE ESPADAS
+   Mantén el joystick abajo (↓) y toca F con el otro dedo.
+   Alternativa: doble cuarto hacia delante + A/C o B/D.
+   Consume 1 POW y no requiere transformación (gratis en MAX neutral).
+   Cinco espadas luminosas azules con empuñaduras doradas vuelan
+   hacia el rival en formación; se registra un impacto combinado real,
+   con estallido de filos eléctricos y derribo si conecta.
+   F solo también puede usar Corona de Espadas si no está disponible
+   el dragón (con al menos 1 POW). ↓+F selecciona espadas explícitamente.
+   Puede bloquearse o esquivarse. No activa el dragón ni la transformación.
+   Si se usa estando transformado, no consume el dragón gratuito.
+
+3. VISIBILIDAD Y CONTROLES
+   Se utilizan la ilustración del dragón y los sprites de Aldric existentes.
+   Los efectos grandes van detrás de los cuerpos, no se agregan botones.
+   La lista de movimientos explica ambos poderes.
+   Entrenamiento coloca a Aldric a una distancia adecuada para probarlos.
+   El título desaparece durante la elevación para que no cubra al rival.
+
+4. INSTALACIÓN EN EL REPOSITORIO EXISTENTE
+   Renombra este ZIP a KOF-Magic-Plus.zip y súbelo al repositorio.
+   GitHub > Actions > Descomprimir > Run workflow (main).
+   Espera el resultado correcto. Después Actions > Deploy to GitHub Pages
+   > Run workflow (main). Abre el juego en una pestaña incógnita.
+   Comprueba que diga Fase 60 abajo. Si dice Fase 59 o anterior,
+   todavía estás viendo otra versión.
+   Alternativa: extraer y mezclar kof-arcade/ con la carpeta existente.
+   No borrar ni sustituir toda la carpeta del juego.
+   No es una APK ni una copia completa del repositorio.
+   Para LAN, ambos teléfonos deben tener Fase 60 (protocolo 9).
+
+5. VERIFICACIÓN
+   132 comprobaciones automatizadas del motor (121 heredadas + 11 nuevas),
+   incluyendo ambos lados, costes, bloqueo, KO, altura, reinicio y entradas.
+   Render real en Canvas de ambos poderes con ambos sentidos; video
+   independiente con 188 fotogramas del motor real, sin audio.
+   TypeScript y compilación Vite correctos; validación de estructura correcta.
+   No se publicó en GitHub ni se probó en un teléfono Android físico.

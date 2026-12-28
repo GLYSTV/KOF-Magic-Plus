@@ -16,6 +16,7 @@ interface TouchControlsProps {
   children?: ReactNode;
   inactive?: boolean;
   bromShortcut?: boolean;
+  aldricShortcut?: boolean;
 }
 
 const BASE =
@@ -167,7 +168,7 @@ function dragProps(group: "joy" | "pad", layout: ControlsLayout, onMove?: (l: Co
   };
 }
 
-export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, children, inactive = false, bromShortcut = false }: TouchControlsProps) {
+export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, children, inactive = false, bromShortcut = false, aldricShortcut = false }: TouchControlsProps) {
   const edit = onMove ? " tc-editable" : "";
   const style = (group: "joy" | "pad") => ({
     transform: `translate(${layout[`${group}X`]}px, ${layout[`${group}Y`]}px) scale(${layout[`${group}Scale`]})`,
@@ -195,7 +196,7 @@ export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, child
       <div className="tc-special-rail">
         <div className="tc-special-group" style={{ opacity: layout.opacity, pointerEvents: onMove ? "none" : undefined }}>
           <PadButton action="trans" label="E" caption="Transformar" tone="tc-purple" onAction={onAction} />
-          <PadButton action="sup" label="F" caption={bromShortcut ? "↓+F Eclipse" : "Poder / Súper"} tone="tc-cyan" onAction={onAction} />
+          <PadButton action="sup" label="F" caption={aldricShortcut && bromShortcut ? "↓+F Alterno" : aldricShortcut ? "↓+F Espadas" : bromShortcut ? "↓+F Eclipse" : "Poder / Súper"} tone="tc-cyan" onAction={onAction} />
           <PadButton action="taunt" label="😊" caption="Burla" tone="tc-taunt" onAction={onAction} />
         </div>
       </div>

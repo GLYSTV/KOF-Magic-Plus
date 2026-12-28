@@ -1,3 +1,5 @@
+import { DRAGON, SWORDS, aldricKind, aldricHitWeight, hitTimes, sequenceEnd, makeAldricSequence, dragonTarget, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
+import { ALDRIC_ID, ALDRIC_MOVES, isAldricPower } from "./aldric/config";
 import { introLine, winLine } from "./phrases";
 import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
 import { hitDamage, totalDamage, isNormal, MAX_POWER_DAMAGE } from "./damage";
@@ -33,13 +35,16 @@ export interface Effect {
   size?: number;
   /** Solo visual: quién lo produjo, su color y hacia dónde va. */
   who?: string;
+  moveId?: string;
+  hitIndex?: number;
+  hitDir?: 1|-1;
   ult?: boolean;
   color?: string;
   to?: { x: number; y: number };
   x: number;
   y: number;
   t: number;
-  kind: "hit" | "block" | "shot" | "super" | "max" | "bromBlast" | "bromEclipse";
+  kind: "hit" | "block" | "shot" | "super" | "max" | "bromBlast" | "bromEclipse" | "aldricSlam" | "aldricSwordsHit" | "aldricContact";
 }
 
 export interface Popup {
@@ -85,6 +90,9 @@ export class FightEngine {
   projectiles: Projectile[] = [];
   /** Combo cinematográfico exclusivo de Brom, solo después de confirmar el primer golpe. */
   bromDesperation: BromDesperation | null = null;
+  aldricDragon: AldricSequence | null = null;
+  aldricSwords: AldricSequence | null = null;
+  get aldricSequence(){return this.aldricDragon??this.aldricSwords;}
   trainingLowHealth = false;
   effects: Effect[] = [];
   popups: Popup[] = [];
@@ -128,7 +136,7 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast", characterId?: string, strength?: number) => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade", characterId?: string, strength?: number) => void) | null = null;
   onMagic: ((kind: "transform" | "power") => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
@@ -156,8 +164,8 @@ export class FightEngine {
     if (!this.config.training) return;
     const [a, b] = this.fighters;
     const practiceBrom = a.char.id === BROM_ID;
-    a.enter(practiceBrom ? WIDTH / 2 - 55 : LEFT_WALL + 180, 1);
-    b.enter(practiceBrom ? WIDTH / 2 + 55 : RIGHT_WALL - 180, -1);
+    a.enter(practiceBrom ? WIDTH / 2 - 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2-120 : LEFT_WALL + 180, 1);
+    b.enter(practiceBrom ? WIDTH / 2 + 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2+120 : RIGHT_WALL - 180, -1);
     a.trans = b.trans = 100;
     this.hitstop = 0;
     a.hp = a.maxHp;
@@ -168,6 +176,8 @@ export class FightEngine {
     a.eliminated = false;
     b.eliminated = false;
     this.bromDesperation = null;
+    this.aldricDragon = null;
+    this.aldricSwords = null;
     this.projectiles = [];
     this.effects = [];
     this.popups = [];
@@ -196,14 +206,16 @@ export class FightEngine {
       : (this.teams[1].find((f) => !f.eliminated) ?? this.teams[1][0]);
     this.fighters = [a, b];
     const practiceBrom = this.config.training && a.char.id === BROM_ID;
-    a.enter(practiceBrom ? WIDTH / 2 - 55 : LEFT_WALL + 180, 1);
-    b.enter(practiceBrom ? WIDTH / 2 + 55 : RIGHT_WALL - 180, -1);
+    a.enter(practiceBrom ? WIDTH / 2 - 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2-120 : LEFT_WALL + 180, 1);
+    b.enter(practiceBrom ? WIDTH / 2 + 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2+120 : RIGHT_WALL - 180, -1);
     // Barra llena al empezar cada combate, para usar los superpoderes.
     for (const f of this.teams.flat()) {
       f.power = f.powerCapacity; // barra de súper
       f.trans = 100; // energía de transformación
     }
     this.bromDesperation = null;
+    this.aldricDragon = null;
+    this.aldricSwords = null;
     this.projectiles = [];
     this.effects = [];
     this.timeLeft = ROUND_TIME;
@@ -258,7 +270,7 @@ export class FightEngine {
     if (this.finisher) this.finisher.time += dt;
     this.flashTime = Math.max(0, this.flashTime - dt);
     for (const e of this.effects) e.t += dt;
-    this.effects = this.effects.filter((e) => e.t < (e.kind==="bromBlast" ? 1.45 : e.kind==="bromEclipse" ? 1.18 : e.ult ? 0.85 : 0.5));
+    this.effects = this.effects.filter((e) => e.t < (e.kind==="bromBlast" ? 1.45 : e.kind==="bromEclipse" ? 1.18 : e.kind==="aldricSlam"||e.kind==="aldricSwordsHit" ? 1.05 : e.kind==="aldricContact" ? .23 : e.ult ? 0.85 : 0.5));
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 0.9);
     for (const i of [0, 1] as const) this.comboShow[i] = Math.max(0, this.comboShow[i] - dt);
@@ -285,6 +297,9 @@ export class FightEngine {
       // equipo, proyectiles y peligros quedan en pausa durante la secuencia.
       this.input.poll();
       this.advanceBromDesperation(dt);
+    } else if(this.aldricSequence){
+      this.input.poll();
+      this.advanceAldricSequence(dt);
     } else {
       if (this.config.training) this.refillTraining(dt);
       else this.timeLeft = Math.max(0, this.timeLeft - dt / 1.3); // el reloj sigue en segundos reales
@@ -298,7 +313,7 @@ export class FightEngine {
       this.spawnShots();
       this.updateProjectiles(dt);
       this.resolveHits();
-      if (!this.bromDesperation) {
+      if (!this.bromDesperation && !this.aldricSequence) {
         this.updateStageHazard(dt);
         this.separate();
         this.checkRoundEnd();
@@ -356,7 +371,7 @@ export class FightEngine {
         : this.humanCommand(1);
     if (this.brain && this.fighters[1].char.id !== BROM_ID && this.fighters[1].trans >= 100) c2.trans = true;
     const cpu = this.fighters[1];
-    if (this.brain && cpu.char.id !== BROM_ID && cpu.transTime > 0 && cpu.novaReady && Math.abs(cpu.x - this.fighters[0].x) < 300) c2.super = true;
+    if (this.brain && cpu.char.id !== BROM_ID && cpu.transTime > 0 && cpu.novaReady && Math.abs(cpu.x - this.fighters[0].x) < 300) {c2.super = true;if(cpu.char.id===ALDRIC_ID)c2.down=false;}
     return [c1, c2];
   }
 
@@ -366,7 +381,7 @@ export class FightEngine {
   }
 
   setTrainingLowHealth(value: boolean) {
-    if(!this.config.training || this.bromDesperation) return;
+    if(!this.config.training || this.bromDesperation || this.aldricSequence) return;
     this.trainingLowHealth=value;
     const f=this.fighters[0]; f.hp=f.maxHp*(value?HIDDEN_HP:1); f.power=f.powerCapacity;
   }
@@ -405,7 +420,7 @@ export class FightEngine {
         this.shake=Math.max(this.shake,10);
         this.onSound?.("eclipseBlast",f.char.id,2);
       }else this.effects.push({ x, y: f.y - 80, t: 0, kind: "shot" });
-      if (f.transTime > 0 && f.char.id !== BROM_ID) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
+      if (f.transTime > 0 && f.char.id !== BROM_ID && !isAldricPower(m.id)) this.projectiles.push(new Projectile(m, idx, x - f.facing * 70, f.facing));
       f.wantShot = null;
       this.onMagic?.("power");
     }
@@ -489,6 +504,7 @@ export class FightEngine {
     // atrapar a un rival mientras un golpe simultáneo interrumpe a Brom.
     for (const h of pending) {
       const traded = pending.some(other => other.att !== h.att);
+      if(this.aldricSequence)break;
       this.applyHit(h.att, h.dir, h.move, !traded);
     }
     this.projectiles = [...this.projectiles.filter(p=>p.alive),...reflected];
@@ -572,6 +588,13 @@ export class FightEngine {
         att.move === move && att.grounded && def.grounded && !att.ko && !armored;
       const isBromOpener = att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate;
       let dmg = (isBromOpener ? bromSequenceDamage(def.maxHp, 0, totalDamage(move)) : hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale)) * buffMult * (armored?.7:1) * (counter&&move.criticalOnCounter?1.25:1);
+      const aldricPower=att.char.id===ALDRIC_ID && isAldricPower(move.id);
+      const startsAldric=allowCapture && aldricPower && att.grounded && !att.ko && att.hp>0 && att.stun<=0 && !armored && !this.bromDesperation && !this.aldricSequence;
+      const fullAldricDamage=dmg;
+      const hpBefore=def.hp;
+      // Una apertura interrumpida no cobra el daño de los golpes que no llegaron.
+      if(aldricPower)dmg*=aldricHitWeight(aldricKind(move.id),0);
+      if(startsAldric)dmg=Math.min(dmg,Math.max(0,def.hp-Math.min(1,def.hp)));
       // No matar en la ráfaga física confirmada; el rayo ejecuta el remate.
       if (startsBrom) dmg = Math.min(dmg, Math.max(0, def.hp - Math.min(1,def.hp)));
       if (isPower) this.lastPowerHit[attIdx] = { id: move.id, time: this.clock };
@@ -637,8 +660,9 @@ export class FightEngine {
       this.shake = Math.max(this.shake, [8, 13, 18][strength]);
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
-      if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
+      if(aldricPower)this.onSound?.(move.id===ALDRIC_MOVES.swords?"aldricBlade":"aldricTick",att.char.id,2);
+      else if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -649,6 +673,10 @@ export class FightEngine {
           text: move.level === "low" ? "¡GOLPE BAJO!" : "¡GOLPE ALTO!",
           color: "#93c5fd",
         });
+      if(startsAldric){
+        this.startAldricSequence(attIdx,dir,move,fullAldricDamage,hpBefore-def.hp);
+        return;
+      }
       if (startsBrom && att.hp > 0) {
         this.startBromDesperation(attIdx, dir, move, buffMult, dmg);
         return;
@@ -672,6 +700,73 @@ export class FightEngine {
         this.flashColor = att.char.palette.glow;
       }
       this.beginRoundEnd(attIdx, "¡K.O.!", isSuperFinish ? `REMATE: ${move.name}` : "");
+    }
+  }
+
+  private startAldricSequence(attacker:0|1,dir:1|-1,move:MoveDef,fullDamage:number,firstDamage:number){
+    const att=this.fighters[attacker],def=this.fighters[1-attacker],kind=aldricKind(move.id);
+    const seq=makeAldricSequence(kind,attacker,dir,move,def.x,def.y,att.x,fullDamage,firstDamage);
+    if(kind==="dragon")this.aldricDragon=seq;else this.aldricSwords=seq;
+    this.comboHits[attacker]=1;this.comboDamage[attacker]=firstDamage;this.comboShow[attacker]=1.6;
+    att.move=move;att.moveTime=move.startup;att.vx=att.vy=0;att.facing=dir;att.dash=att.roll=0;
+    def.aldricCaught=true;def.aldricRecoil=-1;def.move=null;def.vx=def.vy=0;def.blocking=false;def.crouching=false;def.downPending=false;def.downTimer=0;def.iceLock=0;def.wirePending=false;def.armor=0;def.defense=null;def.defTime=0;def.stun=1;def.dash=def.roll=0;
+    this.aldricContact(seq,def,0);
+    this.hitstop=.055;
+  }
+
+  private aldricContact(seq:AldricSequence,def:Fighter,index:number){
+    const sword=seq.kind==="swords";
+    const height=sword?swordRay(index,seq.dir).height:[88,105,67,96,78][index%5];
+    const polarity=index%2?1:-1;
+    def.flash=.105;def.aldricRecoil=polarity;
+    this.effects.push({x:def.x+seq.dir*polarity*13,y:def.y-height,t:0,kind:"aldricContact",hitIndex:index,hitDir:seq.dir,moveId:seq.move.id,color:index%5===4?"#ffd878":"#64d6ff",size:index%5===4?1.2:.8});
+  }
+
+  private advanceAldricSequence(dt:number){
+    const seq=this.aldricSequence;if(!seq)return;
+    const att=this.fighters[seq.attacker],def=this.fighters[1-seq.attacker];
+    const end=sequenceEnd(seq.kind),times=hitTimes(seq.kind);
+    const t=seq.time=Math.min(end,seq.time+dt);
+    const p=seq.kind==="dragon"?dragonTarget(seq,t):swordsTarget(seq,t);
+    def.x=p.x;def.y=p.y;
+    def.vx=0;def.vy=0;def.stun=.35;def.flash=Math.max(0,def.flash-dt);
+    const wave=t%SWORDS.gap;
+    // Aldric dirige los cambios de trayectoria con su espada, sin transformarse.
+    const casting=seq.kind==="swords"?(t<SWORDS.last&&wave<.15)||Math.abs(t-SWORDS.last)<.09:t<.20||Math.abs(t-DRAGON.dive)<.14;
+    const preparing=seq.kind==="swords"?t<SWORDS.last&&wave>SWORDS.gap-.13:t>=DRAGON.rise&&t<DRAGON.dive-.14;
+    att.moveTime=preparing?seq.move.startup*.65:casting?seq.move.startup+.055:seq.move.startup+seq.move.active+seq.move.recovery;
+    // Las 35/25 colisiones tienen su propio instante, reacción, sonido,
+    // contacto visual y pérdida de vida. No se suma un contador ficticio.
+    while(seq.hits<times.length&&t+1e-8>=times[seq.hits]){
+      const index=seq.hits++,last=index===times.length-1;
+      const hp=def.hp, floor=last&&!this.config.training?0:Math.min(1,hp);
+      const scheduled=last?seq.remainingDamage:seq.fullDamage*aldricHitWeight(seq.kind,index);
+      def.hp=Math.max(floor,hp-Math.min(seq.remainingDamage,scheduled));
+      const applied=hp-def.hp;
+      seq.remainingDamage=Math.max(0,seq.remainingDamage-applied);
+      this.comboHits[seq.attacker]=seq.hits;this.comboDamage[seq.attacker]+=applied;this.comboShow[seq.attacker]=1.6;
+      this.aldricContact(seq,def,index);
+      if(last){
+        seq.slammed=true;def.y=GROUND_Y;def.aldricCaught=false;def.downTimer=.95;def.flash=.16;def.aldricRecoil=0;
+        this.effects.push({x:def.x,y:seq.kind==="dragon"?GROUND_Y-15:GROUND_Y-82,t:0,kind:seq.kind==="dragon"?"aldricSlam":"aldricSwordsHit",who:att.char.name,color:"#32baff",ult:true});
+        this.shake=Math.max(this.shake,seq.kind==="dragon"?26:18);this.flashTime=.16;this.flashColor="#b9eaff";this.hitstop=.13;
+        this.onSound?.(seq.kind==="dragon"?"aldricSlam":"aldricSwords",att.char.id,2);
+      }else{
+        this.shake=Math.max(this.shake,index%5===4?5.8:2.3);
+        this.hitstop=index%5===4?.034:.015;
+        this.onSound?.(seq.kind==="dragon"?"aldricTick":"aldricBlade",att.char.id,index%5===4?1:0);
+      }
+      def.gainPower(.45);def.gainTrans(.45);
+    }
+    att.animTime+=dt;def.animTime+=dt;
+    att.pose=lerpPose(att.pose,targetPose(att),Math.min(1,dt*24));
+    def.pose=lerpPose(def.pose,targetPose(def),Math.min(1,dt*24));
+    this.comboShow[seq.attacker]=Math.max(this.comboShow[seq.attacker],.40);
+    if(t>=end){
+      att.move=null;att.moveTime=0;att.connected=false;def.aldricCaught=false;def.aldricRecoil=0;def.stun=0;def.y=GROUND_Y;def.vx=def.vy=0;def.downTimer=.75;
+      this.aldricDragon=null;this.aldricSwords=null;
+      if(def.hp<=0){this.finisher={name:seq.move.name,color:att.char.palette.glow,time:0};this.beginRoundEnd(seq.attacker,"¡K.O.!","REMATE: "+seq.move.name);}
+      this.checkRoundEnd();
     }
   }
 
@@ -1179,7 +1274,9 @@ export class FightEngine {
   private beginRoundEnd(winner: 0 | 1 | null, message: string, sub: string) {
     if (this.phase !== "fight") return;
     this.bromDesperation = null;
-    for (const f of this.fighters) { f.bromCinematicPose = null; f.bromDizzy = false; f.bromCaught=false; }
+    this.aldricDragon = null;
+    this.aldricSwords = null;
+    for (const f of this.fighters) { f.bromCinematicPose = null; f.bromDizzy = false; f.bromCaught=false; f.aldricCaught=false; f.aldricRecoil=0; }
     this.phase = "ko";
     this.phaseTime = 0;
     this.roundWinner = winner;

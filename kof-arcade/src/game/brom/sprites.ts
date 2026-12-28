@@ -112,6 +112,7 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
     case "beam":return {frame:"puno_tirano",angle:.035};
     case "recover":return {frame:"reposo_02"};
   }
+  if(f.aldricCaught){const r=Math.min(1,f.flash/.105);return {frame:f.grounded?"reposo_02":"salto_02",angle:(f.grounded?0:-.15)+f.aldricRecoil*.18*r,dx:f.aldricRecoil*6*r};}
   if(f.bromDizzy)return {frame:"reposo_02",angle:Math.sin(time*15)*.06};
   if(f.downTimer>0) return f.downTimer>.35?{frame:"salto_01",angle:-Math.PI*.48,scale:.88,dx:14}:{frame:"rodilla_imperial",crouch:true};
   if(f.won) return {frame:"victoria"};

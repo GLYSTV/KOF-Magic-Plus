@@ -1,3 +1,4 @@
+import { ALDRIC_ID, ALDRIC_MOVES, isAldricPower } from "./aldric/config";
 import { defensesOf } from "./defenses";
 import { BROM_ID, BROM_MOVES, BROM_RUPTURE_RANGE, BROM_ECLIPSE_RANGE } from "./brom/config";
 import type { DefSpec } from "./defenses";
@@ -93,6 +94,8 @@ export class Fighter {
   bromCinematicPose: BromCinematicPose | null = null;
   bromDizzy = false;
   bromCaught = false;
+  aldricCaught = false;
+  aldricRecoil=0;
 
   gainTrans(v: number) {
     if (this.transTime <= 0) this.trans = Math.min(100, this.trans + v);
@@ -163,13 +166,15 @@ export class Fighter {
   /** Puts the fighter on the stage for a new battle. Keeps HP and power. */
   enter(x: number, facing: 1 | -1) {
     this.transTime = 0;
-    if (this.char.id === BROM_ID) this.novaReady = false;
+    if (this.char.id === BROM_ID || this.char.id === ALDRIC_ID) this.novaReady = false;
     this.bromRuptureX = null;
     this.bromEclipseX = null;
     this.bromCounterTime = 0;
     this.bromCinematicPose = null;
     this.bromDizzy = false;
     this.bromCaught = false;
+    this.aldricCaught = false;
+    this.aldricRecoil=0;
     this.tauntTime = 0;
     this.presenting = false;
     this.x = x;
@@ -273,13 +278,13 @@ export class Fighter {
     }
     // Brom usa la misma entrada de combate para F y los comandos de media luna.
     // Los demás conservan su nova de transformación.
-    if (this.char.id !== BROM_ID && cmd.super && !this.maxMode && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
+    if (this.char.id !== BROM_ID && this.char.id !== ALDRIC_ID && cmd.super && !this.maxMode && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
       this.novaReady = false;
       this.events.push("nova");
       cmd = { ...cmd, super: false };
     }
     if (cmd.trans && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
-      if (this.transTime <= 0 && this.trans >= 100 && (this.char.id !== BROM_ID || (this.grounded && this.move === null && !this.defense && this.dash <= 0 && this.roll <= 0 && this.iceLock <= 0))) {
+      if (this.transTime <= 0 && this.trans >= 100 && ((this.char.id !== BROM_ID && this.char.id!==ALDRIC_ID) || (this.grounded && this.move === null && !this.defense && this.dash <= 0 && this.roll <= 0 && this.iceLock <= 0))) {
         this.trans = 0;
         this.transTime = 12;
         this.novaReady = true;
@@ -478,7 +483,7 @@ export class Fighter {
     if (cmd.defense >= 0 && !busy && this.move === null && this.defense === null && this.roll === 0) this.tryDefense(cmd.defense, cmd.moveX);
 
     // No perder F si se pulsa justo al terminar un golpe, paso o transformación.
-    if (this.char.id === BROM_ID) {
+    if (this.char.id === BROM_ID || this.char.id===ALDRIC_ID) {
       if(cmd.super && !busy){
         // Guardar qué versión de F se pulsó; soltar abajo durante la cola
         // no convierte Eclipse en Juicio (ni activa uno sin recursos).
@@ -523,7 +528,7 @@ export class Fighter {
       !this.blocking &&
       (this.move === null || cancelling || (heavyPair && earlyNormal) ||
         (throwChord && earlyNormal) ||
-        (this.connected && this.move.superCancelable===true && this.moveTime>=this.move.startup && (useCmd.super || useCmd.a || useCmd.c || (this.char.id===BROM_ID&&(useCmd.b||useCmd.d)&&matchesMotion(this.hist,DOUBLE_FORWARD,this.time,1.7)))) ||
+        (this.connected && this.move.superCancelable===true && this.moveTime>=this.move.startup && (useCmd.super || useCmd.a || useCmd.c || ((this.char.id===BROM_ID||this.char.id===ALDRIC_ID)&&(useCmd.b||useCmd.d)&&matchesMotion(this.hist,DOUBLE_FORWARD,this.time,1.7)))) ||
         (this.maxMode && this.connected && this.move.button!=="super" && this.moveTime>=this.move.startup));
     if (canStart) {
       if (this.grounded) this.tryGroundMove(useCmd, cancelling);
@@ -612,16 +617,17 @@ export class Fighter {
     if(m.tier==="max" || m.tier==="hidden") this.maxTime=0;
     this.running=false; this.armor=m.armorHits??0; this.jumpPending=-10; this.pendingHidden=null;
     this.move = m;
-    if(m.id===BROM_MOVES.eclipse)this.crouching=false;
+    if(m.id===BROM_MOVES.eclipse||isAldricPower(m.id))this.crouching=false;
     if (m.motion || m.rotation || m.tier) this.hist = [];
     if (m.button === "super") {
       this.dash = 0;
-      if (this.char.id === BROM_ID) {this.bromSuperUntil=-10;this.bromSuperAlt=false;}
+      if (this.char.id === BROM_ID || this.char.id===ALDRIC_ID) {this.bromSuperUntil=-10;this.bromSuperAlt=false;}
     }
     if (m.id === BROM_MOVES.ultimate) {
       this.events.push("bromUltimate");
       if (m.cost === 0 && !m.tier) this.novaReady = false;
     }
+    if(m.id===ALDRIC_MOVES.dragon && m.cost===0 && !m.tier)this.novaReady=false;
     this.bromRuptureX = null;
     this.bromEclipseX = null;
     this.moveTime = 0;
@@ -714,7 +720,7 @@ export class Fighter {
 
   private chooseSpecial(cmd: Command, air=false): MoveDef | null {
     const desp=this.char.desperation;
-    const freeBrom=this.char.id===BROM_ID && this.transTime>0 && this.novaReady;
+    const freeBrom=(this.char.id===BROM_ID||this.char.id===ALDRIC_ID) && this.transTime>0 && this.novaReady;
     const canSuper=this.char.id!=="f30" || this.transTime>0 || this.maxMode;
     const punch=cmd.a||cmd.c;
     const doubleBack=punch && matchesMotion(this.hist,DOUBLE_BACK,this.time,1.7);
@@ -725,6 +731,12 @@ export class Fighter {
     // No se confunde con el proyectil horizontal ni con el Juicio de 26 impactos.
     const eclipseInput=this.char.id===BROM_ID&&
       ((cmd.super&&this.bromSuperAlt)||(!punch&&(cmd.b||cmd.d)&&matchesMotion(this.hist,DOUBLE_FORWARD,this.time,1.7)));
+    const swordsInput=this.char.id===ALDRIC_ID && ((cmd.super&&this.bromSuperAlt)||doubleForward||((cmd.b||cmd.d)&&matchesMotion(this.hist,DOUBLE_FORWARD,this.time,1.7)));
+    if(!air&&swordsInput){
+      if(superCancel&&!this.maxMode&&!this.move?.superCancelable)return null;
+      const cost=superCancel?(this.maxMode?POWER_STOCK:2*POWER_STOCK):this.maxMode?0:POWER_STOCK;
+      return this.power>=cost?tierMove(this.char.super,"sdm",cost,superCancel):null;
+    }
     if(!air&&eclipseInput){
       const m=this.char.advanced?.find(m=>m.id===BROM_MOVES.eclipse);
       if(!m)return null;

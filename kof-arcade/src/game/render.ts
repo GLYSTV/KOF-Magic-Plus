@@ -578,7 +578,7 @@ function drawContact(ctx: Ctx, fx: FightEngine["effects"][number]) {
 function drawComboRush(ctx: Ctx, e: FightEngine, time: number) {
   const hits = Math.max(e.comboHits[0], e.comboHits[1]);
   const show = Math.max(e.comboShow[0], e.comboShow[1]);
-  if (e.bromDesperation || hits < 10 || show <= 0) return;
+  if (e.bromDesperation || e.aldricSequence || e.fighters.some((f,i)=>f.char.id==="f1"&&e.comboHits[i]===hits) || hits < 10 || show <= 0) return;
   const strength = Math.min(1, (hits - 8) / 28);
   const alpha = Math.min(0.30, (0.08 + strength * 0.18) * Math.min(1, show / 0.18));
   ctx.save();
@@ -606,7 +606,8 @@ function drawComboRush(ctx: Ctx, e: FightEngine, time: number) {
 
 function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   const hits = e.comboHits[idx];
-  if (hits < 2 || e.comboShow[idx] <= 0) return;
+  const a=e.aldricSequence?.attacker===idx?e.aldricSequence:null;
+  if ((!a&&hits < 2) || e.comboShow[idx] <= 0) return;
   const mirror = idx === 1;
   const k = Math.min(1, e.comboShow[idx] / 0.4);
   ctx.save();
@@ -614,9 +615,9 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   ctx.textBaseline = "middle";
   const x = mirror ? WIDTH - 40 : 40;
   ctx.textAlign = mirror ? "right" : "left";
-  ctx.font = `400 52px ${DISPLAY}`;
+  ctx.font = `400 ${a?42:52}px ${DISPLAY}`;
   const tier = hits >= 50 ? "¡IMPARABLE!" : hits >= 25 ? "ÉPICO" : hits >= 10 ? "BRUTAL" : hits >= 5 ? "¡BUEN COMBO!" : "GOLPES";
-  const label = `${hits} ${tier}`;
+  const label = a?`${hits} ${hits===1?"GOLPE":"GOLPES"}`:`${hits} ${tier}`;
   ctx.lineWidth = 6;
   ctx.lineJoin = "round";
   ctx.strokeStyle = "rgba(0,0,0,0.9)";
@@ -636,6 +637,10 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   ctx.fillText(label, x, 172);
   ctx.font = `600 15px ${UI}`;
   fitText(ctx, `${Math.round(e.comboDamage[idx])} de daño`, x, 206, mirror ? "right" : "left", "#e2e8f0");
+  if(a){
+    const phase=a.kind==="swords"?`ESPADAS · ${a.hits}/25`:a.hits<=20?`ASCENSO · ${a.hits}/20`:`DESCENSO · ${a.hits-20}/15`;
+    ctx.font=`700 15px ${UI}`;fitText(ctx,phase,x,228,mirror?"right":"left","#b7eaff");
+  }
   ctx.restore();
 }
 

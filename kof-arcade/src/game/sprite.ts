@@ -1,3 +1,4 @@
+import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
 import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
 import { cleanFrame } from "./frameCleanup";
@@ -59,7 +60,7 @@ export function slashFrame(f: Fighter, time: number): number {
   downAt.delete(f);
   const sd=SHEETS[f.char.id];
   if(f.bromDizzy) return sd.idle??0;
-  if(f.bromCaught) return f.grounded?(f.flash>.035?32:(sd.idle??0)):33;
+  if(f.bromCaught||f.aldricCaught) return f.grounded?(f.flash>.035?32:(sd.idle??0)):33;
   if (guardPose(f)) return guardFrame(f);
   if (f.stun > 0 || f.flash > 0) {
     // Reacción visible a cada impacto, sin usar un cuadro de caída
@@ -99,6 +100,10 @@ export function slashFrame(f: Fighter, time: number): number {
       if(m.button==="kick") return ready?26:28;
       if(m.button==="super" && Math.floor(slice)%3===2) return ready?26:28;
       return ready?1:4+part(attackPhase,3);
+    }
+    if(f.char.id===ALDRIC_ID && isAldricPower(m.id) && f.transTime<=0){
+      const frames=sd.spec??[1,4,6,0];
+      return t<m.startup?frames[0]:t<m.startup+m.active?frames[2]:frames[3];
     }
     if (m.button === "super" && sd.sup) {
       // Transformación: aura, alas y forma final (en la hoja extra si existe).
@@ -192,6 +197,7 @@ export function drawSprite(
   const step = Math.sin(time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
   if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
+  else if(f.aldricCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.105);dx=f.aldricRecoil*8*recoil;rot=(f.grounded?0:-.15)+f.aldricRecoil*.16*recoil;}
   else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
   else if ((f.stun > 0 || f.flash > 0) && !f.blocking && chosen >= 0) {
     dx = -8;

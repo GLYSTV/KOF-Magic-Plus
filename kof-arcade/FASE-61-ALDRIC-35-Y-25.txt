@@ -1,0 +1,70 @@
+MAGIC BATTLE ARENA — FASE 61
+REY ALDRIC: DRAGÓN DE 35 IMPACTOS Y CORONA DE 25 ESPADAS
+
+Actualización acumulativa de las Fases 50–61. La Fase 61 sustituye las dos
+versiones de los poderes de Aldric descritas en la Fase 60. Conserva a Brom
+y sus técnicas de Fase 59, los mandos y la estatura individual de cada luchador.
+
+1. DRAGÓN DE LA ÚLTIMA TORMENTA
+   F con 2 POW o una vez gratis tras transformar.
+   Alternativa: doble cuarto hacia atrás + A/C.
+   Tras contacto confirmado: 20 impactos durante el ascenso, 15 durante
+   el descenso, incluido el golpe 35 al estrellar al rival exactamente
+   contra el suelo. La trayectoria asciende en curva y espiral, con
+   mordidas/descargas de la criatura, una breve vuelta en el aire,
+   aceleración de la caída, sello mágico y estela eléctrica azul y dorada.
+   Los destellos, reacciones, sonidos y el contador se disparan por cada
+   impacto real. En el remate: onda expansiva, rayos y vibración.
+   El daño total no se multiplica: conserva 25% de vida máxima
+   (35% MAX / 43% MAX2 antes de modificadores). La subida aplica el 35%
+   del daño total, la caída el 65%, incluido el último golpe (30%).
+   Se puede bloquear, neutralizar o esquivar la apertura.
+   Un intercambio que impide la captura cobra solo el golpe de apertura.
+   El reloj se pausa durante la secuencia confirmada.
+   El KO se aplica en el impacto final. No cambia el tamaño de nadie.
+
+2. CORONA DE ESPADAS
+   Mantén abajo (↓) en el joystick y toca F con otro dedo.
+   Alternativa: doble cuarto hacia delante + A/C o B/D.
+   1 POW; sin transformación (gratis en MAX neutral).
+   Una espada de apertura y 24 espadas mágicas posteriores forman cinco
+   oleadas de cinco impactos, con direcciones alternadas, descendentes
+   y cruzadas, filos azules, guardamanos dorados y un remate de energía.
+   Cada impacto tiene su trayectoria y su propia pérdida de vida.
+   El golpe 25 es el remate. Se conserva 25% de vida máxima como daño
+   total antes de modificadores. La captura ocurre solo si conecta la
+   apertura. Se puede esquivar, bloquear o neutralizar.
+   F solo puede usar este poder si no está disponible el dragón y
+   hay al menos un POW; ↓+F selecciona siempre el poder de espadas.
+   Si Aldric está transformado, Corona no consume su dragón gratuito.
+
+3. CONTROLES / VISIBILIDAD
+   No se añaden botones ni se cambia la apariencia de los personajes.
+   Se reutilizan los sprites existentes y la ilustración del dragón;
+   las nuevas animaciones y efectos se calculan en tiempo real.
+   El indicador muestra el contador real de golpes y la fase del ataque,
+   ASCENSO 20/20, DESCENSO 15/15 o ESPADAS 25/25.
+   Los efectos principales se dibujan por detrás del rival.
+   El título no cubre al luchador elevado y se evita el filtro genérico
+   de combo que atravesaba la pantalla al terminar estos poderes.
+
+4. INSTALACIÓN EN EL REPOSITORIO EXISTENTE
+   Renombra el ZIP a KOF-Magic-Plus.zip y súbelo a tu repositorio.
+   GitHub > Actions > Descomprimir > Run workflow (main).
+   Espera que termine correctamente. Luego Actions >
+   Deploy to GitHub Pages > Run workflow (main).
+   Abre el juego en una pestaña incógnita y comprueba Fase 61.
+   Alternativa: extraer y mezclar kof-arcade/ con la carpeta existente.
+   No borrar ni reemplazar toda la carpeta del juego.
+   No es una APK ni una copia completa del repositorio.
+   Para LAN, ambos teléfonos deben estar en Fase 61 (protocolo 10).
+
+5. VERIFICACIÓN
+   144 comprobaciones automatizadas del motor: 121 de fases anteriores y
+   23 específicas de Aldric Fase 61, incluyendo los 35/25 impactos reales,
+   ambos lados, trayectoria, esquiva, bloqueo, KO final, costes,
+   determinismo, esquina, práctica y reinicio.
+   Render real Canvas de ambos lados y todos los tramos de los poderes.
+   El vídeo es una demostración del motor real, sin audio.
+   TypeScript, validación estática y compilación Vite correctos.
+   No se publicó en GitHub ni se probó en un Android físico.
