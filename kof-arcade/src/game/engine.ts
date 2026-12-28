@@ -631,6 +631,15 @@ export class FightEngine {
       if (stepKey !== this.comboMoveKey[attIdx]) {
         this.comboMoveKey[attIdx] = stepKey;
         this.comboMoves[attIdx].push(move.button === "super" ? "super" : move.id);
+        // Remate: patada fuerte o especial propio tras al menos dos golpes.
+        const steps = this.comboMoves[attIdx].length;
+        const closes = move.id === "heavyKick" || move.id === "airHeavyKick" || move.id === att.char.signature?.finisher?.id;
+        if (closes && steps >= 3) {
+          this.shake = Math.max(this.shake, 16);
+          this.flashTime = Math.max(this.flashTime, 0.3);
+          this.flashColor = att.char.palette.glow;
+          this.popups.push({ x: def.x, y: def.y - 200, t: 0, text: "¡REMATE!", color: "#fbbf24" });
+        }
       }
       this.comboShow[attIdx] = 1.6;
       // Celebrate combo milestones without interrupting combat.
