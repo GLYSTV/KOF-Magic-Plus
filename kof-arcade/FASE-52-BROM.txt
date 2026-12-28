@@ -1,0 +1,53 @@
+MAGIC BATTLE ARENA — FASE 52: JUICIO DEL EMPERADOR + RAYO DEL ABISMO
+Actualización acumulativa para KOF-Magic-Plus-main (17) y Fases 50/51.
+
+DESPERACIÓN EXCLUSIVA DE BROM #02 (f2)
+Pulsa F (teclado) o el botón existente de súper/desesperación móvil con
+dos barras. Si está transformado, pulsa ese botón para utilizar su
+definitivo gratuito una vez. Con una barra sigue usando Cólera Carmesí.
+No se agregan controles ni se cambian los movimientos de otros luchadores.
+
+Secuencia cuando el primer puñetazo entra de frente contra un rival de pie:
+  1. Puño del Tirano (impacto inicial).
+  2. Rodillazo imperial.
+  3. Garra Carmesí (puño pesado).
+  4. Patada ascendente que empieza a elevarlo.
+  5. Puño ascendente que lo lanza más alto.
+  6. El rival aterriza, permanece de pie mareado con estrellas; Brom
+     retrocede y carga su energía. Tras la caída, dispara Rayo del Abismo,
+     una descarga original carmesí/violeta que alcanza su pecho y lo derriba.
+El rayo aplica daño al llegar, no al cargar. Si la vida es crítica, el
+K.O. se reserva para el rayo, y la celebración espera el final de la descarga.
+
+Balance: 25% máximo de vida del rival por toda la técnica, 3% por cada
+uno de los 5 golpes físicos y 10% por el remate (antes de reducciones).
+El golpe de apertura puede bloquearse, evitarse, fallar por distancia
+o ser interrumpido. Los intercambios simultáneos no capturan al rival.
+Tras confirmar el golpe, la secuencia se reproduce automáticamente.
+Duración aproximada 4 s incluyendo preparación y pausas de impacto.
+Durante la escena se pausan el reloj, los relevos y ataques externos.
+La posición se limita a los bordes de la arena y sirve desde ambos lados.
+Se mantienen las poses y poderes de Brom sin casco ni martillo.
+
+INSTALACIÓN
+El ZIP es autocontenido para el proyecto original (17); incluye las
+correcciones de Brom de las fases 50 y 51, no necesitas instalarlas antes.
+Haz copia de seguridad. Extrae en la raíz de tu repositorio para
+fusionar la carpeta kof-arcade (acepta reemplazar los archivos).
+O, con tu flujo GitHub: renombra el ZIP a KOF-Magic-Plus.zip, súbelo a
+la raíz y ejecuta Actions > Descomprimir > Run workflow.
+Recompila y publica la nueva versión. Si es APK, instala la nueva APK.
+En red ambos jugadores deben usar la misma versión de compilación.
+
+VERIFICACIÓN
+- 20 pruebas previas de combate de Brom (FightEngine).
+- 12 pruebas de secuencia: seis impactos, caída y mareo antes del rayo,
+  daño total exacto, K.O. final, bloqueo, esquiva, intercambio de golpes,
+  transformación, jugador 2, esquina, entrenamiento y determinismo.
+- 14 comprobaciones de render con Canvas e Image simulados, incluyendo
+  las poses, el momento del rayo y el indicador de mareo.
+- Vite build comprobado. El chequeo TS estricto tiene 7 errores
+  preexistentes en render.ts y sound.ts; no hay nuevos errores.
+- No se probó en un teléfono Android ni en navegador real. Las poses
+  usan los recortes existentes de la Fase 51; los efectos de rayo
+  y movimiento son programados, no fotogramas dibujados nuevos.

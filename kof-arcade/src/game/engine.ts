@@ -1,7 +1,9 @@
 import { introLine, winLine } from "./phrases";
 import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
 import { hitDamage, MAX_POWER_DAMAGE } from "./damage";
+import { BROM_SEQUENCE, bromSequenceDamage, bromSequencePose, type BromDesperation } from "./brom/desperation";
 import type { DefSpec } from "./defenses";
+import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
 import { BOSS, CHARACTERS } from "./characters";
 import { Fighter, Projectile, overlaps } from "./fighter";
@@ -80,6 +82,8 @@ export class FightEngine {
   readonly teams: [Fighter[], Fighter[]];
   fighters: [Fighter, Fighter];
   projectiles: Projectile[] = [];
+  /** Combo cinematográfico exclusivo de Brom, solo después de confirmar el primer golpe. */
+  bromDesperation: BromDesperation | null = null;
   effects: Effect[] = [];
   popups: Popup[] = [];
   /** Hits and damage of the combo each side is currently landing. */
@@ -157,6 +161,7 @@ export class FightEngine {
     b.power = POWER_MAX;
     a.eliminated = false;
     b.eliminated = false;
+    this.bromDesperation = null;
     this.projectiles = [];
     this.effects = [];
     this.popups = [];
@@ -188,6 +193,7 @@ export class FightEngine {
       f.power = POWER_MAX; // barra de súper
       f.trans = 100; // energía de transformación
     }
+    this.bromDesperation = null;
     this.projectiles = [];
     this.effects = [];
     this.timeLeft = ROUND_TIME;
@@ -264,6 +270,11 @@ export class FightEngine {
       // Victoria sin recibir daño.
       if (this.roundWinner !== null && this.phaseTime >= 1.1 && this.fighters[this.roundWinner].hp >= this.fighters[this.roundWinner].maxHp) this.message = "¡PERFECTO!";
       if (this.phaseTime >= (this.roundWinner === null ? 2.2 : KO_TIME)) this.finishBattle();
+    } else if (this.bromDesperation) {
+      // La presa y el atacante permanecen en la escena; reloj, cambios de
+      // equipo, proyectiles y peligros quedan en pausa durante la secuencia.
+      this.input.poll();
+      this.advanceBromDesperation(dt);
     } else {
       if (this.config.training) this.refillTraining(dt);
       else this.timeLeft = Math.max(0, this.timeLeft - dt / 1.3); // el reloj sigue en segundos reales
@@ -277,9 +288,11 @@ export class FightEngine {
       this.spawnShots();
       this.updateProjectiles(dt);
       this.resolveHits();
-      this.updateStageHazard(dt);
-      this.separate();
-      this.checkRoundEnd();
+      if (!this.bromDesperation) {
+        this.updateStageHazard(dt);
+        this.separate();
+        this.checkRoundEnd();
+      }
     }
 
     this.processEvents();
@@ -389,6 +402,7 @@ export class FightEngine {
       const slice = att.activeSlice();
       if (slice < 0 || slice < att.hitsDone) continue;
       if (m.grab && (!def.grounded || def.downTimer > 0)) continue;
+      if (m.id === BROM_MOVES.ultimate && !def.grounded) continue;
       const hb = att.hitRect();
       if (!hb || !overlaps(hb, def.hurtbox)) continue;
       att.hitsDone = slice + 1;
@@ -423,11 +437,16 @@ export class FightEngine {
       }
     }
 
-    for (const h of pending) this.applyHit(h.att, h.dir, h.move);
+    // Si ambos conectan en el mismo paso, se respeta el intercambio: no
+    // atrapar a un rival mientras un golpe simultáneo interrumpe a Brom.
+    for (const h of pending) {
+      const traded = pending.some(other => other.att !== h.att);
+      this.applyHit(h.att, h.dir, h.move, !traded);
+    }
     this.projectiles = this.projectiles.filter((p) => p.alive);
   }
 
-  private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef) {
+  private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, allowCapture = true) {
     if (this.phase !== "fight") return;
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
@@ -495,7 +514,12 @@ export class FightEngine {
       const previousPower = this.lastPowerHit[attIdx];
       const fused = isPower && previousPower !== null && previousPower.id !== move.id && this.clock - previousPower.time <= 1.8;
       // El súper quita siempre su 25 % exacto; el resto se reduce dentro de un combo.
-      const dmg = hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale) * buffMult;
+      const startsBrom = allowCapture && att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate &&
+        att.move === move && att.grounded && def.grounded && !att.ko;
+      const isBromOpener = att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate;
+      let dmg = (isBromOpener ? bromSequenceDamage(def.maxHp, 0) : hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale)) * buffMult;
+      // No matar en la ráfaga física confirmada; el rayo ejecuta el remate.
+      if (startsBrom) dmg = Math.min(dmg, Math.max(0, def.hp - Math.min(1,def.hp)));
       if (isPower) this.lastPowerHit[attIdx] = { id: move.id, time: this.clock };
       def.hp = Math.max(0, def.hp - dmg);
       if (fused) {
@@ -562,6 +586,10 @@ export class FightEngine {
           text: move.level === "low" ? "¡GOLPE BAJO!" : "¡GOLPE ALTO!",
           color: "#93c5fd",
         });
+      if (startsBrom && att.hp > 0) {
+        this.startBromDesperation(attIdx, dir, move, buffMult, dmg);
+        return;
+      }
     }
 
     if (def.hp <= 0) {
@@ -581,6 +609,106 @@ export class FightEngine {
         this.flashColor = att.char.palette.glow;
       }
       this.beginRoundEnd(attIdx, "¡K.O.!", isSuperFinish ? `REMATE: ${move.name}` : "");
+    }
+  }
+
+  private startBromDesperation(attacker: 0 | 1, dir: 1 | -1, move: MoveDef, reduction: number, firstDamage: number) {
+    const att = this.fighters[attacker], def = this.fighters[1 - attacker];
+    const targetX = clampX(def.x);
+    const startX = clampX(targetX - dir * 72);
+    const landingX = clampX(targetX + dir * 112);
+    const firingX = clampX(landingX - dir * 220);
+    this.bromDesperation = {attacker, dir, move, time:0, hits:1, startX, targetX, landingX, firingX, reduction};
+    this.comboHits[attacker] = 1;
+    this.comboDamage[attacker] = firstDamage;
+    this.comboShow[attacker] = 1.6;
+    att.x = startX; att.y = GROUND_Y; att.facing = dir;
+    def.x = targetX; def.y = GROUND_Y; def.facing = -dir as 1|-1;
+    att.vx = att.vy = def.vx = def.vy = 0;
+    att.bromCinematicPose = "punch";
+    att.moveTime = move.startup;
+    def.move = null; def.blocking = false; def.crouching = false;
+    def.downPending = false; def.downTimer = 0; def.iceLock = 0;
+    def.defense = null; def.defTime = 0; def.stun = 1;
+    def.roll = def.dash = 0;
+    this.hitstop = .055;
+  }
+
+  private advanceBromDesperation(dt: number) {
+    const seq = this.bromDesperation;
+    if (!seq) return;
+    const att = this.fighters[seq.attacker], def = this.fighters[1 - seq.attacker];
+    const prev = seq.time;
+    const t = seq.time = Math.min(BROM_SEQUENCE.end, seq.time + dt);
+    const k = (x: number) => Math.max(0, Math.min(1, x));
+    const lerp = (a: number, b: number, x: number) => a + (b - a) * k(x);
+    const rise = k((t - .73) / .25);
+    const air = k((t - .98) / (BROM_SEQUENCE.land - .98));
+    const retreat = k((t - 1.24) / (BROM_SEQUENCE.land - 1.24));
+    const launch = k((t - .73) / (BROM_SEQUENCE.land - .73));
+    const knock = k((t - BROM_SEQUENCE.beamHit) / (BROM_SEQUENCE.end - BROM_SEQUENCE.beamHit));
+    const targetNear = clampX(seq.targetX + seq.dir * 15 * k(t / .73));
+    // El rival vuela por los golpes ascendentes y vuelve a pisar suelo
+    // ANTES de que el rayo se pueda disparar; no hay daño en el aire por el rayo.
+    def.x = t < .73 ? targetNear
+      : t < BROM_SEQUENCE.land ? lerp(clampX(seq.targetX + seq.dir*15),seq.landingX,launch)
+      : t < BROM_SEQUENCE.beamHit ? seq.landingX : clampX(seq.landingX + seq.dir * 85 * knock);
+    def.y = t < .73 ? GROUND_Y
+      : t < .98 ? GROUND_Y - 58 * rise
+      : t < BROM_SEQUENCE.land ? GROUND_Y - (58 * (1-air) + 142 * 4 * air * (1-air))
+      : t < BROM_SEQUENCE.beamHit ? GROUND_Y
+      : GROUND_Y - 37 * Math.sin(Math.PI * knock);
+    const closeX = clampX(seq.startX + seq.dir * 15 * k(t / .73));
+    att.x = t < 1.24 ? closeX : lerp(closeX,seq.firingX,retreat);
+    att.y = GROUND_Y - (t >= .98 && t < 1.32 ? 35 * Math.sin(Math.PI * (t-.98)/.34) : 0);
+    att.facing = seq.dir; def.facing = -seq.dir as 1|-1;
+    att.bromCinematicPose = bromSequencePose(t);
+    att.vx = att.vy = def.vx = def.vy = 0;
+    att.flash = Math.max(0,att.flash-dt); def.flash = Math.max(0,def.flash-dt);
+    att.animTime += dt; def.animTime += dt;
+    // Mantener de pie y aturdido al aterrizar; luego se derriba con el rayo.
+    def.stun = 1; def.downPending = false;
+    def.bromDizzy = t >= BROM_SEQUENCE.land && t < BROM_SEQUENCE.beamHit;
+    def.downTimer = t >= BROM_SEQUENCE.beamHit ? .9 : 0;
+    if (prev < BROM_SEQUENCE.land && t >= BROM_SEQUENCE.land) {
+      this.popups.push({x:def.x,y:def.y-166,t:0,text:"¡MAREADO!",color:"#ffe395"});
+      this.shake = Math.max(this.shake,7);
+    }
+    if (prev < BROM_SEQUENCE.beamStart && t >= BROM_SEQUENCE.beamStart) {
+      this.onMagic?.("power"); this.onSound?.("super",att.char.id,2);
+      this.popups.push({x:att.x,y:att.y-170,t:0,text:"¡RAYO DEL ABISMO!",color:"#ffbee8"});
+    }
+    while (seq.hits < BROM_SEQUENCE.hits.length && t >= BROM_SEQUENCE.hits[seq.hits]) {
+      const hit = seq.hits++;
+      const last = hit === BROM_SEQUENCE.hits.length - 1;
+      const lowerBound = last && !this.config.training ? 0 : Math.min(1,def.hp);
+      const hp = def.hp;
+      def.hp = Math.max(lowerBound,def.hp - bromSequenceDamage(def.maxHp,hit)*seq.reduction);
+      this.comboHits[seq.attacker] = seq.hits;
+      this.comboDamage[seq.attacker] += hp-def.hp;
+      this.comboShow[seq.attacker] = 1.6;
+      def.flash = .12;
+      this.shake = Math.max(this.shake,last?17:9);
+      this.hitstop = last?.10:.045;
+      this.onSound?.(last?"super":"hit",att.char.id,last?2:1);
+      this.effects.push({x:def.x-seq.dir*20,y:def.y-82,t:0,kind:"hit",size:last?1.8:1.3,who:att.char.name,color:att.char.palette.glow,ult:last});
+      def.power = Math.min(POWER_MAX,def.power+3);
+      def.gainTrans(3);
+    }
+    def.pose = lerpPose(def.pose,targetPose(def),Math.min(1,dt*18));
+    this.comboShow[seq.attacker] = Math.max(this.comboShow[seq.attacker], .25);
+    if (t >= BROM_SEQUENCE.end) {
+      const ko = def.hp <= 0;
+      att.move = null; att.moveTime = 0; att.connected = false; att.bromCinematicPose = null;
+      def.bromDizzy = false; def.stun = 0; def.y = GROUND_Y;
+      def.downTimer = .75; def.downPending = false; def.vx = def.vy = 0;
+      this.bromDesperation = null;
+      if (ko) {
+        this.finisher = {name:seq.move.name,color:att.char.palette.glow,time:0};
+        this.flashTime = .18; this.flashColor = att.char.palette.glow;
+        this.beginRoundEnd(seq.attacker,"¡K.O.!","REMATE: "+seq.move.name);
+      }
+      this.checkRoundEnd();
     }
   }
 
@@ -970,6 +1098,8 @@ export class FightEngine {
 
   private beginRoundEnd(winner: 0 | 1 | null, message: string, sub: string) {
     if (this.phase !== "fight") return;
+    this.bromDesperation = null;
+    for (const f of this.fighters) { f.bromCinematicPose = null; f.bromDizzy = false; }
     this.phase = "ko";
     this.phaseTime = 0;
     this.roundWinner = winner;

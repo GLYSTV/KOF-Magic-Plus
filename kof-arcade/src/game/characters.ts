@@ -493,7 +493,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({
     name: c.desperation.name,
     input: motionLabel(c.desperation),
-    note: c.id === "f2" ? "F · 2 barras (o definitivo tras transformación)" : c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
+    note: c.id === "f2" ? "F · 2 barras (o tras transformación) · combo ascendente + rayo carmesí" : c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
   });
   defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
   if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · F: Juicio del Emperador una vez"});

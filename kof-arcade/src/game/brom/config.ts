@@ -66,8 +66,8 @@ export function applyBrom(c: CharacterDef): CharacterDef {
   });
   const ultimateMove = strike(c.desperation,{
     id:BROM_MOVES.ultimate,name:"Juicio del Emperador",button:"super",motion:DOUBLE_QCB,window:1,
-    cost:DESPERATION_COST,startup:.48,active:.27,recovery:.78,damage:60,hitstun:.65,blockstun:.35,
-    knockback:285,energy:0,box:{xo:4,yt:128,w:150,h:120},lunge:200,launch:-330,knockdown:true,pose:fistPose
+    cost:DESPERATION_COST,startup:.48,active:.27,recovery:.78,damage:60,hits:6,hitstun:.65,blockstun:.35,
+    knockback:90,energy:0,box:{xo:4,yt:128,w:150,h:120},lunge:200,pose:fistPose
   });
   return {
     ...c,title:"Emperador de la destrucción",blurb:"Presión pesada, electricidad carmesí y energía del abismo.",

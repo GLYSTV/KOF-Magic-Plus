@@ -1,6 +1,7 @@
 import { defensesOf } from "./defenses";
 import { BROM_ID, BROM_MOVES, BROM_RUPTURE_RANGE } from "./brom/config";
 import type { DefSpec } from "./defenses";
+import type { BromCinematicPose } from "./brom/desperation";
 import {
   GRAVITY,
   GROUND_Y,
@@ -74,6 +75,8 @@ export class Fighter {
   /** Brom: punto de ruptura fijado al iniciar el movimiento y pose de represalia. */
   bromRuptureX: number | null = null;
   bromCounterTime = 0;
+  bromCinematicPose: BromCinematicPose | null = null;
+  bromDizzy = false;
 
   gainTrans(v: number) {
     if (this.transTime <= 0) this.trans = Math.min(100, this.trans + v);
@@ -144,6 +147,8 @@ export class Fighter {
     if (this.char.id === BROM_ID) this.novaReady = false;
     this.bromRuptureX = null;
     this.bromCounterTime = 0;
+    this.bromCinematicPose = null;
+    this.bromDizzy = false;
     this.tauntTime = 0;
     this.presenting = false;
     this.x = x;
@@ -214,7 +219,9 @@ export class Fighter {
     if (!m || m.kind === "projectile" || !m.box) return -1;
     const t = this.moveTime - m.startup;
     if (t < 0 || t >= m.active) return -1;
-    const n = m.hits ?? 1;
+    // El primer impacto del definitivo de Brom es la única caja normal.
+    // Los cinco siguientes pertenecen a la secuencia confirmada del motor.
+    const n = m.id === BROM_MOVES.ultimate ? 1 : m.hits ?? 1;
     return Math.min(n - 1, Math.floor(t / (m.active / n)));
   }
 

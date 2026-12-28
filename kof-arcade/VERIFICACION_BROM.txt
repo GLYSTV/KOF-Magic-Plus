@@ -1,56 +1,53 @@
-MAGIC BATTLE ARENA — FASE 51: BROM ORIGINAL SIN CASCO NI MARTILLO
-Compatible con KOF-Magic-Plus-main (17) y con la actualización Fase 50 de Brom.
+MAGIC BATTLE ARENA — FASE 52: JUICIO DEL EMPERADOR + RAYO DEL ABISMO
+Actualización acumulativa para KOF-Magic-Plus-main (17) y Fases 50/51.
 
-1. Qué cambia
-- Se reemplaza físicamente src/game/brom_sheet.webp por el atlas del Brom
-  de pelo blanco, rostro descubierto, armadura negra y roja y capa roja.
-- Se reemplaza src/game/brom_trans.webp por una pose transformada del
-  mismo personaje de cuerpo completo, con aura roja; permanece el efecto
-  morado y carmesí durante la transformación.
-- Se sustituye src/game/f2_art.webp por la imagen de referencia enviada.
-- Se elimina f2 del registro de hojas generales (SHEETS) y su ruta de
-  reserva a casco/martillo. f2 siempre usa el render exclusivo de Brom.
-- El respaldo de emergencia embebido en el JS tiene también pelo blanco
-  y capa roja. Si está pendiente de decodificar, no se muestra un cuerpo
-  antiguo por debajo. El retrato, la vista previa, los golpes, la defensa,
-  la caída, la victoria y el súper conservan la identidad nueva.
-- Vite incluye los atlas de Brom y los efectos en el build con URLs de
-  recursos versionadas. No depende de copiar o servir los PNG de public.
-- Se conservan los ataques, defensas, IA, transformación y definitivo
-  de la Fase 50. No se toca el código de los demás personajes fuera de
-  las pequeñas ramas exclusivas f2.
+DESPERACIÓN EXCLUSIVA DE BROM #02 (f2)
+Pulsa F (teclado) o el botón existente de súper/desesperación móvil con
+dos barras. Si está transformado, pulsa ese botón para utilizar su
+definitivo gratuito una vez. Con una barra sigue usando Cólera Carmesí.
+No se agregan controles ni se cambian los movimientos de otros luchadores.
 
-2. Cómo instalar
-Este ZIP es un parche autocontenido para la versión (17), incluso si la
-Fase 50 no fue instalada. Contiene solo archivos nuevos/modificados.
-Haz una copia de seguridad del repositorio.
-Si usas GitHub Actions: renombra el ZIP a KOF-Magic-Plus.zip, colócalo en
-la RAÍZ de tu repositorio y ejecuta Actions > Descomprimir > Run workflow.
-Después ejecuta tu flujo de compilación y publicación habitual.
-Si juegas con una APK Android, recompila e instala la versión actualizada.
-Si juegas desde el navegador, espera el nuevo despliegue y recarga la
-página. No basta con subir únicamente el ZIP: hay que compilar/publicar.
+Secuencia cuando el primer puñetazo entra de frente contra un rival de pie:
+  1. Puño del Tirano (impacto inicial).
+  2. Rodillazo imperial.
+  3. Garra Carmesí (puño pesado).
+  4. Patada ascendente que empieza a elevarlo.
+  5. Puño ascendente que lo lanza más alto.
+  6. El rival aterriza, permanece de pie mareado con estrellas; Brom
+     retrocede y carga su energía. Tras la caída, dispara Rayo del Abismo,
+     una descarga original carmesí/violeta que alcanza su pecho y lo derriba.
+El rayo aplica daño al llegar, no al cargar. Si la vida es crítica, el
+K.O. se reserva para el rayo, y la celebración espera el final de la descarga.
 
-Si lo instalas manualmente, extrae sobre la raíz del repositorio y
-acepta reemplazar los archivos. No dupliques la carpeta kof-arcade/.
+Balance: 25% máximo de vida del rival por toda la técnica, 3% por cada
+uno de los 5 golpes físicos y 10% por el remate (antes de reducciones).
+El golpe de apertura puede bloquearse, evitarse, fallar por distancia
+o ser interrumpido. Los intercambios simultáneos no capturan al rival.
+Tras confirmar el golpe, la secuencia se reproduce automáticamente.
+Duración aproximada 4 s incluyendo preparación y pausas de impacto.
+Durante la escena se pausan el reloj, los relevos y ataques externos.
+La posición se limita a los bordes de la arena y sirve desde ambos lados.
+Se mantienen las poses y poderes de Brom sin casco ni martillo.
 
-3. Recursos
-El motor dibuja celdas del atlas RGBA WebP 1800 x 1500 (5 x 5; cada celda
-360 x 300), no la hoja completa. Se mantienen las 25 poses de la
-actualización anterior, optimizadas, y los diez efectos en un atlas
-separado. El ZIP pequeño no vuelve a incluir los 35 PNG originales:
-quedan en el ZIP de Fase 50 para edición y no se requieren en ejecución.
-Las poses siguen siendo recortes de la referencia de movimientos
-anterior, no una animación nueva redibujada cuadro por cuadro. Algunas
-poses tienen bordes imperfectos o energía incorporada.
+INSTALACIÓN
+El ZIP es autocontenido para el proyecto original (17); incluye las
+correcciones de Brom de las fases 50 y 51, no necesitas instalarlas antes.
+Haz copia de seguridad. Extrae en la raíz de tu repositorio para
+fusionar la carpeta kof-arcade (acepta reemplazar los archivos).
+O, con tu flujo GitHub: renombra el ZIP a KOF-Magic-Plus.zip, súbelo a
+la raíz y ejecuta Actions > Descomprimir > Run workflow.
+Recompila y publica la nueva versión. Si es APK, instala la nueva APK.
+En red ambos jugadores deben usar la misma versión de compilación.
 
-4. Verificación
-20 pruebas del motor FightEngine aprobadas.
-10 pruebas de rutas de dibujo (simulando Image y Canvas) aprobadas:
-incluidos atlas inaccesible, reserva, transformación, derrota y victoria.
-Vite compila correctamente y el build incluye los nuevos archivos
-con hash; reserva embebida comprobada. Transparencia de las 25 celdas
-comprobada. La revisión estricta TS sigue mostrando 7 errores previos
-en render.ts y sound.ts; no hay nuevos errores de Brom.
-No se pudo ejecutar un navegador real (binario Chromium ausente) ni
-probar en Android físico o multijugador LAN.
+VERIFICACIÓN
+- 20 pruebas previas de combate de Brom (FightEngine).
+- 12 pruebas de secuencia: seis impactos, caída y mareo antes del rayo,
+  daño total exacto, K.O. final, bloqueo, esquiva, intercambio de golpes,
+  transformación, jugador 2, esquina, entrenamiento y determinismo.
+- 14 comprobaciones de render con Canvas e Image simulados, incluyendo
+  las poses, el momento del rayo y el indicador de mareo.
+- Vite build comprobado. El chequeo TS estricto tiene 7 errores
+  preexistentes en render.ts y sound.ts; no hay nuevos errores.
+- No se probó en un teléfono Android ni en navegador real. Las poses
+  usan los recortes existentes de la Fase 51; los efectos de rayo
+  y movimiento son programados, no fotogramas dibujados nuevos.

@@ -17,7 +17,9 @@ const bundle = await build({
     contents: `export {drawSprite,preloadSprites} from "./src/game/sprite.ts";
       export {drawCharacter} from "./src/game/model.ts";
       export {SHEETS} from "./src/game/sheets.ts";
-      export {CHARACTERS} from "./src/game/characters.ts";`,
+      export {CHARACTERS} from "./src/game/characters.ts";
+      export {drawBackFx,drawFrontFx} from "./src/game/vfx.ts";
+      export {setQuality} from "./src/game/quality.ts";`,
     resolveDir:root,sourcefile:"brom-render-fixture.ts"
   },
   bundle:true,write:false,format:"esm",platform:"node",
@@ -26,7 +28,7 @@ const bundle = await build({
     b.onLoad({filter:/.*/,namespace:"test-asset"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));
   }}]
 });
-const {drawSprite,preloadSprites,drawCharacter,SHEETS,CHARACTERS}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const {drawSprite,preloadSprites,drawCharacter,SHEETS,CHARACTERS,drawBackFx,drawFrontFx,setQuality}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 const brom=CHARACTERS.find(c=>c.id==="f2");
 const calls=[];
 const ctx = new Proxy({drawImage:(im,...args)=>calls.push([im.src,...args])},{
@@ -85,5 +87,35 @@ test("Si incluso la reserva está pendiente, no cae al personaje antiguo",()=>{
 test("La vista previa procedural tampoco dibuja el casco antiguo",()=>{
   drawCharacter(ctx,brom,{}, {grounded:true,t:0,flash:0});
   assert(calls[0][0].endsWith("brom_sheet.webp"));
+});
+test("La secuencia alterna puño, rodilla, garra, patada, ascenso, carga y rayo",()=>{
+  for(const [phase,index] of [["punch",10],["knee",12],["hook",11],["kick",13],["uppercut",8],["charge",1],["beam",10]]){
+    calls.length=0;
+    drawSprite(ctx,{...fighter,bromCinematicPose:phase},0,false);
+    assert.deepEqual(calls[0].slice(1,5),[(index%5)*360,Math.floor(index/5)*300,360,300]);
+  }
+});
+setQuality("low");
+const rival={...fighter,char:CHARACTERS.find(c=>c.id==="f13"),x:610,y:440,facing:-1,bromDizzy:true};
+const drawing={...fighter,x:360,y:440,bromCinematicPose:"charge"};
+const e={fighters:[drawing,rival],projectiles:[],effects:[],bromDesperation:{attacker:0,dir:1,time:2}};
+let currentPath=[],strokes=[],fills=[];
+const visualCtx=new Proxy({
+  beginPath(){currentPath=[];},lineTo(x,y){currentPath.push([x,y]);},moveTo(x,y){currentPath.push([x,y]);},
+  stroke(){strokes.push([...currentPath]);},fill(){fills.push(this.fillStyle);},
+  createRadialGradient(){return {addColorStop(){}};}
+},{get(target,key){return target[key]??(()=>{});}});
+test("La carga no dibuja un rayo hasta después del aterrizaje",()=>{
+  strokes=[];drawBackFx(visualCtx,e,2);
+  assert(strokes.length>0 && strokes.every(path=>path.every(([x])=>x<530)));
+});
+test("El haz de energía se extiende hasta el rival al llegar",()=>{
+  e.bromDesperation.time=2.65;drawing.bromCinematicPose="beam";strokes=[];
+  drawBackFx(visualCtx,e,2.65);
+  assert(strokes.some(path=>path.some(([x])=>x===rival.x)&&path.some(([x])=>x===drawing.x+54)));
+});
+test("Las estrellas amarillas se dibujan solo cuando el rival está mareado",()=>{
+  fills=[];drawFrontFx(visualCtx,e,2);assert.equal(fills.filter(x=>x==="#ffdc76").length,3);
+  rival.bromDizzy=false;fills=[];drawFrontFx(visualCtx,e,2.65);assert(!fills.includes("#ffdc76"));
 });
 console.log(count+" comprobaciones de rutas de render aprobadas (Image y Canvas simulados).");

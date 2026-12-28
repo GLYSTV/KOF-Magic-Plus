@@ -7,6 +7,7 @@
  */
 import { ELEMENT_BY_NAME, type Element } from "./elements";
 import { BROM_ID, BROM_MOVES } from "./brom/config";
+import { BROM_SEQUENCE } from "./brom/desperation";
 import { drawBromFx } from "./brom/sprites";
 import type { Effect, FightEngine } from "./engine";
 import type { Fighter, Projectile } from "./fighter";
@@ -342,14 +343,11 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
       }
       if(m && f.moveTime<m.startup && (m.id===BROM_MOVES.orb || m.id===BROM_MOVES.super))
         drawBromFx(ctx,"esfera",f.x+f.facing*38,f.y-93,60,60,.7);
-      if(m?.id===BROM_MOVES.ultimate && ult){
+      if(m?.id===BROM_MOVES.ultimate && ult && !f.bromCinematicPose){
         aura(ctx,f,"sombra",.82,t,.78*ult.fade);
         groundRing(ctx,f.x,64+ult.charge*29,"#ff3159",4,ult.fade*.75);
-        // El objetivo solo recibe explosión si ha conectado una caja real.
-        if(ult.release>=0 && f.connected) {
-          drawBromFx(ctx,"ruptura",rival.x,GROUND_Y-48,152,110,.74*ult.fade);
-          groundRing(ctx,rival.x,65,"#f62271",4,ult.fade*.7);
-        }
+        // La descarga real solo se pinta en bromCinematicBack, después de
+        // la caída. No inventar una explosión si el rival bloqueó el puño.
       }
       if(m?.id===BROM_MOVES.rush && f.moveTime>=m.startup && f.moveTime<m.startup+m.active)
         drawBromFx(ctx,"rayo",f.x-f.facing*38,f.y-65,120,100,.52,f.facing);
@@ -394,6 +392,7 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     defenseBack(ctx, f, t);
   });
 
+  bromCinematicBack(ctx,e,t);
   for (const p of e.projectiles) if (p.move.id===BROM_MOVES.rupture) {
     drawBromFx(ctx,"ruptura",p.x,GROUND_Y-35,112,84,.85);
   }
@@ -468,6 +467,64 @@ function impact(ctx: Ctx, fx: Effect) {
   }
 }
 
+/** Rayo original de Brom: se carga y viaja únicamente entre los luchadores.
+ * El núcleo y la estela se pintan detrás para no ocultar sus siluetas. */
+function bromCinematicBack(ctx: Ctx, e: FightEngine, t: number) {
+  const seq = e.bromDesperation;
+  if (!seq) return;
+  const f = e.fighters[seq.attacker], rival = e.fighters[1-seq.attacker];
+  const age = seq.time;
+  const dx = f.facing, y = f.y - 91;
+  const from = f.x + dx * 54;
+  if (age >= BROM_SEQUENCE.land && age < BROM_SEQUENCE.beamStart) {
+    const q = clamp((age-BROM_SEQUENCE.land)/(BROM_SEQUENCE.beamStart-BROM_SEQUENCE.land));
+    const r = 12+q*19;
+    ctx.save();
+    const g=ctx.createRadialGradient(from,y,0,from,y,r*1.8);
+    g.addColorStop(0,"#fff3ff");g.addColorStop(.25,"#fbb2ff");g.addColorStop(.54,"#f43f83");g.addColorStop(1,"rgba(145,35,255,0)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(from,y,r*1.8,0,TAU);ctx.fill();
+    for(let i=0;i<many(6);i++){
+      const a=t*7+i*TAU/6;
+      const rr=r+18+(1-q)*24;
+      glowLine(ctx,[from+Math.cos(a)*rr,y+Math.sin(a)*rr,from+Math.cos(a+.6)*r,y+Math.sin(a+.6)*r,from,y],"#b43bff","#ffefff",2,.58);
+    }
+    ctx.restore();return;
+  }
+  if(age < BROM_SEQUENCE.beamStart || age > BROM_SEQUENCE.beamEnd) return;
+  const reach=clamp((age-BROM_SEQUENCE.beamStart)/(BROM_SEQUENCE.beamHit-BROM_SEQUENCE.beamStart));
+  const fade=clamp((BROM_SEQUENCE.beamEnd-age)/.18);
+  const tip=from+(rival.x-from)*reach, tipY=y+(rival.y-84-y)*reach;
+  if(reach<=0) return;
+  ctx.save();
+  const w=(18+6*Math.sin(t*24)*Math.sin(t*24))*fade;
+  glowLine(ctx,[from,y,tip,tipY],"#9a2bff","#ffc0f7",w*1.4,fade*.8);
+  glowLine(ctx,[from,y,tip,tipY],"#ff2954","#fff7ff",w,fade);
+  for(let i=0;i<2;i++){
+    const s=(i?1:-1);
+    glowLine(ctx,[from,y+s*4,(from+tip)*.5,(y+tipY)*.5+s*(14+Math.sin(t*21)*7),tip,tipY],"#e046ff","#ffe1f4",2.6,fade*.9);
+  }
+  ctx.fillStyle="#fff0ff";ctx.globalAlpha=.90*fade;
+  ctx.beginPath();ctx.arc(from,y,10+5*fade,0,TAU);ctx.fill();
+  ctx.restore();
+}
+/** Indicador de mareo sobre la cabeza: sin cubrir la cara del rival. */
+function bromCinematicFront(ctx: Ctx, e: FightEngine, t: number) {
+  const seq=e.bromDesperation;
+  if(!seq) return;
+  const rival=e.fighters[1-seq.attacker];
+  if(!rival.bromDizzy) return;
+  ctx.save();
+  for(let i=0;i<3;i++){
+    const a=t*7+i*TAU/3, x=rival.x+Math.cos(a)*31, y=rival.y-172+Math.sin(a)*8;
+    const r=6+Math.sin(a)*1.4;
+    const points:number[]=[];
+    for(let j=0;j<10;j++){const p=-Math.PI/2+j*Math.PI/5, rr=j%2?r*.47:r;points.push(x+Math.cos(p)*rr,y+Math.sin(p)*rr);}
+    ctx.globalAlpha=.85;poly(ctx,points,"#ffdc76");
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+
 /** Capa 4: delante de los luchadores, siempre fino o transparente. */
 export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
   ctx.save();
@@ -479,7 +536,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
     const m = f.move;
 
     if (f.char.id === BROM_ID) {
-      if(m && f.moveTime>=m.startup && f.moveTime<m.startup+m.active) {
+      if(m && !f.bromCinematicPose && f.moveTime>=m.startup && f.moveTime<m.startup+m.active) {
         const hit=f.hitRect();
         if(hit){
           const x=hit.x+hit.w/2,y=hit.y+hit.h/2;
@@ -545,6 +602,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
     }
   });
 
+  bromCinematicFront(ctx,e,t);
   for (const p of e.projectiles) {
     const def = p.move.projectile;
     if (p.move.id===BROM_MOVES.orb || p.move.id===BROM_MOVES.super) {

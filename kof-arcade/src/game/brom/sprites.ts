@@ -76,7 +76,7 @@ function actionPose(f:Fighter):PoseState {
     case BROM_MOVES.rush: return startup?{frame:"caminar_02",angle:.10}:active?{frame:"salto_01",angle:.08,dx:10}:{frame:"caminar_03"};
     case BROM_MOVES.orb:
     case BROM_MOVES.super: return pair("esfera_condenacion","puno_tirano","reposo_01");
-    case BROM_MOVES.ultimate: return pair("entrada_02","garra_carmesi","reposo_02");
+    case BROM_MOVES.ultimate: return pair("garra_carmesi","puno_tirano","reposo_02");
     case "f2-p": return {frame:startup?"garra_carmesi":active?(tick(t,18,2)?"puno_tirano":"garra_carmesi"):"reposo_02"};
     case "f2-k": return pair("caminar_02","rodilla_imperial");
     case "jab":case "crouchJab": return {...pair("reposo_02","puno_tirano"),crouch:m.stance==="crouch"};
@@ -91,6 +91,18 @@ function actionPose(f:Fighter):PoseState {
 }
 export function bromPose(f:Fighter,time:number,lost=false):PoseState {
   if(f.ko||lost) return {frame:"derrota"};
+  switch(f.bromCinematicPose){
+    case "punch":return {frame:"puno_tirano"};
+    case "knee":return {frame:"rodilla_imperial"};
+    case "hook":return {frame:"garra_carmesi"};
+    case "kick":return {frame:"patada_exterminio"};
+    case "uppercut":return {frame:"salto_02",angle:-.10};
+    case "step":return {frame:walk[3-tick(time,12,4)],angle:-.06};
+    case "charge":return {frame:"entrada_02",angle:-.025};
+    case "beam":return {frame:"puno_tirano",angle:.035};
+    case "recover":return {frame:"reposo_02"};
+  }
+  if(f.bromDizzy)return {frame:"reposo_02",angle:Math.sin(time*15)*.06};
   if(f.downTimer>0) return f.downTimer>.35?{frame:"salto_01",angle:-Math.PI*.48,scale:.88,dx:14}:{frame:"rodilla_imperial",crouch:true};
   if(f.won) return {frame:"victoria"};
   if(f.presenting || f.tauntTime>0) return {frame:tick(time,2,2)?"entrada_02":"entrada_01"};
