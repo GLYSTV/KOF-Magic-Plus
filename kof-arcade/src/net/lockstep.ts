@@ -40,10 +40,10 @@ class SyncedInput implements InputSource {
 }
 
 export function stateHash(engine: FightEngine): string {
-  const fighters = engine.teams.flat().map((f) => [f.x, f.y, f.hp, f.power, f.trans, f.stun, f.move?.id ?? "", f.eliminated ? 1 : 0].join(","));
+  const fighters = engine.teams.flat().map((f) => [f.x, f.y, f.hp, f.power, f.trans, f.stun, f.guard, f.maxTime, f.armor, f.running?1:0, f.wirePending?1:0, f.move?.id ?? "", f.move?.tier??"", f.eliminated ? 1 : 0].join(","));
   const shots = engine.projectiles.map((p) => `${p.owner}:${p.x}`);
   const b = engine.bromDesperation;
-  const cinematic = b ? `brom:${b.attacker}:${b.time}:${b.hits}` : "";
+  const cinematic = b ? `brom:${b.attacker}:${b.time}:${b.hits}:${b.move.tier??""}` : "";
   return [engine.phase, engine.battle, engine.timeLeft, engine.fighters[0].char.id, engine.fighters[1].char.id, cinematic, ...fighters, ...shots].join("|");
 }
 

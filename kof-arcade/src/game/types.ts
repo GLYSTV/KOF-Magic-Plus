@@ -25,6 +25,8 @@ export interface Command {
   taunt: boolean;
   down: boolean;
   jump: boolean;
+  /** Direction held; jump remains an edge-triggered action. */
+  upHeld?: boolean;
   a: boolean;
   b: boolean;
   c: boolean;

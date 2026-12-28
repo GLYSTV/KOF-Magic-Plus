@@ -1,0 +1,36 @@
+MAGIC BATTLE ARENA · FASE 54
+CORRECCIÓN DE POSICIÓN DE E, F Y BURLA
+
+- E (Transformar), F (Poder / Súper) y 😊 (Burla) están ahora en
+  una fila horizontal independiente, debajo del escenario.
+- Joystick al lado izquierdo; ataques A, B, C y D al lado derecho.
+- Ninguno de esos paneles forma parte del lienzo de la pelea.
+- En modo horizontal, los tres botones secundarios ocupan su propia fila
+  del panel central. En vertical quedan debajo de los demás controles.
+- El espacio reservado impide que E, F y Burla tapen al rival.
+  El joystick y los ataques conservan sus opciones de ajuste dentro
+  de sus zonas; E, F y Burla quedan fijos abajo.
+- Se restablecen las posiciones antiguas del dispositivo al instalar
+  esta versión, para evitar arrastrar configuraciones anteriores.
+- No se altera el funcionamiento de E, F, Burla ni de los ataques
+  o la desesperación de Brom (se conservan las fases 50–53).
+
+INSTALACIÓN EN GITHUB
+1. Renombra el ZIP a KOF-Magic-Plus.zip y reemplázalo en la raíz del
+   repositorio, o extrae su contenido directamente en la raíz.
+2. Si usas el ZIP, ejecuta Actions > Descomprimir > Run workflow.
+3. Cuando termine Descomprimir, ejecuta manualmente Actions >
+   Deploy to GitHub Pages > Run workflow (main). Esto es importante:
+   el push del robot de GitHub puede no disparar el despliegue.
+4. Espera que Deployment termine correctamente.
+5. Abre la dirección del juego y recarga. En la parte de abajo del
+   combate debe aparecer Fase 54. Si no aparece, aún estás viendo
+   una versión anterior, aunque ya hayas subido el ZIP.
+
+VERIFICACIÓN
+Compilación Vite y prueba de estructura HTML/CSS local. El navegador
+Chromium no está disponible en este entorno; queda pendiente la
+comprobación visual y multitáctil en un teléfono real.
+60 pruebas anteriores de combate/render/gestos y 10 nuevas
+comprobaciones de estructura pasaron. TypeScript mantiene siete
+diagnósticos preexistentes en render.ts y sound.ts; no hay nuevos.

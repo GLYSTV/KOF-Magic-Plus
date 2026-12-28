@@ -1,64 +1,104 @@
-MAGIC BATTLE ARENA · FASE 53
-BROM — JUICIO DEL EMPERADOR Y CONTROLES MÓVILES
+MAGIC BATTLE ARENA · FASE 55
+MOTOR DE COMBATE ARCADE — ACTUALIZACIÓN ACUMULATIVA 50–55
 
-INSTALA ESTA ACTUALIZACIÓN (incluye fases 50, 51 y 52).
-1. Guarda una copia de tu proyecto.
-2. Extrae el ZIP en la raíz del repositorio original: mezcla la carpeta
-   kof-arcade y acepta reemplazar los archivos existentes.
-   Si usas el flujo GitHub que descomprime el ZIP, utiliza el nombre
-   KOF-Magic-Plus.zip en la raíz y ejecuta Actions > Descomprimir > Run workflow.
-3. Recompila y publica. Espera el despliegue de GitHub Pages.
-4. Abre el juego otra vez. En la parte de abajo del combate debe decir Fase 53.
-   Si no aparece, todavía no se ha cargado la actualización.
-   Para partidas Wi-Fi, ambos jugadores deben usar la misma compilación.
+CONTROLES TÁCTILES
+A = LP (puño débil), B = LK (patada débil),
+C = HP (puño fuerte), D = HK (patada fuerte).
+Los cuatro ataques tienen versiones de pie, agachado y en el aire.
+E = transformación propia, F = atajo de súper (prioriza el remate
+más fuerte disponible), 😊 = burla cancelable.
+E, F y burla siguen en su fila independiente debajo del escenario.
+Joystick a la izquierda, ataques a la derecha, sin tapar al rival.
+Las direcciones que siguen suponen que miras a la derecha;
+si quedas al otro lado, invierte izquierda y derecha.
 
-CONTROLES MÓVILES
-- En horizontal, el joystick y los botones están en paneles laterales que
-  NO se superponen al escenario. Los menús y datos de entrenamiento están
-  abajo. En vertical, los controles quedan debajo del escenario.
-- Joystick más grande, con ocho sectores angulares, perilla y flechas
-  visibles. Se pueden manejar dirección y golpe con dos dedos.
-- A = puño; B = patada; C = gancho; D = patada alta.
-  E = transformación cuando está lista (con su barra propia).
-  F = poder/súper/desesperación según la energía.
-- El diseño de controles se restablece a los nuevos valores al instalar
-  la fase. Puedes ajustar su tamaño y posición desde Pausa > Controles.
+MECÁNICAS COMPARTIDAS
+- A+B: rodar hacia delante; atrás+A+B: rodar hacia atrás.
+  Desde una guardia o un normal conectado/bloqueado: 1 POW.
+  Tras una caída: recuperación rápida sin coste.
+- C+D: ataque fuerte de derribo de pie o aéreo.
+  Durante guardia: contraataque, 1 POW.
+- Abajo+C+D: relevo de equipo; no es el ataque de derribo.
+- A+C: parada; adelante+A+C cerca: agarre.
+  Dirección horizontal + ataque durante un agarre permite escapar.
+- Doble toque adelante y mantener: correr. Doble atrás: zancada evasiva.
+  Salto breve al tocar arriba; salto completo al mantener; supersalto
+  con carrera o secuencia abajo-arriba.
+- Bloqueo reiterado agota la guardia y puede romperla.
+- El motor reconoce giros 360/720 (6/12 sectores consecutivos),
+  carga continua de 2 segundos, ataques aéreos, impactos críticos,
+  armadura, parálisis, contraataques, rebote de pared, reflejo y
+  neutralización de proyectiles según las propiedades de cada golpe.
 
-BROM: COMANDOS (mirando hacia la derecha; invierte las flechas horizontales
-si mira hacia la izquierda). Mueve el joystick con el pulgar izquierdo y
-pulsa el botón con el derecho en la última dirección.
-  ↓ ↘ → + A     Puño del Abismo
-  ↓ ↙ ← + A     Furia de los Nudillos
-  ↓ ↘ → + B     Esfera de Condenación (1 barra)
-  ↓ ↙ ← + B     Embestida del Tirano
-  → ↓ ↘ + A     Ruptura Infernal
-  → ↓ ↘ + B     Rodilla del Emperador
-  ↓ ↘ → ↓ ↘ → + A  Cólera Carmesí (1 barra)
-  ↓ ↙ ← ↓ ↙ ← + A  Juicio del Emperador (2 barras)
-  F                    Acceso rápido a Juicio con 2 barras
-Si está transformado, el Juicio es gratis una vez mediante F o doble media luna atrás + A.
-A/C también sirve para los comandos de puño; B/D para los de patada.
-Cada luchador conserva sus poderes y sus requisitos; la doble media luna
-con A/C también activa su súper/desesperación, no el poder de Brom.
+POW Y MODO MAX
+- 1 POW = 100 unidades. Capacidad: primer luchador 3 POW,
+  segundo 4 POW y tercero 5 POW. Se acumula luchando.
+  Por compatibilidad con las fases anteriores, las barras iniciales
+  siguen llenas; no se ha cambiado la economía de inicio.
+- B+C: MAX o Quick MAX en ataque normal, cuesta 1 POW,
+  dura 8 segundos. El daño normal se multiplica por 0.85.
+  Durante MAX se pueden enlazar especiales confirmados.
+- SDM: abajo-diagonal delante-delante, dos veces, + A o C.
+  Cuesta 1 POW; sin coste en neutral durante MAX.
+- Desesperación clásica (se conserva): abajo-diagonal atrás-atrás,
+  dos veces, + A o C; 2 POW. Los jefes conservan sus requisitos.
+- MAX SDM: mismo comando de desesperación durante MAX + 1 POW.
+  Consume MAX; durante Super Cancel cuesta 2 POW.
+- HSDM / MAX2: MAX activo, vida propia al 20% o menos, 1 POW.
+  Doble cuarto de círculo atrás + C+D. Consume MAX.
+- Super Cancel (SC): desde especial marcado y confirmado,
+  doble cuarto adelante + A/C; cuesta 2 POW fuera de MAX y
+  1 durante MAX. F prioriza el remate disponible.
+  Los golpes y sus propiedades se consultan en Movimientos.
 
-PRUEBA EL JUICIO
-Entrenamiento > Brom > elige rival > empieza. Ahora la práctica de Brom
-empieza a corta distancia; Reiniciar práctica deja al rival cerca y
-recarga las barras. Espera a que termine la presentación y pulsa F una vez.
-El primer golpe debe entrar contra un rival de pie que no se esté
-defendiendo. El resto sale solo: 5 golpes físicos, elevación, caída,
-mareo con estrellas y Rayo del Abismo. El contador debe mostrar 6 golpes.
-Se amplió un poco el alcance y se amortiguó la pérdida de F al final de
-la recuperación. No es un ataque inevitable: puede fallar o bloquearse.
-No se cambió el daño total de la desesperación (25% de la vida máxima
-antes de reducciones).
+BROM: EMPERADOR DEL ABISMO
+- Se mantiene el luchador de pelo blanco, armadura negra y roja,
+  capa, sin casco ni martillo; transformación y seis impactos.
+- Juicio del Emperador: puños/patadas, ascenso, caída, rival
+  mareado, carga y rayo carmesí. Debe conectar el primer golpe.
+  F tras E mantiene el remate gratuito una vez por transformación.
+- Juicio del Emperador MAX: hasta 35% de la vida máxima del rival.
+- Apocalipsis Carmesí (MAX2): hasta 43% de la vida máxima.
+  También se puede ejecutar con 720 grados + C.
+- Dominio del Abismo: giro 360 + C, agarre cercano imparable.
+- Descenso Carmesí: en salto, cuarto adelante + C.
+- Muro Carmesí: mantén atrás 2 s, adelante + C; absorbe un
+  impacto con armadura y refleja proyectiles normales.
+- Puño del Abismo: neutraliza proyectiles de nivel normal
+  durante su caja activa.
+- Las técnicas nuevas reutilizan las poses existentes del atlas.
+  Los demás luchadores conservan sus especiales y remates propios
+  con las mismas reglas universales MAX/SDM/HSDM. No se han
+  creado sprites únicos adicionales ni ajustado toda la IA.
+
+PRUEBA EN ENTRENAMIENTO
+1. Selecciona a Brom y acércate al rival.
+2. Pulsa el botón Vida MAX2 para situar tu vida al 20%.
+3. Pulsa B+C con al menos 2 POW en total.
+4. Haz dos cuartos de círculo hacia atrás y C+D.
+5. El primer impacto debe conectar. El remate usa los seis
+   impactos de Brom y termina con un rayo. Reinicia la práctica
+   para volver a tener vida/poder y probar los otros ataques.
+
+INSTALACIÓN
+Este ZIP es un parche acumulativo, no un juego completo.
+Contiene solo los archivos que debes reemplazar sobre el
+repositorio existente; mantener los demás archivos del juego.
+1. Renombra el ZIP a KOF-Magic-Plus.zip y súbelo a la raíz de tu
+   repositorio para reemplazar el ZIP anterior.
+2. Actions > Descomprimir > Run workflow.
+3. Cuando termine, ejecuta manualmente Actions >
+   Deploy to GitHub Pages > Run workflow (main).
+4. Espera el despliegue. Recarga el juego: abajo de la pelea
+   debe indicar Fase 55. Si ves Fase 54, aún estás en la anterior.
+5. En red ambos jugadores deben tener Fase 55 (protocolo 5).
+   No se ha cambiado la música del proyecto.
 
 VERIFICACIÓN
-- 20 pruebas previas de combate, 12 de la secuencia de Juicio,
-  14 del render simulado y 14 nuevas pruebas de controles, incluidas
-  entradas táctiles simuladas con InputManager y combinación simultánea.
-- Vite build correcto. TypeScript conserva siete diagnósticos preexistentes
-  en render.ts/sound.ts; no hay diagnósticos nuevos.
-- No se pudo ejecutar un navegador real (binario Chromium ausente);
-  el diseño visual y el multitáctil físico todavía necesitan comprobación
-  en tu Android. No se publicó directamente en GitHub Pages.
+109 comprobaciones automatizadas pasaron: 20 de Brom,
+12 de la desesperación, 14 de controles, 14 de rutas de render
+simulado, 10 de distribución de mandos y 39 del nuevo motor.
+Vite compiló correctamente. TypeScript conserva siete diagnósticos
+preexistentes en render.ts y sound.ts; no hay nuevos.
+Sin comprobación visual o multitáctil en Android físico.
+No se ha publicado la actualización en GitHub.

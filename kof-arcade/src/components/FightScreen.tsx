@@ -341,7 +341,7 @@ export default function FightScreen({
   const hint =
     mode === "versus"
       ? "J1: A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · F poder/súper · C burla · R asistencia  |  J2: ← → ↑ ↓ · 1/2/4/5 golpes · 3 agarre · 6/7/8/+ especiales · 0 súper · Enter asistencia"
-      : "A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · F poder/súper · C burla · R asistencia/rescate · T ataque doble · J+K rodar · K+U modo MAX · U+I cambiar luchador (también durante combo) · P pausa";
+      : "A/D mover · W saltar · S bloquear · J/K/U/I golpes · H agarre · L/M/N/V especiales · F poder/súper · C burla · R asistencia/rescate · T ataque doble · J+K rodar · K+U modo MAX · U+I derribo · S+U+I cambiar luchador · P pausa";
 
   const openMoves = () => {
     setPaused(true);
@@ -407,7 +407,7 @@ export default function FightScreen({
                 </li>
               ))}
               <li className="rounded-lg bg-white/5 px-3 py-1.5 text-xs text-slate-300">
-                Agarre: H (o J+K pegado) · Golpe descendente: → + U · Barrido: ↓ + K · J enlaza combos
+                A+C parada / → + A+C agarre · A+B evasión · B+C MAX · C+D derribo · ↓ + C+D relevo
               </li>
             </ul>
             <button type="button" className={PRIMARY_BTN} onClick={resume}>
@@ -450,6 +450,9 @@ export default function FightScreen({
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
           </div>
+          <div className="flex shrink-0 items-center gap-1">
+          <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
+            onClick={()=>{const e=engineRef.current;if(e)e.setTrainingLowHealth(!e.trainingLowHealth);}}>Vida MAX2</button>
           <button
             type="button"
             className="rounded-lg border border-cyan-300/40 bg-cyan-950 px-3 py-2 font-bold text-cyan-100 active:scale-95"
@@ -461,6 +464,7 @@ export default function FightScreen({
           >
             ↻ Reiniciar práctica
           </button>
+          </div>
         </div>
       )}
 
@@ -490,7 +494,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {isTouch && winner === null && <span className="mobile-build-label">Fase 53</span>}
+        {isTouch && winner === null && <span className="mobile-build-label">Fase 55</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

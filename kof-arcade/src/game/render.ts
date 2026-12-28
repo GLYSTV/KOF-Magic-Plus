@@ -684,7 +684,7 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
   if (f.canDesperation() && !f.maxMode) {
     fitText(ctx, "¡DESESPERADO LISTO!", oppX, 27, opp, "#fb7185");
   } else if (f.maxMode) {
-    fitText(ctx, "MAX", oppX, 27, opp, "#fde047");
+    fitText(ctx, f.canHidden?"¡MAX2 LISTO!":`MAX ${f.maxTime.toFixed(1)}s`, oppX, 27, opp, "#fde047");
   }
 
   // health bar
@@ -729,8 +729,9 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
 
   // power stocks
   const gap = 5;
-  const seg = (W - gap * 2) / 3;
-  for (let i = 0; i < 3; i++) {
+  const stocks = f.powerCapacity / POWER_STOCK;
+  const seg = (W-gap*(stocks-1))/stocks;
+  for(let i=0;i<stocks;i++){
     const sx = x0 + i * (seg + gap);
     const fill = Math.max(0, Math.min(1, (f.power - i * POWER_STOCK) / POWER_STOCK));
     slantPath(ctx, sx, 68, seg, 7, 4, mirror);
@@ -753,6 +754,11 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
     ctx.stroke();
   }
 
+  // Guard meter: separate from POW and health; warns before guard crush.
+  const guardW=W*.48, gx=mirror?x0+W-guardW:x0;
+  ctx.fillStyle="#111827";ctx.fillRect(gx,78,guardW,4);
+  ctx.fillStyle=f.guard<30?"#ff674d":"#74d8ea";
+  ctx.fillRect(mirror?gx+guardW*(1-f.guard/100):gx,78,guardW*f.guard/100,4);
   // team roster
   for (let i = 0; i < team.length; i++) {
     const m = team[i];

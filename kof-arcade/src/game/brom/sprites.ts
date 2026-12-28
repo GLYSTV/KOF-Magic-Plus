@@ -76,15 +76,20 @@ function actionPose(f:Fighter):PoseState {
     case BROM_MOVES.rush: return startup?{frame:"caminar_02",angle:.10}:active?{frame:"salto_01",angle:.08,dx:10}:{frame:"caminar_03"};
     case BROM_MOVES.orb:
     case BROM_MOVES.super: return pair("esfera_condenacion","puno_tirano","reposo_01");
+    case BROM_MOVES.dominion: return pair("garra_carmesi","puno_tirano");
+    case BROM_MOVES.charge: return pair("armadura_infierno","contraataque_imperial");
+    case BROM_MOVES.descent: return pair("salto_02","puno_tirano","salto_03");
     case BROM_MOVES.ultimate: return pair("garra_carmesi","puno_tirano","reposo_02");
     case "f2-p": return {frame:startup?"garra_carmesi":active?(tick(t,18,2)?"puno_tirano":"garra_carmesi"):"reposo_02"};
     case "f2-k": return pair("caminar_02","rodilla_imperial");
     case "jab":case "crouchJab": return {...pair("reposo_02","puno_tirano"),crouch:m.stance==="crouch"};
+    case "crouchHeavyPunch": return {...pair("rodilla_imperial","garra_carmesi"),crouch:true};
     case "hook":case "overhead": return pair("reposo_01","garra_carmesi");
+    case "crouchLightKick": return {...pair("rodilla_imperial","patada_exterminio"),crouch:true};
     case "kick":case "airKick": return pair("salto_03","rodilla_imperial");
-    case "heavyKick": return pair("rodilla_imperial","patada_exterminio");
+    case "airHeavyKick":case "blowback":case "airBlowback":case "heavyKick": return pair("rodilla_imperial","patada_exterminio");
     case "sweep": return {...pair("rodilla_imperial","patada_exterminio"),crouch:true};
-    case "airPunch":return pair("salto_02","puno_tirano","salto_03");
+    case "airHeavyPunch":case "airPunch":return pair("salto_02","puno_tirano","salto_03");
     case "grab":return pair("reposo_02","garra_carmesi");
     default:return pair("reposo_02",m.button==="kick"?"patada_exterminio":"puno_tirano");
   }

@@ -183,13 +183,19 @@ export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, child
       {children && <div className="tc-arena">{children}</div>}
       <div className="tc-rail tc-right">
         <div className={`tc-pad-group${edit}`} style={style("pad")} {...dragProps("pad", layout, onMove)}>
+          <PadButton action="a" label="A" caption="LP · Puño" tone="tc-blue" onAction={onAction} />
+          <PadButton action="b" label="B" caption="LK · Patada" tone="tc-red" onAction={onAction} />
+          <PadButton action="c" label="C" caption="HP · Fuerte" tone="tc-amber" onAction={onAction} />
+          <PadButton action="d" label="D" caption="HK · Fuerte" tone="tc-green" onAction={onAction} />
+        </div>
+      </div>
+      {/* E, F y burla tienen su propia franja fuera del lienzo, incluso si el
+          jugador ajusta el tamaño o arrastra el grupo de ataques. */}
+      <div className="tc-special-rail">
+        <div className="tc-special-group" style={{ opacity: layout.opacity, pointerEvents: onMove ? "none" : undefined }}>
           <PadButton action="trans" label="E" caption="Transformar" tone="tc-purple" onAction={onAction} />
-          <PadButton action="sup" label="F" caption="Súper" tone="tc-cyan" onAction={onAction} />
-          <PadButton action="a" label="A" caption="Puño" tone="tc-blue" onAction={onAction} />
-          <PadButton action="b" label="B" caption="Patada" tone="tc-red" onAction={onAction} />
-          <PadButton action="c" label="C" caption="Gancho" tone="tc-amber" onAction={onAction} />
-          <PadButton action="d" label="D" caption="Patada alta" tone="tc-green" onAction={onAction} />
-          <PadButton action="taunt" label="😏" caption="Burla" tone="tc-taunt" onAction={onAction} />
+          <PadButton action="sup" label="F" caption="Poder / Súper" tone="tc-cyan" onAction={onAction} />
+          <PadButton action="taunt" label="😊" caption="Burla" tone="tc-taunt" onAction={onAction} />
         </div>
       </div>
     </div>

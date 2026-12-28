@@ -1,5 +1,5 @@
 import { defensesOf } from "./defenses";
-import { DESPERATION_COST, POWER_MAX, POWER_STOCK } from "./types";
+import { DESPERATION_COST, POWER_STOCK } from "./types";
 import moves from "./moves.json";
 import { diversify } from "./variety";
 import { applyStyle } from "./styles";
@@ -10,7 +10,7 @@ import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
 export type Btn = "punch" | "kick" | "super";
-export type Dir = "N" | "D" | "F" | "B" | "DF" | "DB";
+export type Dir = "N" | "D" | "F" | "B" | "DF" | "DB" | "U" | "UF" | "UB";
 
 export interface BoxDef {
   xo: number;
@@ -39,6 +39,20 @@ export interface MoveDef {
   motion: Dir[] | null;
   window?: number;
   charge?: boolean;
+  rotation?: 360 | 720;
+  heavyOnly?: boolean;
+  tier?: "sdm" | "max" | "hidden";
+  hiddenName?: string;
+  cancelSuper?: boolean;
+  superCancelable?: boolean;
+  damageMultiplier?: number;
+  armorHits?: number;
+  reflectProjectiles?: boolean;
+  neutralizeProjectiles?: boolean;
+  paralysis?: number;
+  wallBounce?: boolean;
+  counterWire?: boolean;
+  criticalOnCounter?: boolean;
   cost: number;
   startup: number;
   active: number;
@@ -97,6 +111,8 @@ export interface CharacterDef {
   /** Golpes normales propios, por id. */
   normals?: Record<string, Partial<MoveDef>>;
   specials: MoveDef[];
+  /** Optional advanced commands; keep existing six quick slots stable. */
+  advanced?: MoveDef[];
   super: MoveDef;
   desperation: MoveDef;
 }
@@ -112,7 +128,7 @@ const DOUBLE_QCB = ["D", "DB", "B", "D", "DB", "B"] as Dir[];
 /* ----------------------------- Movimientos normales ----------------------------- */
 
 export const NORMALS: Record<
-  "jab" | "hook" | "kick" | "heavyKick" | "crouchJab" | "sweep" | "airPunch" | "airKick" | "overhead" | "grab",
+  "jab" | "hook" | "kick" | "heavyKick" | "crouchJab" | "crouchHeavyPunch" | "crouchLightKick" | "sweep" | "airPunch" | "airHeavyPunch" | "airKick" | "airHeavyKick" | "overhead" | "grab" | "blowback" | "airBlowback",
   MoveDef
 > = {
   jab: {
@@ -145,6 +161,16 @@ export const NORMALS: Record<
     knockback: 40, energy: 5, box: { xo: 12, yt: 68, w: 44, h: 26 },
     pose: { windup: { fArm: [0.8, 2.2] }, hit: { fArm: [1.4, 1.5] } },
   },
+  crouchHeavyPunch: {
+    id:"crouchHeavyPunch", name:"Puño fuerte bajo",kind:"strike",button:"punch",stance:"crouch",motion:null,
+    cost:0,startup:.10,active:.09,recovery:.22,damage:8,hitstun:.27,blockstun:.14,knockback:130,energy:8,
+    box:{xo:10,yt:85,w:62,h:42},pose:{windup:{fArm:[.6,2.5]},hit:{fArm:[1.65,1.7],lean:.15}}
+  },
+  crouchLightKick: {
+    id:"crouchLightKick",name:"Patada baja débil",kind:"strike",button:"kick",stance:"crouch",motion:null,
+    cost:0,startup:.055,active:.075,recovery:.13,damage:4,hitstun:.15,blockstun:.09,knockback:45,energy:5,level:"low",
+    box:{xo:8,yt:28,w:56,h:24},pose:{windup:{fLeg:[.8,.5]},hit:{fLeg:[1.3,1.4]}}
+  },
   sweep: {
     id: "sweep", name: "Barrido", kind: "strike", button: "kick", stance: "crouch", motion: null,
     cost: 0, startup: 0.1, active: 0.1, recovery: 0.3, damage: 6, hitstun: 0.3, blockstun: 0.18,
@@ -157,17 +183,39 @@ export const NORMALS: Record<
     knockback: 80, energy: 6, box: { xo: 4, yt: 96, w: 46, h: 40 },
     pose: { windup: { fArm: [2.4, 2.8] }, hit: { fArm: [1.7, 1.7] } },
   },
+  airHeavyPunch: {
+    id:"airHeavyPunch",name:"Puño fuerte aéreo",kind:"strike",button:"punch",stance:"air",motion:null,
+    cost:0,startup:.10,active:.15,recovery:.19,damage:10,hitstun:.30,blockstun:.17,knockback:135,energy:8,level:"overhead",
+    box:{xo:4,yt:100,w:64,h:66},pose:{windup:{fArm:[2.5,2.9]},hit:{fArm:[1.8,1.9],lean:.23}}
+  },
   airKick: {
     id: "airKick", name: "Patada aérea", kind: "strike", button: "kick", stance: "air", motion: null,
     cost: 0, startup: 0.07, active: 0.16, recovery: 0.1, damage: 8, hitstun: 0.26, blockstun: 0.14,
     knockback: 140, energy: 8, box: { xo: 6, yt: 70, w: 56, h: 36 },
     pose: { windup: { fLeg: [0.9, 1.9] }, hit: { fLeg: [1.3, 1.4], bLeg: [0.8, 0.9] } },
   },
+  airHeavyKick: {
+    id:"airHeavyKick",name:"Patada fuerte aérea",kind:"strike",button:"kick",stance:"air",motion:null,
+    cost:0,startup:.105,active:.16,recovery:.22,damage:12,hitstun:.32,blockstun:.18,knockback:200,energy:9,level:"overhead",
+    box:{xo:6,yt:80,w:74,h:66},pose:{windup:{fLeg:[.85,1.7]},hit:{fLeg:[1.5,1.55],lean:.2}}
+  },
   overhead: {
     id: "overhead", name: "Golpe Descendente", kind: "strike", button: "punch", stance: "stand", motion: null,
     cost: 0, startup: 0.2, active: 0.08, recovery: 0.3, damage: 10, hitstun: 0.32, blockstun: 0.2,
     knockback: 140, energy: 9, level: "overhead", box: { xo: 12, yt: 140, w: 50, h: 60 },
     pose: { windup: { fArm: [2.9, 3.1], lean: -0.1 }, hit: { fArm: [1.9, 2.0], lean: 0.3 } },
+  },
+  blowback: {
+    id:"blowback",name:"Ataque de ruptura",kind:"strike",button:"kick",stance:"stand",motion:null,
+    cost:0,startup:.16,active:.11,recovery:.32,damage:12,hitstun:.38,blockstun:.19,knockback:420,energy:10,
+    knockdown:true,wallBounce:true,counterWire:true,box:{xo:9,yt:116,w:85,h:90},
+    pose:{windup:{fLeg:[.85,.8]},hit:{fLeg:[1.55,1.65],lean:.25}}
+  },
+  airBlowback: {
+    id:"airBlowback",name:"Ruptura aérea",kind:"strike",button:"kick",stance:"air",motion:null,
+    cost:0,startup:.10,active:.17,recovery:.22,damage:12,hitstun:.35,blockstun:.18,knockback:350,energy:10,
+    knockdown:true,wallBounce:true,box:{xo:6,yt:95,w:80,h:84},
+    pose:{windup:{fLeg:[.8,1.8]},hit:{fLeg:[1.45,1.5],lean:.22}}
   },
   grab: {
     id: "grab", name: "Agarre", kind: "strike", button: "punch", stance: "stand", motion: null,
@@ -308,7 +356,7 @@ function attack(name: string, kind: string, slot: number, glow: string, id: stri
 function ultimate(name: string, ranged: boolean, glow: string, id: string): MoveDef {
   const base: MoveDef = {
     id: `${id}-u`, name, kind: "strike", button: "super", stance: "stand", motion: DOUBLE_QCB, window: 1,
-    cost: POWER_MAX, startup: 0.4, active: 0.8, recovery: 0.7, damage: 6, hits: 7, hitstun: 0.28, blockstun: 0.15,
+    cost: DESPERATION_COST, startup: 0.4, active: 0.8, recovery: 0.7, damage: 6, hits: 7, hitstun: 0.28, blockstun: 0.15,
     knockback: 40, energy: 0, lunge: 220, invuln: true, box: { xo: -20, yt: 140, w: 170, h: 140 }, pose: ARMS,
   };
   if (!ranged) return base;
@@ -443,7 +491,7 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
       return routes[i % routes.length];
     })(),
     specials: atk.slice(0, 4),
-    super: specialUltimate,
+    super: {...specialUltimate,cost:POWER_STOCK},
     desperation: isAldric
       ? { ...specialUltimate, id: "aldric-ultima-tormenta", name: "Última Tormenta", cost: DESPERATION_COST, damage: 58, motion: DOUBLE_QCB, window: 1, projectile: { ...specialUltimate.projectile!, w: 250, h: 118, speed: 455, life: 2.8 } }
       : isBrom
@@ -454,11 +502,11 @@ const ROSTER_CHARACTERS: CharacterDef[] = ROSTER.split("\n").map((row, i) => {
 
 // Retirados a pedido: Ninja del Viento (f27), Psíquica (f28), Ninja Maestro (f29) Guerrera Glacia Celeste (f7) y Comandante Vex (f10).
 const RETIRED = new Set(["f7", "f10", "f27", "f28", "f29"]);
-export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).map(applyBrom).filter((c) => !RETIRED.has(c.id));
+export const CHARACTERS: CharacterDef[] = ROSTER_CHARACTERS.map(diversify).map(applyStyle).map(applySpecs).map(addPhysical).map(applyBrom).map(c=>({...c,specials:c.specials.map((m,i)=>i===0||i===2?{...m,superCancelable:true}:m)})).filter((c) => !RETIRED.has(c.id));
 
 /* ------------------------------ Lista de movimientos ------------------------------ */
 
-const ARROW: Record<Dir, string> = { N: "·", D: "↓", F: "→", B: "←", DF: "↘", DB: "↙" };
+const ARROW: Record<Dir, string> = { N: "·", D: "↓", F: "→", B: "←", DF: "↘", DB: "↙", U: "↑", UF: "↗", UB: "↖" };
 const QUICK_KEYS = ["L", "M", "N", "V", "Z", "X"];
 
 export interface MoveListEntry {
@@ -472,7 +520,9 @@ function buttonLabel(m: MoveDef): string {
 }
 
 function motionLabel(m: MoveDef): string {
-  if (m.charge) return `mantén ← y pulsa → + ${buttonLabel(m)}`;
+  if (m.rotation) return `${m.rotation}° + ${m.heavyOnly ? "C (HP)" : buttonLabel(m)}`;
+  if (m.charge) return `← (2 s) → + ${m.heavyOnly ? "C (HP)" : buttonLabel(m)}`;
+  if (m.stance === "air") return `(AIRE) ${(m.motion ?? []).map(d=>ARROW[d]).join(" ")} + ${m.heavyOnly ? "C (HP)" : buttonLabel(m)}`;
   return `${(m.motion ?? []).map((d) => ARROW[d]).join(" ")} + ${buttonLabel(m)}`;
 }
 
@@ -481,22 +531,31 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   const list: MoveListEntry[] = c.specials.map((m, i) => ({
     name: m.name,
     input: motionLabel(m),
-    note: `${i >= 4 ? (i === 4 ? "Z" : "X") + " teclado · poder físico" : `${QUICK_KEYS[i] ?? "—"} (rápido)`}${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}`,
+    note: `${i >= 4 ? (i === 4 ? "Z" : "X") + " teclado · poder físico" : `${QUICK_KEYS[i] ?? "—"} (rápido)`}${m.cost > 0 ? " · consume 1 barra" : ""}${m.grab ? " · agarre" : m.kind === "projectile" ? " · proyectil" : ""}${m.superCancelable ? " · SC" : ""}`,
   }));
+  for (const m of c.advanced ?? []) list.push({name:m.name,input:motionLabel(m),note:"Técnica avanzada exclusiva" + (m.reflectProjectiles ? " · refleja proyectiles" : "")});
   if (c.id === "f2") list.unshift(
     {name:"Puño del Tirano",input:"A / J",note:"Golpe rápido para abrir combos"},
     {name:"Garra Carmesí",input:"C / U",note:"Golpe diagonal pesado"},
     {name:"Rodilla Imperial",input:"B / K",note:"Ataque cercano"},
     {name:"Patada del Exterminio",input:"D / I",note:"Patada larga con caída"}
   );
-  list.push({ name: c.super.name, input: "↓ ↘ → ↓ ↘ → + A/C", note: "F (rápido) · 1 barra; doble media luna adelante + A/C" });
+  list.push({ name: c.super.name, input: "↓ ↘ → ↓ ↘ → + A/C", note: "1 POW · gratis en neutral durante MAX · F prioriza el remate disponible" });
   list.push({
     name: c.desperation.name,
     input: "↓ ↙ ← ↓ ↙ ← + A/C",
     note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · combo + rayo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
   });
+  list.push({name:c.desperation.name+" · MAX",input:"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
+  list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});
+  list.push({name:"Super Cancel (SC)",input:"Especial SC confirmado + doble cuarto adelante + puño",note:"2 POW fuera de MAX; 1 POW para SDM en MAX · F prioriza el remate"});
+  list.push({name:"Modo MAX / Quick MAX",input:"B+C (LK+HP)",note:"1 POW · SDM gratis en neutral; cancelaciones especiales"});
+  list.push({name:"Evasión / Guard Cancel / recuperación",input:"A+B",note:"← para atrás · durante bloqueo o normal confirmado: 1 POW · en caída: gratis"});
+  list.push({name:"Ataque de ruptura / Guard Cancel",input:"C+D",note:"De pie o aire · derribo / rebote · al bloquear: 1 POW"});
+  list.push({name:"Parry / agarre",input:"A+C / → + A+C",note:"Parada breve / agarre cercano · dirección + golpe para escapar"});
+  list.push({name:"Relevo",input:"↓ + C+D",note:"Cambio del luchador activo"});
   defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
   if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · F: Juicio del Emperador una vez"});
-  if (c.defenses) list.push({ name: "Defensas básicas", input: "S bloquear · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra)" });
+  if (c.defenses) list.push({ name: "Defensas básicas", input: "S bloquear · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
   return list;
 }

@@ -1,7 +1,8 @@
 import { defensesOf } from "./defenses";
 import { BROM_ID, BROM_MOVES, BROM_RUPTURE_RANGE } from "./brom/config";
 import type { DefSpec } from "./defenses";
-import { DOUBLE_FORWARD, DOUBLE_BACK, matchesMotion } from "./motion";
+import { DOUBLE_FORWARD, DOUBLE_BACK, matchesMotion, matchesRotation, rotationCount } from "./motion";
+import { capacityForSlot, CHARGE_SECONDS, COMMAND_PAIR_WINDOW, GUARD_MAX, hiddenReady, MAX_DAMAGE_FACTOR, tierMove } from "./combatRules";
 import type { BromCinematicPose } from "./brom/desperation";
 import {
   GRAVITY,
@@ -51,6 +52,7 @@ export function dirOf(cmd: Command, facing: 1 | -1): Dir {
   const fwd = cmd.moveX === facing;
   const back = cmd.moveX === -facing;
   if (cmd.down) return fwd ? "DF" : back ? "DB" : "D";
+  if (cmd.upHeld ?? cmd.jump) return fwd ? "UF" : back ? "UB" : "U";
   return fwd ? "F" : back ? "B" : "N";
 }
 
@@ -65,6 +67,17 @@ export class Fighter {
   hp: number;
   maxHp: number;
   power = 0;
+  readonly powerCapacity: number;
+  guard = GUARD_MAX;
+  guardDelay = 0;
+  armor = 0;
+  wirePending = false;
+  running = false;
+  private ownJump = false;
+  private jumpAt = -10;
+  private jumpPending = -10;
+  private chargeWasBack = false;
+  private pendingHidden: {button:"c"|"d";at:number} | null=null;
   /** Energía de transformación (0-100) y segundos restantes transformado. */
   trans = 0;
   transTime = 0;
@@ -127,15 +140,16 @@ export class Fighter {
   private prevMoveX: -1 | 0 | 1 = 0;
   private lastFwd = -10;
   private lastBack = -10;
-  private tapT = { a: -10, b: -10, c: -10 };
+  private tapT = { a: -10, b: -10, c: -10, d: -10 };
   private hist: Array<{ d: Dir; t: number }> = [];
   private wantGrab = false;
   private pressCmd: Command | null = null;
   private pressT = -10;
   private bromSuperUntil = -10;
 
-  constructor(char: CharacterDef, side: 0 | 1, x: number, facing: 1 | -1) {
+  constructor(char: CharacterDef, side: 0 | 1, x: number, facing: 1 | -1, teamSlot = 0) {
     this.char = char;
+    this.powerCapacity = capacityForSlot(teamSlot);
     this.maxHp = char.maxHp ?? MAX_HP;
     this.hp = this.maxHp;
     this.side = side;
@@ -185,6 +199,9 @@ export class Fighter {
     this.won = false;
     this.wantShot = null;
     this.events = [];
+    this.guard = GUARD_MAX; this.guardDelay = 0; this.armor = 0; this.wirePending = false;
+    this.running = false; this.ownJump = false; this.jumpAt = -10; this.jumpPending = -10;
+    this.pendingHidden=null; this.chargeWasBack = false; this.tapT = { a:-10,b:-10,c:-10,d:-10 }; this.lastFwd = this.lastBack = -10;
     this.backHeld = 0;
     this.backT = -10;
     this.prevMoveX = 0;
@@ -205,6 +222,10 @@ export class Fighter {
   get maxMode(): boolean {
     return this.maxTime > 0;
   }
+
+  get canHidden(): boolean { return hiddenReady(this.hp,this.maxHp,this.maxMode,this.power); }
+  interruptJump(){ this.ownJump=false; this.jumpPending=-10; }
+  gainPower(v:number) { this.power = Math.max(0,Math.min(this.powerCapacity,this.power+v)); }
 
   /** Visual boss transformation tier, driven by remaining health. */
   get bossPhase(): 0 | 1 | 2 | 3 {
@@ -246,7 +267,7 @@ export class Fighter {
     }
     // Brom usa la misma entrada de combate para F y los comandos de media luna.
     // Los demás conservan su nova de transformación.
-    if (this.char.id !== BROM_ID && cmd.super && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
+    if (this.char.id !== BROM_ID && cmd.super && !this.maxMode && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
       this.novaReady = false;
       this.events.push("nova");
       cmd = { ...cmd, super: false };
@@ -261,6 +282,9 @@ export class Fighter {
       }
     }
     this.time += dt;
+    this.guardDelay = Math.max(0,this.guardDelay-dt);
+    if(this.guardDelay === 0) this.guard = Math.min(GUARD_MAX,this.guard+25*dt);
+    if(this.ownJump && cmd.upHeld===false && this.time-this.jumpAt < .12 && this.vy < -390) this.vy = -390;
     this.animTime += dt;
     this.tauntTime = Math.max(0, this.tauntTime - dt);
     this.flash = Math.max(0, this.flash - dt);
@@ -286,13 +310,14 @@ export class Fighter {
 
     // Throw tech: tap GRAB during the short window after an enemy throw connects.
     // It breaks the throw, cancels the knockdown and creates a brief separation.
-    if (this.grabEscapeWindow > 0 && cmd.grab && !this.ko) {
+    if (this.grabEscapeWindow > 0 && (cmd.grab || (cmd.moveX !== 0 && (cmd.a || cmd.b || cmd.c || cmd.d))) && !this.ko) {
       this.grabEscapeWindow = 0;
       this.stun = 0;
       this.blockStun = 0;
       this.downTimer = 0;
       this.downPending = false;
       this.move = null;
+      this.y=GROUND_Y; this.vy=0; this.wirePending=false;
       this.vx = -this.facing * 260;
       this.invuln = Math.max(this.invuln, 0.22);
       this.events.push("throwEscape");
@@ -337,94 +362,124 @@ export class Fighter {
       if (cur.kind === "warp" && !this.warped && this.moveTime >= cur.startup) {
         this.warped = true;
         this.x = clampX(opp.x - opp.facing * 66);
-        this.facing = opp.x > this.x ? 1 : -1;
+        const nextFacing=opp.x > this.x ? 1 : -1;
+      if(nextFacing!==this.facing){this.hist=[];this.backHeld=0;this.chargeWasBack=false;this.running=false;}
+      this.facing=nextFacing;
         this.events.push("warp");
       }
-      if (this.moveTime >= cur.startup + cur.active + cur.recovery) this.move = null;
+      if (this.moveTime >= cur.startup + cur.active + cur.recovery) {this.move = null; this.armor=0;}
     }
 
     // Motion history, charge and double-tap dash.
     const dir = dirOf(cmd, this.facing);
     this.recordDir(dir);
-    if (dir === "B" || dir === "DB") {
+    const isBack = dir === "B" || dir === "DB";
+    if (isBack) {
+      if (!this.chargeWasBack) this.backHeld = 0;
       this.backHeld += dt;
       this.backT = this.time;
-    } else if (this.time - this.backT > 0.5) {
-      this.backHeld = 0;
-    }
+    } else if (this.time - this.backT > .45) this.backHeld = 0;
+    this.chargeWasBack = isBack;
+
     if (cmd.moveX !== this.prevMoveX) {
-      if (cmd.moveX === this.facing) {
-        if (this.time - this.lastFwd < 0.25 && this.grounded && this.canMove()) this.startDash(this.facing);
+      if (dir === "F") {
+        if (this.time - this.lastFwd < .25 && this.grounded && this.canMove()) this.running = true;
         this.lastFwd = this.time;
-      } else if (cmd.moveX === -this.facing) {
-        const back: 1 | -1 = this.facing === 1 ? -1 : 1;
-        if (this.time - this.lastBack < 0.25 && this.grounded && this.canMove()) this.startDash(back, true);
+      } else if (dir === "B") {
+        if (this.time - this.lastBack < .25 && this.grounded && this.canMove()) this.startDash(-this.facing as 1|-1,true);
         this.lastBack = this.time;
       }
     }
     this.prevMoveX = cmd.moveX;
+    if(cmd.moveX!==this.facing || cmd.down || !this.canMove()) this.running=false;
 
-    // Button pairs: A+B = roll / escape, B+C = MAX mode.
-    if (cmd.a) this.tapT.a = this.time;
-    if (cmd.b) this.tapT.b = this.time;
-    if (cmd.c) this.tapT.c = this.time;
-    const now = this.time;
-    const near = (p: number, q: number) => Math.abs(p - q) < 0.07 && now - Math.max(p, q) < 0.07;
-    const rollPair = (cmd.a || cmd.b) && near(this.tapT.a, this.tapT.b);
-    const maxPair = (cmd.b || cmd.c) && near(this.tapT.b, this.tapT.c);
-    const canCancel = this.move === null || (this.move.cost === 0 && this.moveTime < 0.12);
+    // Chords work across adjacent simulation frames. Consume each matched pair
+    // once; a later third button cannot reuse the first tap.
+    for(const k of ["a","b","c","d"] as const) if(cmd[k]) this.tapT[k]=this.time;
+    const pair=(a:"a"|"b"|"c"|"d",b:"a"|"b"|"c"|"d") =>
+      (cmd[a]||cmd[b]) && Math.abs(this.tapT[a]-this.tapT[b]) <= COMMAND_PAIR_WINDOW &&
+      this.time-Math.max(this.tapT[a],this.tapT[b]) <= COMMAND_PAIR_WINDOW;
+    const rollPair=pair("a","b");
+    const maxPair=!rollPair && pair("b","c");
+    const heavyPair=!rollPair && !maxPair && pair("c","d");
+    const parryPair=!rollPair && !maxPair && !heavyPair && pair("a","c");
+    if(rollPair) this.tapT.a=this.tapT.b=-10;
+    if(maxPair) this.tapT.b=this.tapT.c=-10;
+    if(heavyPair) this.tapT.c=this.tapT.d=-10;
+    if(parryPair) this.tapT.a=this.tapT.c=-10;
+    const normalMove = !!this.move && NORMAL_IDS.has(this.move.id);
+    const confirmedNormal = normalMove && this.connected;
+    const earlyNormal = normalMove && this.moveTime < Math.max(.12,this.move!.startup);
+    const canCancel = this.move === null || earlyNormal || confirmedNormal;
+    const specialBack=matchesMotion(this.hist,DOUBLE_BACK,this.time,1.7);
+    const hiddenInput=heavyPair && specialBack;
+    if(heavyPair){this.pendingHidden=null;cmd={...cmd,c:true,d:true};}
+    else if(!rollPair&&!maxPair&&!parryPair){
+      // Only the final HP/HK with the double-back command needs a short
+      // grace period. Ordinary single attacks stay immediate.
+      if(this.pendingHidden && this.time-this.pendingHidden.at>COMMAND_PAIR_WINDOW){
+        const button=this.pendingHidden.button;this.pendingHidden=null;
+        cmd={...cmd,[button]:true};
+      }else if(specialBack && (cmd.c!==cmd.d) && !this.pendingHidden){
+        this.pendingHidden={button:cmd.c?"c":"d",at:this.time};
+        cmd={...cmd,c:false,d:false};
+      }
+    }
 
     let busy = this.stun > 0 || this.blockStun > 0 || this.downTimer > 0 || this.roll > 0 || this.tauntTime > 0;
-    // La burla es una acción visual: no golpea, no consume energía y deja al luchador quieto.
-    if (cmd.taunt && !busy && this.grounded && this.move === null && this.dash === 0 && this.defense === null) {
-      this.tauntTime = 1.15;
-      this.vx = 0;
-      this.blocking = false;
-      busy = true;
+    const rollRequested = rollPair || cmd.evade;
+    const evadeDir = (cmd.moveX!==0?cmd.moveX:rollPair?this.facing:-this.facing) as 1|-1;
+    // Landing recovery, defensive cancel and on-hit/blocked-normal cancel.
+    if (rollRequested && this.downTimer>0 && this.grounded) {
+      this.downTimer=0; this.downPending=false; this.wirePending=false; this.stun=0;
+      this.startRoll(evadeDir); this.events.push("quickRecovery"); busy=true;
+    } else if (rollRequested && (this.blockStun>0 || this.stun>0 || (confirmedNormal && !busy)) && this.power>=POWER_STOCK && this.grounded && !this.downPending) {
+      this.power-=POWER_STOCK; this.stun=this.blockStun=0;
+      this.startRoll(evadeDir); this.events.push("guardEscape"); busy=true;
+    } else if (rollRequested && !busy && this.grounded && this.dash===0 &&
+      (this.move===null || earlyNormal) && this.defense===null) {
+      this.startRoll(evadeDir); busy=true;
     }
-    if (cmd.parry && !busy && this.grounded && this.move === null && this.dash === 0 && this.roll === 0) {
-      this.parryWindow = 0.17;
-      this.events.push("parry");
+    if(rollPair) cmd={...cmd,a:false,b:false};
+    // Defensive blowback takes precedence over normal attacks, but not MAX2.
+    if(heavyPair && !hiddenInput && this.blockStun>0 && this.grounded && this.power>=POWER_STOCK && !this.downPending) {
+      this.blockStun=0; this.stun=0; this.blocking=false;
+      this.startMove({...NORMALS.blowback,name:"Contraataque de guardia",cost:POWER_STOCK,invuln:true,startup:.10});
+      this.events.push("guardBlowback"); cmd={...cmd,c:false,d:false}; busy=false;
     }
-    if (this.stun > 0 && rollPair && this.power >= POWER_STOCK) {
-      this.power -= POWER_STOCK;
-      this.stun = 0;
-      this.blockStun = 0;
-      this.vx = -this.facing * 240;
-      this.invuln = 0.3;
-      this.events.push("escape");
-      busy = this.downTimer > 0 || this.roll > 0;
+    if(!busy && this.grounded && this.maxTime===0 && this.power>=POWER_STOCK && maxPair && canCancel && this.defense===null){
+      this.power-=POWER_STOCK; this.maxTime=MAX_MODE_TIME;
+      if(earlyNormal || confirmedNormal) { this.move=null; this.pressCmd=null; this.events.push("quickMax"); }
+      else this.events.push("max");
+      cmd={...cmd,b:false,c:false}; this.running=false;
+    } else if(maxPair) cmd={...cmd,b:false,c:false};
+    if(cmd.taunt && !busy && this.grounded && this.move===null && this.dash===0 && this.defense===null){
+      this.tauntTime=1.15; this.vx=0; this.blocking=false; busy=true;
     }
-    // Botón dedicado de esquiva para pantallas táctiles: permite rodar sin
-    // tener que pulsar dos ataques simultáneamente. Si no hay dirección,
-    // realiza una evasión hacia atrás respecto al rival.
-    if (!busy && cmd.evade && this.grounded && this.dash === 0 && canCancel) {
-      const evadeDir: -1 | 1 = cmd.moveX !== 0 ? cmd.moveX : (this.facing === 1 ? -1 : 1);
-      this.startRoll(evadeDir);
-      busy = true;
+    if(this.tauntTime>0 && (cmd.moveX!==0||cmd.jump||cmd.a||cmd.b||cmd.c||cmd.d||cmd.super||cmd.evade)){
+      this.tauntTime=0; busy=this.stun>0||this.blockStun>0||this.downTimer>0||this.roll>0;
     }
-    if (!busy && this.grounded && this.dash === 0 && canCancel && rollPair && cmd.moveX !== 0) {
-      this.startRoll(cmd.moveX);
-      busy = true;
+    const closeToOpp = Math.abs(opp.x-this.x)<85;
+    const throwChord = parryPair && cmd.moveX===this.facing && closeToOpp;
+    if(parryPair && !throwChord) cmd={...cmd,a:false,c:false,parry:true};
+    if(cmd.parry && !busy && this.grounded && (this.move===null||earlyNormal) && this.dash===0 && this.roll===0){
+      if(earlyNormal) this.move=null;
+      this.parryWindow=.17; this.events.push("parry");
     }
-    if (!busy && maxPair && this.maxTime === 0 && this.power >= POWER_STOCK && canCancel) {
-      this.power -= POWER_STOCK;
-      this.maxTime = MAX_MODE_TIME;
-      this.events.push("max");
-    }
+    this.wantGrab=cmd.grab||throwChord;
+    if(throwChord) cmd={...cmd,grab:true,a:false,c:false};
 
     if (cmd.defense >= 0 && !busy && this.move === null && this.defense === null && this.roll === 0) this.tryDefense(cmd.defense, cmd.moveX);
 
-    const closeToOpp = Math.abs(opp.x - this.x) < 85;
-    this.wantGrab = cmd.grab || (rollPair && cmd.moveX === 0 && closeToOpp);
     // No perder F si se pulsa justo al terminar un golpe, paso o transformación.
     if (this.char.id === BROM_ID) {
-      if (cmd.super && !busy && (this.canDesperation() || this.power >= POWER_STOCK || (this.transTime > 0 && this.novaReady))) {
+      if (cmd.super && !busy && (this.canDesperation() || this.power >= POWER_STOCK || this.maxMode || (this.transTime > 0 && this.novaReady))) {
         this.bromSuperUntil = this.time + .40;
       }
       cmd = { ...cmd, super: this.time <= this.bromSuperUntil && this.grounded };
       if (busy) this.bromSuperUntil = -10;
     }
+    if(!this.move) this.armor=0;
     const attacking = cmd.grab || cmd.a || cmd.b || cmd.c || cmd.d || cmd.special >= 0 || cmd.super;
     this.crouching = this.grounded && cmd.down && this.roll === 0;
     this.blocking =
@@ -452,12 +507,13 @@ export class Fighter {
       !busy &&
       this.defense === null &&
       !this.blocking &&
-      (this.move === null ||
-        cancelling ||
-        (this.maxTime > 0 && this.moveTime >= this.move.startup + this.move.active));
+      (this.move === null || cancelling || (heavyPair && earlyNormal) ||
+        (throwChord && earlyNormal) ||
+        (this.connected && this.move.superCancelable===true && this.moveTime>=this.move.startup && (useCmd.super || useCmd.a || useCmd.c)) ||
+        (this.maxMode && this.connected && this.move.button!=="super" && this.moveTime>=this.move.startup));
     if (canStart) {
       if (this.grounded) this.tryGroundMove(useCmd, cancelling);
-      else if (this.move === null) this.tryAirMove(cmd);
+      else if (this.move === null || (heavyPair && earlyNormal)) this.tryAirMove(cmd);
     }
 
     if (this.char.id === BROM_ID && this.move?.id === BROM_MOVES.rupture && this.bromRuptureX === null) {
@@ -465,12 +521,22 @@ export class Fighter {
       this.bromRuptureX = clampX(this.x + delta);
     }
 
-    if (cmd.jump && this.grounded && !busy && this.defense === null && !this.blocking && this.move === null && this.dash === 0) {
-      this.vy = JUMP_VELOCITY;
+    // Up during a rotating gesture is not an immediate jump. Holding that
+    // sector briefly still jumps; continuing the circle cancels the pending jump.
+    const spinning = rotationCount(this.hist,this.time,.65)>=3;
+    const up = cmd.upHeld ?? cmd.jump;
+    if(cmd.jump && spinning && this.char.advanced?.some(m=>m.rotation)) this.jumpPending=this.time+.17;
+    if(!up || this.move) this.jumpPending=-10;
+    const jumpNow = (cmd.jump && this.jumpPending<0) || (up && this.jumpPending>0 && this.time>=this.jumpPending);
+    if(jumpNow && this.grounded && !busy && this.defense===null && !this.blocking && this.move===null && this.dash===0){
+      const big=this.running || this.hist.some(h=>(h.d==="D"||h.d==="DF"||h.d==="DB") && this.time-h.t<.23);
+      this.vy=JUMP_VELOCITY*(big?1.18:1); this.ownJump=true; this.jumpAt=this.time; this.jumpPending=-10;
     }
 
     if (!busy && this.move === null && this.dash === 0 && this.roll === 0 && opp.x !== this.x) {
-      this.facing = opp.x > this.x ? 1 : -1;
+      const nextFacing=opp.x > this.x ? 1 : -1;
+      if(nextFacing!==this.facing){this.hist=[];this.backHeld=0;this.chargeWasBack=false;this.running=false;}
+      this.facing=nextFacing;
     }
 
     // Horizontal movement.
@@ -484,7 +550,7 @@ export class Fighter {
     else if (this.defense) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
     else if (this.blocking) this.vx = cmd.moveX === -this.facing ? -this.facing * speed * 0.45 : 0;
     else if (this.crouching) this.vx = approach(this.vx, 0, FRICTION_MOVE * dt);
-    else this.vx = cmd.moveX * speed * (this.grounded ? 1 : 0.9);
+    else this.vx = cmd.moveX * speed * (this.grounded ? (this.running ? 1.8 : 1) : 0.9);
 
     // Facing changes only while free.
     this.integrate(dt);
@@ -500,11 +566,11 @@ export class Fighter {
       this.vy += GRAVITY * dt;
       this.y += this.vy * dt;
       if (this.y >= GROUND_Y) {
-        this.y = GROUND_Y;
+        this.y = GROUND_Y; this.ownJump=false;
         const landing = this.vy > 0;
         this.vy = 0;
         if (landing && this.downPending) {
-          this.downPending = false;
+          this.downPending = false; this.wirePending=false;
           this.downTimer = 0.9;
           this.stun = 0;
           this.move = null;
@@ -514,20 +580,28 @@ export class Fighter {
         }
       }
     }
-    this.x = clampX(this.x + this.vx * dt);
+    const nextX=this.x+this.vx*dt;
+    if(this.wirePending && !this.grounded && (nextX<LEFT_WALL+30 || nextX>RIGHT_WALL-30)){
+      this.vx=-Math.sign(this.vx)*340; this.vy=-360; this.wirePending=false;
+      this.events.push("wire");
+    }
+    this.x = clampX(nextX);
   }
 
   private startMove(base: MoveDef) {
-    const m = this.char.normals?.[base.id] ? { ...base, ...this.char.normals[base.id] } : base;
+    let m = this.char.normals?.[base.id] ? { ...base, ...this.char.normals[base.id] } : base;
+    if(this.maxMode && m.tier!=="max" && m.tier!=="hidden") m={...m,damageMultiplier:MAX_DAMAGE_FACTOR};
+    if(m.tier==="max" || m.tier==="hidden") this.maxTime=0;
+    this.running=false; this.armor=m.armorHits??0; this.jumpPending=-10; this.pendingHidden=null;
     this.move = m;
-    if (m.motion) this.hist = [];
+    if (m.motion || m.rotation || m.tier) this.hist = [];
     if (m.button === "super") {
       this.dash = 0;
       if (this.char.id === BROM_ID) this.bromSuperUntil = -10;
     }
     if (m.id === BROM_MOVES.ultimate) {
       this.events.push("bromUltimate");
-      if (m.cost === 0) this.novaReady = false;
+      if (m.cost === 0 && !m.tier) this.novaReady = false;
     }
     this.bromRuptureX = null;
     this.moveTime = 0;
@@ -536,8 +610,8 @@ export class Fighter {
     this.warped = false;
     this.connected = false;
     this.pressCmd = null;
-    if (m.cost > 0) {
-      this.power -= m.cost;
+    if (m.cost > 0 || (m.button==="super" && m.id!==BROM_MOVES.ultimate)) {
+      this.power = Math.max(0,this.power-m.cost);
       this.events.push("super");
     }
     if (m.charge) this.backHeld = 0;
@@ -576,6 +650,7 @@ export class Fighter {
   }
 
   private startRoll(dir: 1 | -1) {
+    this.running=false; this.dash=0; this.armor=0; this.pendingHidden=null; this.pressCmd=null;
     this.roll = ROLL_TIME;
     this.rollVx = dir * 380 * this.char.speed;
     this.invuln = Math.max(this.invuln, ROLL_TIME);
@@ -588,11 +663,12 @@ export class Fighter {
     const last = this.hist[this.hist.length - 1];
     if (!last || last.d !== d) {
       this.hist.push({ d, t: this.time });
-      if (this.hist.length > 16) this.hist.shift();
+      if (this.hist.length > 32) this.hist.shift();
     }
   }
 
   private motionOk(m: MoveDef): boolean {
+    if(m.rotation) return matchesRotation(this.hist,this.time,m.rotation);
     const seq = m.motion ?? [];
     if (m.charge) {
       // La última dirección sostenida hacia atrás puede durar más que el gesto.
@@ -603,9 +679,10 @@ export class Fighter {
   }
 
   private buttonPressed(m: MoveDef, cmd: Command): boolean {
+    if (m.heavyOnly) return m.button==="kick"?cmd.d:cmd.c;
     if (m.button === "punch") return cmd.a || cmd.c;
     if (m.button === "kick") return cmd.b || cmd.d;
-    return cmd.c || cmd.d;
+    return cmd.super || cmd.c || cmd.d;
   }
 
   /** Desperation moves need 2 bars and low health (or MAX mode). */
@@ -615,33 +692,46 @@ export class Fighter {
     return this.power >= d.cost && (!this.char.boss || this.hp <= this.maxHp * DESPERATION_HP || this.maxMode);
   }
 
-  private chooseSpecial(cmd: Command): MoveDef | null {
-    const desp = this.char.desperation;
-    const freeBrom = this.char.id === BROM_ID && this.transTime > 0 && this.novaReady;
-    const canSuper = this.char.id !== "f30" || this.transTime > 0;
-    // Prioridad: doble media luna + puño (A/C) antes de cualquier técnica simple.
-    const punch = cmd.a || cmd.c;
-    const doubleBack = punch && matchesMotion(this.hist, DOUBLE_BACK, this.time, 1.7);
-    const doubleForward = punch && matchesMotion(this.hist, DOUBLE_FORWARD, this.time, 1.7);
-    if (freeBrom && (cmd.super || doubleBack)) return {...desp, cost:0};
-    if (this.canDesperation() && ((cmd.super && canSuper) || doubleBack)) return desp;
-    if (canSuper && this.power >= this.char.super.cost && doubleForward) return this.char.super;
-    if (cmd.super && canSuper && this.power >= POWER_STOCK) return this.char.super;
-
-    const list: MoveDef[] = [...(this.canDesperation() ? [desp] : []), ...this.char.specials, ...(canSuper ? [this.char.super] : [])];
-    for (const m of list) {
-      if (m.cost > this.power || !this.buttonPressed(m, cmd)) continue;
-      if (m.charge) {
-        const charged = this.backHeld >= 0.45 && this.time - this.backT < 0.4;
-        if (!charged || !this.motionOk(m)) continue;
-      } else if (!this.motionOk(m)) {
-        continue;
+  private chooseSpecial(cmd: Command, air=false): MoveDef | null {
+    const desp=this.char.desperation;
+    const freeBrom=this.char.id===BROM_ID && this.transTime>0 && this.novaReady;
+    const canSuper=this.char.id!=="f30" || this.transTime>0 || this.maxMode;
+    const punch=cmd.a||cmd.c;
+    const doubleBack=punch && matchesMotion(this.hist,DOUBLE_BACK,this.time,1.7);
+    const doubleForward=punch && matchesMotion(this.hist,DOUBLE_FORWARD,this.time,1.7);
+    const superCancel=!!this.move && this.connected && !NORMAL_IDS.has(this.move.id) && this.move.button!=="super";
+    const hiddenCommand=(doubleBack&&cmd.c&&cmd.d)||(this.char.id===BROM_ID&&cmd.c&&matchesRotation(this.hist,this.time,720));
+    if(superCancel && !this.maxMode){
+      if(!air && canSuper && this.move?.superCancelable && (doubleForward || cmd.super) && this.power>=2*POWER_STOCK)
+        return tierMove(this.char.super,"sdm",2*POWER_STOCK,true);
+      return null;
+    }
+    if(!air && canSuper){
+      if(hiddenCommand) return this.canHidden ? tierMove(desp,"hidden",POWER_STOCK,superCancel) : null;
+      if(this.maxMode && (doubleBack || cmd.super)){
+        const cost=POWER_STOCK*(superCancel?2:1);
+        if(this.power>=cost) return tierMove(desp,"max",cost,superCancel);
       }
+      if(freeBrom && (cmd.super||doubleBack)) return {...desp,cost:0};
+      if(!this.maxMode && this.canDesperation() && (cmd.super||doubleBack)) return desp;
+      if(doubleForward||cmd.super){
+        const cost=this.maxMode&&!superCancel?0:POWER_STOCK;
+        if(this.power>=cost) return tierMove(this.char.super,"sdm",cost,superCancel);
+      }
+    }
+    if(cmd.c&&cmd.d) return null;
+    // Advanced techniques have priority, but they do not replace the six
+    // existing slots or the character's own command table.
+    const list=[...(this.char.advanced??[]),...this.char.specials];
+    for(const m of list){
+      if((m.stance==="air")!==air || m.cost>this.power || !this.buttonPressed(m,cmd)) continue;
+      if(m.charge && !(this.backHeld>=CHARGE_SECONDS && this.time-this.backT<.45)) continue;
+      if(!this.motionOk(m)) continue;
       return m;
     }
-    if (cmd.special >= 0) {
-      const q = this.char.specials[cmd.special];
-      if (q && q.cost <= this.power) return q;
+    if(cmd.special>=0){
+      const q=this.char.specials[cmd.special];
+      if(q && (q.stance==="air")===air && q.cost<=this.power) return q;
     }
     return null;
   }
@@ -649,34 +739,38 @@ export class Fighter {
   private tryGroundMove(cmd: Command, cancelling: boolean) {
     const special = this.chooseSpecial(cmd);
     if (special) {
+      if(this.move?.id===special.id) return;
       this.startMove(special);
       return;
     }
 
     let next: MoveDef | null = null;
-    if (this.wantGrab && !this.crouching) next = NORMALS.grab;
+    if (cmd.c && cmd.d) next = NORMALS.blowback;
+    else if (this.wantGrab && !this.crouching) next = NORMALS.grab;
     else if (this.crouching) {
-      if (cmd.a || cmd.c) next = NORMALS.crouchJab;
-      else if (cmd.b || cmd.d) next = NORMALS.sweep;
+      if (cmd.c) next = NORMALS.crouchHeavyPunch;
+      else if(cmd.d) next=NORMALS.sweep;
+      else if(cmd.a) next=NORMALS.crouchJab;
+      else if(cmd.b) next=NORMALS.crouchLightKick;
     } else if (cmd.c && cmd.moveX === this.facing) next = NORMALS.overhead;
     else if (cmd.a) next = NORMALS.jab;
     else if (cmd.c) next = NORMALS.hook;
     else if (cmd.d) next = NORMALS.heavyKick;
     else if (cmd.b) next = NORMALS.kick;
-    if (!next) return;
+    if (!next || (this.move && !NORMAL_IDS.has(this.move.id))) return;
 
     // Rutas de combo: ligeros -> medios/pesados; medios -> remates.
     // Los especiales pueden cancelar cualquier normal confirmado (chooseSpecial arriba).
-    if (cancelling) {
+    if (cancelling && next.id!=="blowback") {
       const cur = this.move;
       if (!cur || next.id === cur.id) return;
       const route = this.char.comboRoute ?? ["jab", "hook", "heavyKick"];
       const curIndex = route.indexOf(cur.id);
       const nextIndex = route.indexOf(next.id);
       const signatureLink = curIndex >= 0 && nextIndex === curIndex + 1;
-      const lightStarter = cur.id === "jab" || cur.id === "crouchJab";
-      const mediumStarter = cur.id === "hook" || cur.id === "kick";
-      const universalLink = (lightStarter && ["hook", "kick", "heavyKick", "overhead", "sweep"].includes(next.id)) ||
+      const lightStarter = ["jab","crouchJab","crouchLightKick"].includes(cur.id);
+      const mediumStarter = ["hook","kick","crouchHeavyPunch"].includes(cur.id);
+      const universalLink = (lightStarter && ["hook", "kick", "heavyKick", "overhead", "sweep","crouchHeavyPunch"].includes(next.id)) ||
         (mediumStarter && ["heavyKick", "sweep", "overhead"].includes(next.id));
       if (!signatureLink && !universalLink) return;
     }
@@ -684,8 +778,13 @@ export class Fighter {
   }
 
   private tryAirMove(cmd: Command) {
-    if (cmd.a || cmd.c) this.startMove(NORMALS.airPunch);
-    else if (cmd.b || cmd.d) this.startMove(NORMALS.airKick);
+    const special=this.chooseSpecial(cmd,true);
+    if(special) {this.startMove(special);return;}
+    if(cmd.c&&cmd.d) this.startMove(NORMALS.airBlowback);
+    else if(cmd.c) this.startMove(NORMALS.airHeavyPunch);
+    else if(cmd.d) this.startMove(NORMALS.airHeavyKick);
+    else if(cmd.a) this.startMove(NORMALS.airPunch);
+    else if(cmd.b) this.startMove(NORMALS.airKick);
   }
 }
 

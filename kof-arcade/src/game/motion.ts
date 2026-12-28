@@ -29,3 +29,26 @@ export function joystickDirections(dx: number, dy: number, radius: number) {
     down: sector >= 1 && sector <= 3,
   };
 }
+
+/** Six / twelve successive sectors along one rotation. Neutral samples are
+ * ignored only within the total time window; reversal breaks the sequence. */
+const RING: Dir[] = ["F","DF","D","DB","B","UB","U","UF"];
+export function rotationCount(hist: readonly DirectionSample[], now: number, window: number): number {
+  let prev=-1, sign=0, count=0, previousTime=now;
+  for(let i=hist.length-1;i>=0;i--){
+    const h=hist[i];
+    if(now-h.t>window || previousTime-h.t>.34) break;
+    if(h.d==="N") continue;
+    const at=RING.indexOf(h.d);
+    if(at<0) break;
+    if(prev<0){ if(now-h.t>.36) break; prev=at; previousTime=h.t; count=1; continue; }
+    const delta=(prev-at+8)%8;
+    if(delta!==1 && delta!==7) break;
+    const step=delta===1?1:-1;
+    if(sign && sign!==step) break;
+    sign=step; count++; prev=at; previousTime=h.t;
+  }
+  return count;
+}
+export const matchesRotation=(hist:readonly DirectionSample[],now:number,rotation:360|720)=>
+  rotationCount(hist,now,rotation===360?1.15:2.25)>=(rotation===360?6:12);

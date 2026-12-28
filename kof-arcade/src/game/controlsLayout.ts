@@ -10,7 +10,7 @@ export interface ControlsLayout {
 }
 
 export const DEFAULT_LAYOUT: ControlsLayout = { joyScale: 1, padScale: 1, opacity: 1, joyX: 0, joyY: 0, padX: 0, padY: 0 };
-const KEY = "mba-controles-f53";
+const KEY = "mba-controles-f54";
 
 export function loadLayout(): ControlsLayout {
   try {

@@ -91,7 +91,7 @@ export function drawPowers(ctx: Ctx, e: FightEngine, t: number) {
     const el = elementOf(f.char.id);
     const color = f.char.palette.glow;
     const rival = e.fighters[1 - idx];
-    if (m.cost >= 200) {
+    if (m.cost >= 200 || m.tier==="max" || m.tier==="hidden") {
       // Definitivo: se oscurece el escenario y la tormenta cae sobre el rival.
       ctx.save();
       ctx.fillStyle = "rgba(0,0,12,0.55)";

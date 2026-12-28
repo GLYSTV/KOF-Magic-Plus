@@ -19,7 +19,7 @@ export default function ControlsEditor({ layout, onChange, onClose }: Props) {
     <div className="ce">
       <div className="ce-panel">
         <b>Ajustar controles</b>
-        <small>Arrastra el joystick o los botones para moverlos.</small>
+        <small>Arrastra el joystick o los ataques A/B/C/D. E, F y Burla quedan fijos abajo.</small>
         {SLIDERS.map((s) => (
           <label key={s.key}>
             <span>{s.label}</span>

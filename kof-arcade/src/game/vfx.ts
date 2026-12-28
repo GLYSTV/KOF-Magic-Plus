@@ -301,7 +301,7 @@ function backdrop(ctx: Ctx, style: Style, x: number, color: string, k: number, a
 /** Fase del ataque definitivo en curso (preparación, liberación, disipación). */
 function ultimatePhase(f: Fighter) {
   const m = f.move;
-  if (!m || (m.cost < 200 && m.id !== BROM_MOVES.ultimate)) return null;
+  if (!m || (m.cost < 200 && m.tier!=="max" && m.tier!=="hidden" && m.id !== BROM_MOVES.ultimate)) return null;
   const after = f.moveTime - m.startup;
   return {
     m,
@@ -314,7 +314,7 @@ function ultimatePhase(f: Fighter) {
 let dim = 0;
 /** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
-  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.id === BROM_MOVES.ultimate) || e.projectiles.some((p) => p.move.cost >= 200);
+  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || f.move?.id === BROM_MOVES.ultimate) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
   dim += ((on ? 0.2 : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
@@ -383,7 +383,7 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
       groundRing(ctx, f.x, 30 + ult.charge * 30, core, 2, ult.fade * 0.9);
       if (ult.release >= 0 && ult.m.kind !== "projectile")
         backdrop(ctx, style, rival.x, f.char.palette.glow, ult.release, ult.fade, t, 1.15);
-    } else if (f.move && f.move.cost > 0 && f.moveTime < f.move.startup + f.move.active) {
+    } else if (f.move && (f.move.cost > 0 || f.move.button==="super") && f.moveTime < f.move.startup + f.move.active) {
       aura(ctx, f, style, clamp(f.moveTime / f.move.startup) * 0.7, t, 0.8);
     } else if (f.maxMode || f.buff) {
       aura(ctx, f, style, 0.45, t, 0.6);
@@ -625,7 +625,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
 /** Nombre del definitivo, arriba y sin tapar a nadie (coordenadas de pantalla). */
 export function drawPowerTitle(ctx: Ctx, e: FightEngine) {
-  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.id === BROM_MOVES.ultimate);
+  const f = e.fighters.find((x) => (x.move?.cost ?? 0) >= 200 || x.move?.tier==="max" || x.move?.tier==="hidden" || x.move?.id === BROM_MOVES.ultimate);
   if (!f?.move || e.finisher) return;
   const [c] = colors(styleOf(f.char.name), f.char.palette.glow);
   ctx.save();

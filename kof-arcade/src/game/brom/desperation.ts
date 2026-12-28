@@ -24,8 +24,8 @@ export const BROM_SEQUENCE = {
   end: 3.34,
 } as const;
 const weights = [.12, .12, .12, .12, .12, .40] as const;
-export function bromSequenceDamage(maxHp: number, hit: number): number {
-  return MAX_POWER_DAMAGE * maxHp * (weights[hit] ?? 0);
+export function bromSequenceDamage(maxHp: number, hit: number, fraction = MAX_POWER_DAMAGE): number {
+  return fraction * maxHp * (weights[hit] ?? 0);
 }
 export function bromSequencePose(time: number): BromCinematicPose {
   if (time < .21) return "punch";

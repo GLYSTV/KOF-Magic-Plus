@@ -1,6 +1,7 @@
 import { introLine, winLine } from "./phrases";
 import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
-import { hitDamage, MAX_POWER_DAMAGE } from "./damage";
+import { hitDamage, totalDamage, isNormal, MAX_POWER_DAMAGE } from "./damage";
+import { guardCost, HIDDEN_HP, projectileLevel } from "./combatRules";
 import { BROM_SEQUENCE, bromSequenceDamage, bromSequencePose, type BromDesperation } from "./brom/desperation";
 import type { DefSpec } from "./defenses";
 import { lerpPose, targetPose } from "./pose";
@@ -8,7 +9,7 @@ import { CpuBrain, recordCpuMatch } from "./ai";
 import { BOSS, CHARACTERS } from "./characters";
 import { Fighter, Projectile, overlaps } from "./fighter";
 import type { InputSource } from "./input";
-import { CAM_ZOOM, GROUND_Y, LEFT_WALL, POWER_MAX, RIGHT_WALL, ROUND_TIME, WIDTH, noCommand } from "./types";
+import { CAM_ZOOM, GROUND_Y, LEFT_WALL, RIGHT_WALL, ROUND_TIME, WIDTH, noCommand } from "./types";
 import type { Command, Difficulty, StageDef } from "./types";
 import type { CharacterDef, MoveDef } from "./characters";
 
@@ -84,6 +85,7 @@ export class FightEngine {
   projectiles: Projectile[] = [];
   /** Combo cinematográfico exclusivo de Brom, solo después de confirmar el primer golpe. */
   bromDesperation: BromDesperation | null = null;
+  trainingLowHealth = false;
   effects: Effect[] = [];
   popups: Popup[] = [];
   /** Hits and damage of the combo each side is currently landing. */
@@ -133,8 +135,8 @@ export class FightEngine {
     this.config = config;
     this.input = input;
     const teamSize = config.teamSize ?? 3;
-    const t0 = config.teams[0].slice(0, teamSize).map((c) => new Fighter(c, 0, LEFT_WALL + 180, 1));
-    const t1 = config.teams[1].slice(0, teamSize).map((c) => new Fighter(c, 1, RIGHT_WALL - 180, -1));
+    const t0 = config.teams[0].slice(0, teamSize).map((c, i) => new Fighter(c, 0, LEFT_WALL + 180, 1, i));
+    const t1 = config.teams[1].slice(0, teamSize).map((c, i) => new Fighter(c, 1, RIGHT_WALL - 180, -1, i));
     this.baseDifficulty = config.difficulty;
     this.difficulty = { ...config.difficulty };
     const cpuScale = config.player2 === "cpu" ? config.difficulty.damageScale : 1;
@@ -160,8 +162,9 @@ export class FightEngine {
     this.hitstop = 0;
     a.hp = a.maxHp;
     b.hp = b.maxHp;
-    a.power = POWER_MAX;
-    b.power = POWER_MAX;
+    a.power = a.powerCapacity;
+    b.power = b.powerCapacity;
+    this.trainingLowHealth=false;
     a.eliminated = false;
     b.eliminated = false;
     this.bromDesperation = null;
@@ -194,7 +197,7 @@ export class FightEngine {
     b.enter(practiceBrom ? WIDTH / 2 + 55 : RIGHT_WALL - 180, -1);
     // Barra llena al empezar cada combate, para usar los superpoderes.
     for (const f of this.teams.flat()) {
-      f.power = POWER_MAX; // barra de súper
+      f.power = f.powerCapacity; // barra de súper
       f.trans = 100; // energía de transformación
     }
     this.bromDesperation = null;
@@ -322,6 +325,7 @@ export class FightEngine {
       moveX,
       down: i.isHeld(p, "down"),
       jump: i.wasPressed(p, "up"),
+      upHeld: i.isHeld(p,"up"),
       a: i.wasPressed(p, "a"),
       b: i.wasPressed(p, "b"),
       c: i.wasPressed(p, "c"),
@@ -358,12 +362,18 @@ export class FightEngine {
     this.fighters[1].update(dt, c2, this.fighters[0]);
   }
 
+  setTrainingLowHealth(value: boolean) {
+    if(!this.config.training || this.bromDesperation) return;
+    this.trainingLowHealth=value;
+    const f=this.fighters[0]; f.hp=f.maxHp*(value?HIDDEN_HP:1); f.power=f.powerCapacity;
+  }
+
   /** Training: the player never runs out of health or power, the dummy heals once the combo ends. */
   private refillTraining(dt: number) {
     this.timeLeft = ROUND_TIME;
     const [a, b] = this.fighters;
-    a.hp = a.maxHp;
-    a.power = POWER_MAX;
+    a.hp = a.maxHp*(this.trainingLowHealth?HIDDEN_HP:1);
+    a.power = a.powerCapacity;
     a.gainTrans(40 * dt);
     if (b.stun <= 0 && b.downTimer <= 0 && b.blockStun <= 0 && !b.downPending) {
       b.hp = Math.min(b.maxHp, b.hp + 120 * dt);
@@ -371,7 +381,7 @@ export class FightEngine {
     }
     for (const i of [0, 1] as const) {
       const f = this.fighters[i];
-      if (f.power < POWER_MAX) f.power = Math.min(POWER_MAX, f.power + 40 * dt);
+      if(f.power<f.powerCapacity) f.gainPower(40*dt);
     }
   }
 
@@ -413,14 +423,33 @@ export class FightEngine {
       pending.push({ att: idx, dir: att.facing, move: m });
     }
 
+    // Techniques marked as reflector or neutralizer interact with projectiles
+    // using their active hitbox. Reflected shots cannot hit again in this step.
+    const reflected:Projectile[]=[];
+    const reflect=(p:Projectile,owner:0|1,x:number)=>{
+      p.alive=false;
+      const shot=new Projectile(p.move,owner,x,-p.dir as 1|-1);
+      shot.height=p.height; reflected.push(shot);
+      const f=this.fighters[owner];
+      this.popups.push({x:f.x,y:f.y-150,t:0,text:"¡REFLEJO!",color:f.char.palette.glow});
+      this.effects.push({x:p.x,y:GROUND_Y-p.height,t:0,kind:"block"});
+    };
+    for(const p of this.projectiles){
+      if(!p.alive) continue;
+      const idx=(1-p.owner) as 0|1, f=this.fighters[idx], m=f.move, hb=f.hitRect();
+      if(!m||!hb||!overlaps(hb,p.box)||projectileLevel(m)<projectileLevel(p.move)) continue;
+      if(m.reflectProjectiles) reflect(p,idx,p.x);
+      else if(m.neutralizeProjectiles){p.alive=false;this.effects.push({x:p.x,y:GROUND_Y-p.height,t:0,kind:"block"});}
+    }
+
     // Projectiles from opposite sides collide: the stronger one survives, equals cancel out.
     for (let i = 0; i < this.projectiles.length; i++) {
       for (let j = i + 1; j < this.projectiles.length; j++) {
         const a = this.projectiles[i];
         const b = this.projectiles[j];
         if (!a.alive || !b.alive || a.owner === b.owner || !overlaps(a.box, b.box)) continue;
-        if (a.move.cost > b.move.cost) b.alive = false;
-        else if (a.move.cost < b.move.cost) a.alive = false;
+        if (projectileLevel(a.move)>projectileLevel(b.move)) b.alive=false;
+        else if (projectileLevel(a.move)<projectileLevel(b.move)) a.alive=false;
         else {
           a.alive = false;
           b.alive = false;
@@ -436,6 +465,9 @@ export class FightEngine {
       if (!p.alive) continue;
       const def = this.fighters[1 - p.owner];
       if (overlaps(p.box, def.hurtbox)) {
+        if(def.defense?.reflect && def.facing===-p.dir && projectileLevel(p.move)<=2){
+          reflect(p,(1-p.owner) as 0|1,p.x); def.defense=null;def.defTime=0;def.gainPower(10);continue;
+        }
         p.alive = false;
         pending.push({ att: p.owner, dir: p.dir, move: p.move });
       }
@@ -447,7 +479,7 @@ export class FightEngine {
       const traded = pending.some(other => other.att !== h.att);
       this.applyHit(h.att, h.dir, h.move, !traded);
     }
-    this.projectiles = this.projectiles.filter((p) => p.alive);
+    this.projectiles = [...this.projectiles.filter(p=>p.alive),...reflected];
   }
 
   private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, allowCapture = true) {
@@ -480,6 +512,7 @@ export class FightEngine {
     const fx = def.x - dir * 30;
     const fy = def.y - 90;
     const counter = !blocked && def.move !== null && def.moveTime < def.move.startup;
+    const armored = !blocked && def.armor>0 && def.move!==null && !move.grab && move.button!=="super";
     const fresh = def.stun <= 0 && def.blockStun <= 0;
 
     if (att.move === move) att.connected = true;
@@ -489,7 +522,7 @@ export class FightEngine {
       if (perfectParry) {
         def.parryWindow = 0;
         def.blockStun = 0;
-        def.power = Math.min(POWER_MAX, def.power + 22);
+        def.gainPower(22);
         att.stun = Math.max(att.stun, 0.34);
         att.blockStun = 0;
         att.move = null;
@@ -500,9 +533,14 @@ export class FightEngine {
         const chip = hitDamage(move, def.maxHp) * (move.id === BROM_MOVES.abyss ? .27 : .1) * buffMult;
         def.hp = Math.max(0, def.hp - chip);
         def.blockStun = move.blockstun;
+        def.guard = Math.max(0,def.guard-guardCost(move)); def.guardDelay=1.25;
+        if(def.guard<=0){
+          def.guard=35;def.guardDelay=1.8;def.blocking=false;def.blockStun=0;def.stun=.85;
+          this.popups.push({x:def.x,y:def.y-150,t:0,text:"¡GUARDIA ROTA!",color:"#ff976d"});
+        }
         def.vx = dir * move.knockback * 0.35;
-        def.power = Math.min(POWER_MAX, def.power + 4);
-        att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
+        def.gainPower(4);
+        att.gainPower(Math.round(move.energy / 2) + 2);
         this.effects.push({ x: fx, y: fy, t: 0, kind: "block" });
         this.hitstop = 0.04;
       }
@@ -514,14 +552,14 @@ export class FightEngine {
       }
       const n = this.comboHits[attIdx];
       const comboScale = move.cost > 0 ? Math.max(0.6, 1 - 0.05 * n) : Math.max(0.35, 1 - 0.1 * n);
-      const isPower = !["jab", "hook", "kick", "heavyKick", "crouchJab", "sweep", "airPunch", "airKick", "overhead", "grab"].includes(move.id);
+      const isPower = !isNormal(move);
       const previousPower = this.lastPowerHit[attIdx];
       const fused = isPower && previousPower !== null && previousPower.id !== move.id && this.clock - previousPower.time <= 1.8;
       // El súper quita siempre su 25 % exacto; el resto se reduce dentro de un combo.
       const startsBrom = allowCapture && att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate &&
-        att.move === move && att.grounded && def.grounded && !att.ko;
+        att.move === move && att.grounded && def.grounded && !att.ko && !armored;
       const isBromOpener = att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate;
-      let dmg = (isBromOpener ? bromSequenceDamage(def.maxHp, 0) : hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale)) * buffMult;
+      let dmg = (isBromOpener ? bromSequenceDamage(def.maxHp, 0, totalDamage(move)) : hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale)) * buffMult * (armored?.7:1) * (counter&&move.criticalOnCounter?1.25:1);
       // No matar en la ráfaga física confirmada; el rayo ejecuta el remate.
       if (startsBrom) dmg = Math.min(dmg, Math.max(0, def.hp - Math.min(1,def.hp)));
       if (isPower) this.lastPowerHit[attIdx] = { id: move.id, time: this.clock };
@@ -544,11 +582,17 @@ export class FightEngine {
         this.popups.push({ x: att.x, y: att.y - 170, t: 0, text, color });
       }
 
+      if(armored){
+        def.armor--;this.popups.push({x:def.x,y:def.y-150,t:0,text:"¡ARMADURA!",color:"#ffd994"});
+      }
+      if(!armored){
+      def.interruptJump();
+      def.armor=0;
       def.stun = move.hitstun;
       // El definitivo de Reina del Hielo aplica una prisión glacial breve al conectar.
       // No altera daño ni reglas de bloqueo: solo inmoviliza al objetivo tras el impacto.
-      if (att.char.id === "f13" && move.button === "super" && move.cost >= 200) {
-        def.iceLock = Math.max(def.iceLock, 0.82);
+      if (move.paralysis || (att.char.id==="f13" && move.id===att.char.desperation.id)) {
+        def.iceLock = Math.max(def.iceLock,move.paralysis??.82);
         def.vx = 0;
         def.vy = 0;
         def.downPending = false;
@@ -561,25 +605,28 @@ export class FightEngine {
       def.dash = 0;
       def.vx = def.buff ? 0 : dir * move.knockback;
       if (def.buff && def.buff.thorns && !isProj) this.thorn(att, def, def.buff.thorns);
+      def.wirePending=!!move.wallBounce || (!!move.counterWire && counter);
       if (move.launch !== undefined) {
         def.vy = move.launch;
         def.downPending = true;
-      } else if (move.knockdown) {
+      } else if (move.knockdown || def.wirePending) {
         def.vy = -260;
         def.downPending = true;
       }
+      }
+      if(counter&&move.criticalOnCounter) this.popups.push({x:def.x,y:def.y-185,t:0,text:"¡CRÍTICO!",color:"#ffcd60"});
       def.flash = 0.12;
       def.gainTrans(9);
       att.gainTrans(8 + Math.min(8, this.comboShow[0] > 0 || this.comboShow[1] > 0 ? 4 : 0) + (counter ? 4 : 0));
-      def.power = Math.min(POWER_MAX, def.power + 5);
-      att.power = Math.min(POWER_MAX, att.power + move.energy + (counter ? 6 : 0));
+      def.gainPower(5);
+      att.gainPower(move.energy + (counter ? 6 : 0));
       // Fuerza del golpe: 0 ligero, 1 fuerte, 2 especial con barra.
-      const strength = move.cost > 0 ? 2 : move.knockdown || move.grab || counter || move.damage >= 13 ? 1 : 0;
+      const strength = move.cost > 0 || move.button==="super" ? 2 : move.knockdown || move.grab || counter || move.damage >= 13 ? 1 : 0;
       this.shake = Math.max(this.shake, [8, 13, 18][strength]);
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
-      this.onSound?.(move.cost > 0 ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.id === BROM_MOVES.ultimate });
+      this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -597,7 +644,7 @@ export class FightEngine {
     }
 
     if (def.hp <= 0) {
-      const isSuperFinish = move.cost > 0 || move.id === BROM_MOVES.ultimate;
+      const isSuperFinish = move.cost > 0 || move.button==="super";
       if (isSuperFinish) {
         // A super that closes the round receives a distinct finisher presentation.
         this.popups.push({
@@ -632,7 +679,7 @@ export class FightEngine {
     att.bromCinematicPose = "punch";
     att.moveTime = move.startup;
     def.move = null; def.blocking = false; def.crouching = false;
-    def.downPending = false; def.downTimer = 0; def.iceLock = 0;
+    def.downPending = false; def.downTimer = 0; def.iceLock = 0; def.wirePending=false; def.armor=0;
     def.defense = null; def.defTime = 0; def.stun = 1;
     def.roll = def.dash = 0;
     this.hitstop = .055;
@@ -687,7 +734,7 @@ export class FightEngine {
       const last = hit === BROM_SEQUENCE.hits.length - 1;
       const lowerBound = last && !this.config.training ? 0 : Math.min(1,def.hp);
       const hp = def.hp;
-      def.hp = Math.max(lowerBound,def.hp - bromSequenceDamage(def.maxHp,hit)*seq.reduction);
+      def.hp = Math.max(lowerBound,def.hp - bromSequenceDamage(def.maxHp,hit,totalDamage(seq.move))*seq.reduction);
       this.comboHits[seq.attacker] = seq.hits;
       this.comboDamage[seq.attacker] += hp-def.hp;
       this.comboShow[seq.attacker] = 1.6;
@@ -696,7 +743,7 @@ export class FightEngine {
       this.hitstop = last?.10:.045;
       this.onSound?.(last?"super":"hit",att.char.id,last?2:1);
       this.effects.push({x:def.x-seq.dir*20,y:def.y-82,t:0,kind:"hit",size:last?1.8:1.3,who:att.char.name,color:att.char.palette.glow,ult:last});
-      def.power = Math.min(POWER_MAX,def.power+3);
+      def.gainPower(3);
       def.gainTrans(3);
     }
     def.pose = lerpPose(def.pose,targetPose(def),Math.min(1,dt*18));
@@ -731,9 +778,9 @@ export class FightEngine {
     const dmg = hitDamage(move, def.maxHp) * (1 - (d.reduction ?? 0.7));
     def.hp = Math.max(this.config.training ? 1 : 0, def.hp - dmg);
     def.vx = dir * move.knockback * 0.15;
-    def.power = Math.min(POWER_MAX, def.power + (isProj ? 10 : 4));
+    def.gainPower((isProj ? 10 : 4));
     if (def.char.id === BROM_ID) def.gainTrans(8);
-    att.power = Math.min(POWER_MAX, att.power + Math.round(move.energy / 2) + 2);
+    att.gainPower(Math.round(move.energy / 2) + 2);
     if (att.move === move) att.connected = true;
     this.onSound?.("block", att.char.id);
     this.effects.push({ x: def.x - dir * 30, y: def.y - 90, t: 0, kind: "block" });
@@ -750,7 +797,7 @@ export class FightEngine {
     def.defTime = 0;
     if (def.char.id === BROM_ID) def.bromCounterTime = .30;
     def.invuln = Math.max(def.invuln, 0.25);
-    def.power = Math.min(POWER_MAX, def.power + 15);
+    def.gainPower(15);
     if (def.char.id === BROM_ID) def.gainTrans(12);
     this.shake = Math.max(this.shake, 8);
     this.onSound?.("block", def.char.id);
@@ -866,7 +913,7 @@ export class FightEngine {
           this.shake = Math.max(this.shake, 5);
           if (f.move?.cost === 0) { this.onMagic?.("power"); this.onSound?.("super",f.char.id); }
           this.effects.push({x:f.x,y:f.y-80,t:0,kind:"super",who:f.char.name,color:f.char.palette.glow});
-          this.popups.push({x:f.x,y:f.y-170,t:0,text:"¡JUICIO DEL EMPERADOR!",color:"#ffb4d9"});
+          this.popups.push({x:f.x,y:f.y-170,t:0,text:"¡"+(f.move?.name??"Juicio del Emperador").toUpperCase()+"!",color:"#ffb4d9"});
           continue;
         }
         if (ev === "transform" || ev === "nova") {
@@ -893,13 +940,18 @@ export class FightEngine {
           }
           continue;
         }
-        if (ev === "super" || ev === "max" || ev === "buff") this.onMagic?.("transform");
+        if(["quickRecovery","guardEscape","guardBlowback","quickMax","wire"].includes(ev)){
+          const labels:Record<string,string>={quickRecovery:"¡RECUPERACIÓN!",guardEscape:"¡EVASIÓN!",guardBlowback:"¡GUARD CANCEL!",quickMax:"¡QUICK MAX!",wire:"¡REBOTE!"};
+          this.popups.push({x:f.x,y:f.y-160,t:0,text:labels[ev],color:"#ffd994"});
+        }
+        if (ev === "super" || ev === "max" || ev === "quickMax" || ev === "buff") this.onMagic?.("transform");
         if (ev === "super") {
           this.flashTime = f.char.id === BROM_ID ? .12 : .4;
           this.flashColor = f.char.palette.glow;
           this.onSound?.("super", f.char.id);
+          if(f.move?.tier==="max"||f.move?.tier==="hidden") this.popups.push({x:f.x,y:f.y-192,t:0,text:f.move.tier==="hidden"?"¡MAX2!":"¡MAX SDM!",color:"#ffd994"});
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow });
-        } else if (ev === "max") {
+        } else if (ev === "max" || ev === "quickMax") {
           this.flashTime = 0.25;
           this.flashColor = f.char.palette.glow;
           this.effects.push({ x: f.x, y: f.y - 70, t: 0, kind: "max" });
@@ -997,9 +1049,10 @@ export class FightEngine {
     this.onSound?.("assist", partner.char.id);
   }
 
-  /** C+D (pressed together) swaps the active fighter for the next one in the team, keeping its HP. */
+  /** Down+C+D (pressed together) swaps the active fighter for the next one in the team, keeping its HP. */
   private handleSwap(idx: 0 | 1, dt: number, c: Command) {
     this.swapCooldown[idx] = Math.max(0, this.swapCooldown[idx] - dt);
+    if(!c.down){this.tapC[idx]=this.tapD[idx]=-10;return;}
     if (c.c) this.tapC[idx] = this.clock;
     if (c.d) this.tapD[idx] = this.clock;
     const now = this.clock;
@@ -1187,7 +1240,7 @@ export class FightEngine {
     this.wins += 1;
     const winner = this.fighters[0];
     winner.hp = Math.min(winner.maxHp, winner.hp + 30);
-    winner.power = Math.min(POWER_MAX, winner.power + 50);
+    winner.gainPower(50);
 
     const prev = this.fighters[1].char;
     const pool = CHARACTERS.filter((c) => c !== prev);

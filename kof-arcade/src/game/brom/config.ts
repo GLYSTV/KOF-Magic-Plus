@@ -9,6 +9,9 @@ export const BROM_MOVES = {
   orb: "brom-esfera-condenacion",
   super: "brom-colera-carmesi",
   ultimate: "brom-juicio-emperador",
+  dominion:"brom-dominio-abismo",
+  descent:"brom-descenso-carmesi",
+  charge:"brom-muro-carmesi",
 } as const;
 export const BROM_TRANSFORMATION = "Emperador del Abismo";
 export const BROM_DEFENSES = ["Armadura del Infierno", "Contraataque Imperial", "Escape del Abismo"] as const;
@@ -43,7 +46,7 @@ export function applyBrom(c: CharacterDef): CharacterDef {
   const specials: MoveDef[] = [
     strike(a,{ id:BROM_MOVES.abyss,name:"Puño del Abismo",button:"punch",stance:"stand",motion:QCF,
       cost:0,startup:.26,active:.15,recovery:.42,damage:17,hitstun:.40,blockstun:.24,knockback:155,energy:12,
-      box:{xo:8,yt:108,w:104,h:89},pose:fistPose }),
+      box:{xo:8,yt:108,w:104,h:89},neutralizeProjectiles:true,pose:fistPose }),
     projectile(b,{ id:BROM_MOVES.rupture,name:"Ruptura Infernal",button:"punch",stance:"stand",motion:DP,
       cost:0,startup:.48,active:.15,recovery:.48,damage:16,hitstun:.40,blockstun:.24,knockback:85,energy:10,
       projectile:{speed:0,y:22,w:88,h:44,core:"#ffd1e0",glow:purple,shape:"quake",life:.17},
@@ -66,7 +69,7 @@ export function applyBrom(c: CharacterDef): CharacterDef {
   });
   const ultimateMove = strike(c.desperation,{
     id:BROM_MOVES.ultimate,name:"Juicio del Emperador",button:"super",motion:DOUBLE_QCB,window:1,
-    cost:DESPERATION_COST,startup:.44,active:.27,recovery:.78,damage:60,hits:6,hitstun:.65,blockstun:.35,
+    hiddenName:"Apocalipsis Carmesí",cost:DESPERATION_COST,startup:.44,active:.27,recovery:.78,damage:60,hits:6,hitstun:.65,blockstun:.35,
     knockback:90,energy:0,box:{xo:4,yt:128,w:165,h:120},lunge:290,pose:fistPose
   });
   return {
@@ -84,6 +87,15 @@ export function applyBrom(c: CharacterDef): CharacterDef {
       airKick:{name:"Rodilla en Caída",startup:.12,active:.18},
     },
     defenses:[...BROM_DEFENSES], comboRoute:["jab","hook","kick",BROM_MOVES.rush],
-    specials,super:superMove,desperation:ultimateMove
+    specials,super:superMove,desperation:ultimateMove,
+    advanced:[
+      strike(a,{id:BROM_MOVES.dominion,name:"Dominio del Abismo",button:"punch",stance:"stand",motion:null,rotation:360,heavyOnly:true,
+        cost:0,startup:.13,active:.12,recovery:.48,damage:16,hitstun:.42,blockstun:0,knockback:260,energy:10,grab:true,unblockable:true,knockdown:true,wallBounce:true,box:{xo:0,yt:120,w:77,h:112},pose:fistPose}),
+      strike(k,{id:BROM_MOVES.descent,name:"Descenso Carmesí",button:"punch",stance:"air",motion:QCF,heavyOnly:true,
+        cost:0,startup:.09,active:.19,recovery:.30,damage:14,hitstun:.39,blockstun:.22,knockback:200,energy:9,knockdown:true,lunge:250,level:"overhead",box:{xo:3,yt:100,w:105,h:120},pose:fistPose}),
+      strike(a,{id:BROM_MOVES.charge,name:"Muro Carmesí",button:"punch",stance:"stand",motion:["B","F"],charge:true,heavyOnly:true,
+        cost:0,startup:.18,active:.28,recovery:.36,damage:14,hitstun:.38,blockstun:.24,knockback:200,energy:10,armorHits:1,
+        reflectProjectiles:true,counterWire:true,criticalOnCounter:true,box:{xo:4,yt:125,w:120,h:115},pose:fistPose})
+    ]
   };
 }

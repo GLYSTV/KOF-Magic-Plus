@@ -20,6 +20,7 @@ export interface DefSpec {
   color: string;
   blurb: string;
   reduction?: number;
+  reflect?: boolean;
   thorns?: number;
   counterDmg?: number;
   invuln?: number;
@@ -80,7 +81,11 @@ export function defensesOf(c: CharacterDef): DefSpec[] {
     let type = RULES.find(([re]) => re.test(name))?.[1];
     if (!type || used.has(type)) type = ORDER.find((t) => !used.has(t)) ?? "shield";
     used.add(type);
-    out.push(specFor(name, type, c.palette.glow));
+    const spec=specFor(name,type,c.palette.glow);
+    if(type==="counter" && /reflej|espejo|devuelv|deflect/i.test(name)){
+      spec.reflect=true;spec.blurb+=" Refleja proyectiles normales y especiales de hasta nivel 2.";
+    }
+    out.push(spec);
   }
   cache.set(c.id, out);
   return out;

@@ -82,13 +82,13 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           </li>
           <li>
             <b>Golpes:</b> <Keys>J</Keys> directo · <Keys>U</Keys> gancho · <Keys>K</Keys> patada · <Keys>I</Keys> patada
-            alta. Agachado + golpe = ataques bajos (el barrido hay que bloquearlo agachado y tira al suelo)
+            alta. Agachado y en el aire los cuatro botones también tienen versiones débiles y fuertes. Abajo + I = barrido.
           </li>
           <li>
             <b>Golpe descendente:</b> → + <Keys>U</Keys>. Hay que bloquearlo de pie: gana a quien se agacha
           </li>
           <li>
-            <b>Agarre:</b> <Keys>H</Keys>, o <Keys>J</Keys>+<Keys>K</Keys> pegado al rival. No se puede bloquear
+            <b>Agarre:</b> <Keys>H</Keys>, o → + <Keys>J</Keys>+<Keys>U</Keys> pegado al rival. No se puede bloquear
           </li>
           <li>
             <b>Combos:</b> el directo (<Keys>J</Keys>) enlaza con otros golpes al conectar, y cualquier golpe normal se
@@ -96,24 +96,27 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           </li>
           <li>
             <b>Especiales por comando:</b> ↓ ↘ → + golpe (cuarto de círculo), ↓ ↙ ← + golpe, → ↓ ↘ + golpe (dragón).
-            Cada luchador tiene 3 especiales y un súper.
+            Cada luchador conserva su lista propia de especiales.
           </li>
           <li>
             <b>Especiales rápidos:</b> <Keys>L</Keys> <Keys>M</Keys> <Keys>N</Keys> (sin comando) · <b>Súper:</b> comando +
-            U/I, o <Keys>O</Keys>
+            U, o <Keys>F</Keys>
           </li>
           <li>
-            <b>Ataque desesperado:</b> con 2 barras y poca vida (o en modo MAX): ↓↙← ↓↙← + U/I, o <Keys>O</Keys>
+            <b>Desesperación:</b> ↓↙← ↓↙← + J/U con 2 POW (los jefes tienen requisitos propios). En MAX: 1 POW. <Keys>F</Keys> es un atajo que prioriza el ataque más fuerte disponible.
+          </li>
+          <li>
+            <b>MAX2:</b> modo MAX, vida al 20% o menos y 1 POW: ↓↙← ↓↙← + U+I. El modo MAX termina.
           </li>
           <li>
             <b>Rodar de emergencia:</b> <Keys>J</Keys>+<Keys>K</Keys> con dirección · <b>Escape en golpeo:</b> J+K con
             1 barra de poder
           </li>
           <li>
-            <b>Modo MAX:</b> <Keys>K</Keys>+<Keys>U</Keys> con 1 barra llena: más daño y más velocidad un rato
+            <b>Modo MAX:</b> <Keys>K</Keys>+<Keys>U</Keys> con 1 POW: SDM gratis en neutral, cancelación especial y daño base reducido durante 8 s
           </li>
           <li>
-            <b>Cambiar luchador:</b> <Keys>U</Keys>+<Keys>I</Keys> (con el luchador actual libre)
+            <b>Ruptura / relevo:</b> <Keys>U</Keys>+<Keys>I</Keys> para derribo; <Keys>S</Keys>+<Keys>U</Keys>+<Keys>I</Keys> para relevo
           </li>
           <li>
             <b>Asistencia:</b> <Keys>R</Keys> (consume 25 de poder; recarga 6 s) · <b>Pausa:</b> <Keys>P</Keys> o <Keys>Esc</Keys>
