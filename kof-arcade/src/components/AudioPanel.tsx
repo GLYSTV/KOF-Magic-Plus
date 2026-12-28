@@ -29,7 +29,7 @@ export function AudioPanel() {
   }, []);
 
   return (
-    <div style={{ position: "fixed", right: 0, top: "34%", zIndex: 60 }} className="flex items-start gap-1">
+    <div style={{ position: "fixed", right: 0, top: 4, zIndex: 60 }} className="flex items-start gap-1">
       {open && (
         <div className="w-52 rounded-lg bg-black/90 p-3 text-xs text-white">
           {LABELS.map(([ch, label]) => (

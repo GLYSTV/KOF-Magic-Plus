@@ -69,3 +69,10 @@
 .tc-with-arena .tc-rail{overflow:hidden}
 
 @media(orientation:landscape){.mobile-training-bar>div:first-child{min-width:0}.mobile-training-bar>div:last-child{flex-shrink:0}}
+
+/* Más separación entre A, B, C y D. */
+.tc-pad-group{column-gap:14px;row-gap:16px}
+@media (orientation:landscape){
+  .tc-pad-group{column-gap:14px;row-gap:16px}
+  .tc-pad-group .tc-button{height:clamp(39px,15dvh,54px)}
+}
