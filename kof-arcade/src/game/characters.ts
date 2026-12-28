@@ -489,11 +489,11 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     {name:"Rodilla Imperial",input:"B / K",note:"Ataque cercano"},
     {name:"Patada del Exterminio",input:"D / I",note:"Patada larga con caída"}
   );
-  list.push({ name: c.super.name, input: motionLabel(c.super), note: c.id === "f2" ? "F (rápido) · 1 barra" : "O (rápido) · requiere 1 barra" });
+  list.push({ name: c.super.name, input: "↓ ↘ → ↓ ↘ → + A/C", note: "F (rápido) · 1 barra; doble media luna adelante + A/C" });
   list.push({
     name: c.desperation.name,
-    input: motionLabel(c.desperation),
-    note: c.id === "f2" ? "F · 2 barras (o tras transformación) · combo ascendente + rayo carmesí" : c.boss ? "O con vida baja o modo MAX · 2 barras" : "O con la barra completa",
+    input: "↓ ↙ ← ↓ ↙ ← + A/C",
+    note: c.id === "f2" ? "F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · combo + rayo" : c.boss ? "F con vida baja o modo MAX · 2 barras" : "F · 2 barras",
   });
   defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
   if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · F: Juicio del Emperador una vez"});

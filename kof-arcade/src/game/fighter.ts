@@ -1,6 +1,7 @@
 import { defensesOf } from "./defenses";
 import { BROM_ID, BROM_MOVES, BROM_RUPTURE_RANGE } from "./brom/config";
 import type { DefSpec } from "./defenses";
+import { DOUBLE_FORWARD, DOUBLE_BACK, matchesMotion } from "./motion";
 import type { BromCinematicPose } from "./brom/desperation";
 import {
   GRAVITY,
@@ -131,6 +132,7 @@ export class Fighter {
   private wantGrab = false;
   private pressCmd: Command | null = null;
   private pressT = -10;
+  private bromSuperUntil = -10;
 
   constructor(char: CharacterDef, side: 0 | 1, x: number, facing: 1 | -1) {
     this.char = char;
@@ -187,6 +189,8 @@ export class Fighter {
     this.backT = -10;
     this.prevMoveX = 0;
     this.hist = [];
+    this.bromSuperUntil = -10;
+    this.pressCmd = null;
     this.pose = IDLE;
   }
 
@@ -240,20 +244,11 @@ export class Fighter {
       this.transTime = Math.max(0, this.transTime - dt);
       if (this.move) this.moveTime += dt * 0.2;
     }
-    // Transformado, F lanza el ataque definitivo (una vez); después vuelve a ser el súper.
-    if (cmd.super && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
-      if (this.char.id === BROM_ID) {
-        // F transformado ejecuta un ataque real con preparación, hitbox,
-        // bloqueo y recuperación. No usa la nova instantánea de otros héroes.
-        if (this.move === null && this.grounded && !this.defense && this.roll <= 0 && this.dash <= 0 && this.tauntTime <= 0 && this.iceLock <= 0) {
-          this.novaReady = false;
-          this.startMove({...this.char.desperation, cost:0, motion:null});
-          this.events.push("bromUltimate");
-        }
-      } else {
-        this.novaReady = false;
-        this.events.push("nova");
-      }
+    // Brom usa la misma entrada de combate para F y los comandos de media luna.
+    // Los demás conservan su nova de transformación.
+    if (this.char.id !== BROM_ID && cmd.super && this.transTime > 0 && this.novaReady && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
+      this.novaReady = false;
+      this.events.push("nova");
       cmd = { ...cmd, super: false };
     }
     if (cmd.trans && this.hp > 0 && this.stun <= 0 && this.blockStun <= 0 && this.downTimer <= 0) {
@@ -422,6 +417,14 @@ export class Fighter {
 
     const closeToOpp = Math.abs(opp.x - this.x) < 85;
     this.wantGrab = cmd.grab || (rollPair && cmd.moveX === 0 && closeToOpp);
+    // No perder F si se pulsa justo al terminar un golpe, paso o transformación.
+    if (this.char.id === BROM_ID) {
+      if (cmd.super && !busy && (this.canDesperation() || this.power >= POWER_STOCK || (this.transTime > 0 && this.novaReady))) {
+        this.bromSuperUntil = this.time + .40;
+      }
+      cmd = { ...cmd, super: this.time <= this.bromSuperUntil && this.grounded };
+      if (busy) this.bromSuperUntil = -10;
+    }
     const attacking = cmd.grab || cmd.a || cmd.b || cmd.c || cmd.d || cmd.special >= 0 || cmd.super;
     this.crouching = this.grounded && cmd.down && this.roll === 0;
     this.blocking =
@@ -517,6 +520,15 @@ export class Fighter {
   private startMove(base: MoveDef) {
     const m = this.char.normals?.[base.id] ? { ...base, ...this.char.normals[base.id] } : base;
     this.move = m;
+    if (m.motion) this.hist = [];
+    if (m.button === "super") {
+      this.dash = 0;
+      if (this.char.id === BROM_ID) this.bromSuperUntil = -10;
+    }
+    if (m.id === BROM_MOVES.ultimate) {
+      this.events.push("bromUltimate");
+      if (m.cost === 0) this.novaReady = false;
+    }
     this.bromRuptureX = null;
     this.moveTime = 0;
     this.hitsDone = 0;
@@ -580,22 +592,14 @@ export class Fighter {
     }
   }
 
-  /** True when the recent direction history contains the motion, in order, with gaps under the window. */
   private motionOk(m: MoveDef): boolean {
     const seq = m.motion ?? [];
-    const win = m.window ?? 0.45;
-    if (this.hist.length === 0) return false;
-    const newest = this.hist[this.hist.length - 1];
-    if (this.time - newest.t > win) return false;
-    let si = seq.length - 1;
-    let prevT = newest.t;
-    for (let i = this.hist.length - 1; i >= 0 && si >= 0; i--) {
-      const h = this.hist[i];
-      if (prevT - h.t > win) break;
-      if (h.d === seq[si]) si--;
-      prevT = h.t;
+    if (m.charge) {
+      // La última dirección sostenida hacia atrás puede durar más que el gesto.
+      const last = this.hist[this.hist.length - 1];
+      return !!last && last.d === seq[seq.length - 1] && this.time - last.t < .4;
     }
-    return si < 0;
+    return matchesMotion(this.hist, seq, this.time, Math.max(m.window ?? 0, seq.length > 3 ? 1.70 : .78));
   }
 
   private buttonPressed(m: MoveDef, cmd: Command): boolean {
@@ -613,7 +617,18 @@ export class Fighter {
 
   private chooseSpecial(cmd: Command): MoveDef | null {
     const desp = this.char.desperation;
-    const list: MoveDef[] = [...(this.canDesperation() ? [desp] : []), ...this.char.specials, this.char.super];
+    const freeBrom = this.char.id === BROM_ID && this.transTime > 0 && this.novaReady;
+    const canSuper = this.char.id !== "f30" || this.transTime > 0;
+    // Prioridad: doble media luna + puño (A/C) antes de cualquier técnica simple.
+    const punch = cmd.a || cmd.c;
+    const doubleBack = punch && matchesMotion(this.hist, DOUBLE_BACK, this.time, 1.7);
+    const doubleForward = punch && matchesMotion(this.hist, DOUBLE_FORWARD, this.time, 1.7);
+    if (freeBrom && (cmd.super || doubleBack)) return {...desp, cost:0};
+    if (this.canDesperation() && ((cmd.super && canSuper) || doubleBack)) return desp;
+    if (canSuper && this.power >= this.char.super.cost && doubleForward) return this.char.super;
+    if (cmd.super && canSuper && this.power >= POWER_STOCK) return this.char.super;
+
+    const list: MoveDef[] = [...(this.canDesperation() ? [desp] : []), ...this.char.specials, ...(canSuper ? [this.char.super] : [])];
     for (const m of list) {
       if (m.cost > this.power || !this.buttonPressed(m, cmd)) continue;
       if (m.charge) {
@@ -623,11 +638,6 @@ export class Fighter {
         continue;
       }
       return m;
-    }
-    if (cmd.super && this.char.id === "f30" && this.transTime <= 0) return null;
-    if (cmd.super) {
-      if (this.canDesperation()) return desp;
-      if (this.power >= POWER_STOCK) return this.char.super;
     }
     if (cmd.special >= 0) {
       const q = this.char.specials[cmd.special];

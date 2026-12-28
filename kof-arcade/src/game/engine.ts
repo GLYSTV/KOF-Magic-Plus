@@ -153,8 +153,11 @@ export class FightEngine {
   resetTraining() {
     if (!this.config.training) return;
     const [a, b] = this.fighters;
-    a.enter(LEFT_WALL + 180, 1);
-    b.enter(RIGHT_WALL - 180, -1);
+    const practiceBrom = a.char.id === BROM_ID;
+    a.enter(practiceBrom ? WIDTH / 2 - 55 : LEFT_WALL + 180, 1);
+    b.enter(practiceBrom ? WIDTH / 2 + 55 : RIGHT_WALL - 180, -1);
+    a.trans = b.trans = 100;
+    this.hitstop = 0;
     a.hp = a.maxHp;
     b.hp = b.maxHp;
     a.power = POWER_MAX;
@@ -186,8 +189,9 @@ export class FightEngine {
       ? this.fighters[1]
       : (this.teams[1].find((f) => !f.eliminated) ?? this.teams[1][0]);
     this.fighters = [a, b];
-    a.enter(LEFT_WALL + 180, 1);
-    b.enter(RIGHT_WALL - 180, -1);
+    const practiceBrom = this.config.training && a.char.id === BROM_ID;
+    a.enter(practiceBrom ? WIDTH / 2 - 55 : LEFT_WALL + 180, 1);
+    b.enter(practiceBrom ? WIDTH / 2 + 55 : RIGHT_WALL - 180, -1);
     // Barra llena al empezar cada combate, para usar los superpoderes.
     for (const f of this.teams.flat()) {
       f.power = POWER_MAX; // barra de súper
@@ -860,8 +864,7 @@ export class FightEngine {
       for (const ev of f.events) {
         if (ev === "bromUltimate") {
           this.shake = Math.max(this.shake, 5);
-          this.onMagic?.("power");
-          this.onSound?.("super",f.char.id);
+          if (f.move?.cost === 0) { this.onMagic?.("power"); this.onSound?.("super",f.char.id); }
           this.effects.push({x:f.x,y:f.y-80,t:0,kind:"super",who:f.char.name,color:f.char.palette.glow});
           this.popups.push({x:f.x,y:f.y-170,t:0,text:"¡JUICIO DEL EMPERADOR!",color:"#ffb4d9"});
           continue;

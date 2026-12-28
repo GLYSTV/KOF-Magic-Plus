@@ -1,5 +1,7 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { Action } from "../game/types";
+import { joystickDirections } from "../game/motion";
+import "./controls.css";
 import { DEFAULT_LAYOUT, type ControlsLayout } from "../game/controlsLayout";
 
 interface TouchControlsProps {
@@ -11,10 +13,12 @@ interface TouchControlsProps {
   layout?: ControlsLayout;
   /** Modo ajuste: los grupos se arrastran en vez de pulsarse. */
   onMove?: (layout: ControlsLayout) => void;
+  children?: ReactNode;
+  inactive?: boolean;
 }
 
 const BASE =
-  "touch-none select-none flex flex-col items-center justify-center rounded-xl border border-white/15 bg-black/50 font-black text-white shadow-lg backdrop-blur-sm transition active:scale-95 active:brightness-150 active:bg-white/30";
+  "touch-none select-none flex flex-col items-center justify-center font-black text-white transition active:scale-95 active:brightness-150";
 
 interface PadButtonProps {
   action: Action;
@@ -29,7 +33,8 @@ function PadButton({ action, label, caption, tone = "", onAction }: PadButtonPro
     <button
       type="button"
       aria-label={caption ?? label}
-      className={`${BASE} ${tone} h-16 w-16 text-xl sm:h-20 sm:w-20 landscape:h-16 landscape:w-16`}
+      className={`${BASE} tc-button ${tone}`}
+      data-action={action}
       style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -59,10 +64,10 @@ function PadButton({ action, label, caption, tone = "", onAction }: PadButtonPro
   );
 }
 
-const RADIUS = 56; // radio del joystick en px
 /** Joystick redondo: caminar, saltar, bloquear y marcar movimientos especiales. */
 function Joystick({ onAction }: TouchControlsProps) {
   const base = useRef<HTMLDivElement>(null);
+  const pointer = useRef<number | null>(null);
   const dirs = useRef({ left: false, right: false, up: false, down: false });
   const [knob, setKnob] = useState({ x: 0, y: 0 });
 
@@ -80,24 +85,24 @@ function Joystick({ onAction }: TouchControlsProps) {
     const scale = el.offsetWidth ? r.width / el.offsetWidth : 1;
     let dx = (e.clientX - (r.left + r.width / 2)) / scale;
     let dy = (e.clientY - (r.top + r.height / 2)) / scale;
+    const radius = el.offsetWidth / 2;
     const len = Math.hypot(dx, dy);
-    if (len > RADIUS) {
-      dx = (dx / len) * RADIUS;
-      dy = (dy / len) * RADIUS;
+    const d = joystickDirections(dx, dy, radius);
+    const travel = radius * .60;
+    if (len > travel) {
+      dx = (dx / len) * travel;
+      dy = (dy / len) * travel;
     }
     setKnob({ x: dx, y: dy });
-    const dead = RADIUS * 0.34;
-    const l = dx < -dead;
-    const rt = dx > dead;
-    const up = dy < -dead;
-    const dn = dy > dead;
-    setDir("left", l);
-    setDir("right", rt);
-    setDir("up", up);
-    setDir("down", dn);
+    setDir("left", d.left);
+    setDir("right", d.right);
+    setDir("up", d.up);
+    setDir("down", d.down);
   };
 
-  const release = () => {
+  const release = (e: ReactPointerEvent) => {
+    if (pointer.current !== e.pointerId) return;
+    pointer.current = null;
     setKnob({ x: 0, y: 0 });
     (["left", "right", "up", "down"] as const).forEach((k) => setDir(k, false));
   };
@@ -105,27 +110,27 @@ function Joystick({ onAction }: TouchControlsProps) {
   return (
     <div
       ref={base}
-      className="relative h-28 w-28 shrink-0 touch-none select-none rounded-full border border-white/20 bg-black/45 shadow-lg backdrop-blur-sm landscape:h-32 landscape:w-32"
+      className="tc-joystick"
+      aria-label="Joystick de ocho direcciones"
       style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
       onPointerDown={(e) => {
         e.preventDefault();
+        if (pointer.current !== null) return;
+        pointer.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
         update(e);
       }}
       onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) update(e);
+        if (pointer.current === e.pointerId && e.currentTarget.hasPointerCapture(e.pointerId)) update(e);
       }}
       onPointerUp={release}
       onPointerCancel={release}
       onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className="absolute left-1/2 top-1 -translate-x-1/2 text-[10px] text-white/40">▲</span>
-      <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-white/40">▼</span>
-      <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-white/40">◀</span>
-      <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-white/40">▶</span>
+      {["↖","↑","↗","←","→","↙","↓","↘"].map((arrow, i) => <span key={arrow} className={`tc-direction tc-direction-${i}`}>{arrow}</span>)}
       <div
-        className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-white/40 bg-red-600 shadow-md landscape:h-14 landscape:w-14"
+        className="tc-knob"
         style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
       />
     </div>
@@ -161,34 +166,31 @@ function dragProps(group: "joy" | "pad", layout: ControlsLayout, onMove?: (l: Co
   };
 }
 
-export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove }: TouchControlsProps) {
+export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, children, inactive = false }: TouchControlsProps) {
   const edit = onMove ? " tc-editable" : "";
   const style = (group: "joy" | "pad") => ({
     transform: `translate(${layout[`${group}X`]}px, ${layout[`${group}Y`]}px) scale(${layout[`${group}Scale`]})`,
-    transformOrigin: group === "joy" ? "bottom left" : "bottom right",
+    transformOrigin: "center",
     opacity: layout.opacity,
   });
   return (
-    <div className="pointer-events-none relative h-36 w-full px-3 pb-2 landscape:h-40 landscape:px-5">
-      {/* Joystick fijo a la esquina inferior izquierda. */}
-      <div className={`pointer-events-auto absolute bottom-3 left-3 landscape:bottom-4 landscape:left-5${edit}`} style={style("joy")} {...dragProps("joy", layout, onMove)}>
-        <Joystick onAction={onAction} />
+    <div className={`tc-shell${children ? " tc-with-arena" : ""}${inactive ? " tc-inactive" : ""}`}>
+      <div className="tc-rail tc-left">
+        <div className={`tc-joy-group${edit}`} style={style("joy")} {...dragProps("joy", layout, onMove)}>
+          <Joystick onAction={onAction} />
+        </div>
       </div>
-
-      {/* Todos los botones quedan juntos en la esquina inferior derecha; ninguno tapa el centro del combate. */}
-      <div className={`pointer-events-auto absolute bottom-2 right-3 flex flex-col items-end gap-2 landscape:bottom-3 landscape:right-5${edit}`} style={style("pad")} {...dragProps("pad", layout, onMove)}>
-        <div className="flex items-center justify-end gap-2">
-          <PadButton action="trans" label="E" caption="Transformar" tone="!rounded-full border-2 !border-slate-300/80 bg-purple-700" onAction={onAction} />
-          <PadButton action="sup" label="F" caption="Poder / Súper" tone="!rounded-full border-2 !border-slate-300/80 bg-cyan-600" onAction={onAction} />
-          <PadButton action="taunt" label="😏" caption="Burla" tone="!rounded-full border-2 !border-amber-200/80 bg-amber-700" onAction={onAction} />
+      {children && <div className="tc-arena">{children}</div>}
+      <div className="tc-rail tc-right">
+        <div className={`tc-pad-group${edit}`} style={style("pad")} {...dragProps("pad", layout, onMove)}>
+          <PadButton action="trans" label="E" caption="Transformar" tone="tc-purple" onAction={onAction} />
+          <PadButton action="sup" label="F" caption="Súper" tone="tc-cyan" onAction={onAction} />
+          <PadButton action="a" label="A" caption="Puño" tone="tc-blue" onAction={onAction} />
+          <PadButton action="b" label="B" caption="Patada" tone="tc-red" onAction={onAction} />
+          <PadButton action="c" label="C" caption="Gancho" tone="tc-amber" onAction={onAction} />
+          <PadButton action="d" label="D" caption="Patada alta" tone="tc-green" onAction={onAction} />
+          <PadButton action="taunt" label="😏" caption="Burla" tone="tc-taunt" onAction={onAction} />
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <PadButton action="a" label="A" caption="Puño" tone="!rounded-full border-4 !border-slate-300/80 bg-blue-600" onAction={onAction} />
-          <PadButton action="b" label="B" caption="Patada" tone="!rounded-full border-4 !border-slate-300/80 bg-red-600" onAction={onAction} />
-          <PadButton action="c" label="C" caption="Gancho" tone="!rounded-full border-4 !border-slate-300/80 bg-amber-500" onAction={onAction} />
-          <PadButton action="d" label="D" caption="Patada alta" tone="!rounded-full border-4 !border-slate-300/80 bg-green-600" onAction={onAction} />
-        </div>
-        <span className="text-right text-[8px] font-bold leading-tight text-white/75">REY DORADO: ↓↘→ + F</span>
       </div>
     </div>
   );

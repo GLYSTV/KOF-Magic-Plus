@@ -1,0 +1,64 @@
+MAGIC BATTLE ARENA · FASE 53
+BROM — JUICIO DEL EMPERADOR Y CONTROLES MÓVILES
+
+INSTALA ESTA ACTUALIZACIÓN (incluye fases 50, 51 y 52).
+1. Guarda una copia de tu proyecto.
+2. Extrae el ZIP en la raíz del repositorio original: mezcla la carpeta
+   kof-arcade y acepta reemplazar los archivos existentes.
+   Si usas el flujo GitHub que descomprime el ZIP, utiliza el nombre
+   KOF-Magic-Plus.zip en la raíz y ejecuta Actions > Descomprimir > Run workflow.
+3. Recompila y publica. Espera el despliegue de GitHub Pages.
+4. Abre el juego otra vez. En la parte de abajo del combate debe decir Fase 53.
+   Si no aparece, todavía no se ha cargado la actualización.
+   Para partidas Wi-Fi, ambos jugadores deben usar la misma compilación.
+
+CONTROLES MÓVILES
+- En horizontal, el joystick y los botones están en paneles laterales que
+  NO se superponen al escenario. Los menús y datos de entrenamiento están
+  abajo. En vertical, los controles quedan debajo del escenario.
+- Joystick más grande, con ocho sectores angulares, perilla y flechas
+  visibles. Se pueden manejar dirección y golpe con dos dedos.
+- A = puño; B = patada; C = gancho; D = patada alta.
+  E = transformación cuando está lista (con su barra propia).
+  F = poder/súper/desesperación según la energía.
+- El diseño de controles se restablece a los nuevos valores al instalar
+  la fase. Puedes ajustar su tamaño y posición desde Pausa > Controles.
+
+BROM: COMANDOS (mirando hacia la derecha; invierte las flechas horizontales
+si mira hacia la izquierda). Mueve el joystick con el pulgar izquierdo y
+pulsa el botón con el derecho en la última dirección.
+  ↓ ↘ → + A     Puño del Abismo
+  ↓ ↙ ← + A     Furia de los Nudillos
+  ↓ ↘ → + B     Esfera de Condenación (1 barra)
+  ↓ ↙ ← + B     Embestida del Tirano
+  → ↓ ↘ + A     Ruptura Infernal
+  → ↓ ↘ + B     Rodilla del Emperador
+  ↓ ↘ → ↓ ↘ → + A  Cólera Carmesí (1 barra)
+  ↓ ↙ ← ↓ ↙ ← + A  Juicio del Emperador (2 barras)
+  F                    Acceso rápido a Juicio con 2 barras
+Si está transformado, el Juicio es gratis una vez mediante F o doble media luna atrás + A.
+A/C también sirve para los comandos de puño; B/D para los de patada.
+Cada luchador conserva sus poderes y sus requisitos; la doble media luna
+con A/C también activa su súper/desesperación, no el poder de Brom.
+
+PRUEBA EL JUICIO
+Entrenamiento > Brom > elige rival > empieza. Ahora la práctica de Brom
+empieza a corta distancia; Reiniciar práctica deja al rival cerca y
+recarga las barras. Espera a que termine la presentación y pulsa F una vez.
+El primer golpe debe entrar contra un rival de pie que no se esté
+defendiendo. El resto sale solo: 5 golpes físicos, elevación, caída,
+mareo con estrellas y Rayo del Abismo. El contador debe mostrar 6 golpes.
+Se amplió un poco el alcance y se amortiguó la pérdida de F al final de
+la recuperación. No es un ataque inevitable: puede fallar o bloquearse.
+No se cambió el daño total de la desesperación (25% de la vida máxima
+antes de reducciones).
+
+VERIFICACIÓN
+- 20 pruebas previas de combate, 12 de la secuencia de Juicio,
+  14 del render simulado y 14 nuevas pruebas de controles, incluidas
+  entradas táctiles simuladas con InputManager y combinación simultánea.
+- Vite build correcto. TypeScript conserva siete diagnósticos preexistentes
+  en render.ts/sound.ts; no hay diagnósticos nuevos.
+- No se pudo ejecutar un navegador real (binario Chromium ausente);
+  el diseño visual y el multitáctil físico todavía necesitan comprobación
+  en tu Android. No se publicó directamente en GitHub Pages.

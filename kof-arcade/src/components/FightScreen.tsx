@@ -354,9 +354,8 @@ export default function FightScreen({
   const currentChar = engineRef.current?.fighters[me].char ?? config.teams[me][0];
   const moves = showMoves ? moveList(currentChar) : [];
 
-  return (
-    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
-      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
+  const arena = (
+      <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("mobile-combat-arena landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
         <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
 
         {net && winner === null && (
@@ -433,8 +432,18 @@ export default function FightScreen({
         )}
       </div>
 
+  );
+
+  return (
+    <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("fight-mobile landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
+      {isTouch ? (
+        <TouchControls onAction={handleAction} layout={layout} inactive={winner !== null} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1}>
+          {arena}
+        </TouchControls>
+      ) : arena}
+
       {mode === "entrenamiento" && winner === null && (
-        <div className="flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/20 bg-zinc-900/90 px-3 py-2 text-xs sm:text-sm">
+        <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/20 bg-zinc-900/90 px-3 py-2 text-xs sm:text-sm ${full("mobile-training-bar")}`}>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-200">
             <span><b className="text-cyan-300">COMBO</b> {trainingStats.hits} golpes</span>
             <span><b className="text-amber-300">DAÑO</b> {trainingStats.damage}</span>
@@ -457,13 +466,7 @@ export default function FightScreen({
 
       {editingControls && winner === null && <ControlsEditor layout={layout} onChange={changeLayout} onClose={() => setEditingControls(false)} />}
 
-      {isTouch && winner === null && !editingControls && (
-        <div className="w-full max-w-[960px] landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:z-20 landscape:max-w-none landscape:opacity-95">
-          <TouchControls onAction={handleAction} layout={layout} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} />
-        </div>
-      )}
-
-      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("justify-center landscape:absolute landscape:left-1/2 landscape:top-[20%] landscape:z-10 landscape:w-max landscape:-translate-x-1/2 landscape:scale-75 landscape:opacity-45")}`}>
+      <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-3 ${full("mobile-fight-toolbar")}`}>
         <div className="flex items-center gap-2">
           <button type="button" className={SECONDARY_BTN} onClick={onMenu}>
             ← Menú
@@ -487,6 +490,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
+        {isTouch && winner === null && <span className="mobile-build-label">Fase 53</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

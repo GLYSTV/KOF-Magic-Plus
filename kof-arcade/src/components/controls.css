@@ -10,3 +10,49 @@
 .ce-controls{position:absolute;left:0;right:0;bottom:0}
 .tc-editable{cursor:move;touch-action:none;outline:2px dashed #ffc928;outline-offset:4px;border-radius:14px}
 .tc-editable>*{pointer-events:none}
+
+/* Fase 53: zonas de control fuera del lienzo, no encima de los luchadores. */
+.tc-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;gap:6px;align-items:center;justify-items:center;touch-action:none;min-width:0}
+.tc-rail{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;padding:5px;box-sizing:border-box}
+.tc-left{grid-column:1;grid-row:2}
+.tc-right{grid-column:2;grid-row:2}
+.tc-arena{grid-column:1/-1;grid-row:1;width:100%;min-width:0;min-height:0;display:flex;justify-content:center;align-items:center}
+.tc-joystick{position:relative;width:clamp(142px,38vw,174px);aspect-ratio:1;border-radius:50%;border:2px solid #64758f;background:radial-gradient(circle,#293751 5%,#11192b 62%,#090e18 100%);box-shadow:inset 0 0 0 5px #182236,0 3px 9px #0008;touch-action:none;user-select:none}
+.tc-direction{position:absolute;color:#dce8f8;font-size:19px;font-weight:800;line-height:1;transform:translate(-50%,-50%);pointer-events:none}
+.tc-direction-0{left:19%;top:19%}.tc-direction-1{left:50%;top:8%}.tc-direction-2{left:81%;top:19%}.tc-direction-3{left:8%;top:50%}.tc-direction-4{left:92%;top:50%}.tc-direction-5{left:19%;top:81%}.tc-direction-6{left:50%;top:92%}.tc-direction-7{left:81%;top:81%}
+.tc-knob{position:absolute;left:50%;top:50%;width:49%;aspect-ratio:1;border-radius:50%;border:2px solid #ff929d;background:radial-gradient(circle at 36% 28%,#ff6676,#cb1529 62%,#730c17);box-shadow:0 3px 8px #0009;pointer-events:none}
+.tc-pad-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;touch-action:none;max-width:100%}
+.tc-button{display:flex;flex-direction:column;justify-content:center;align-items:center;width:clamp(54px,16vw,72px);height:clamp(50px,14vw,65px);border:2px solid #a5b3c8;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff35;line-height:1;touch-action:none;user-select:none}
+.tc-button>span:first-child{font-size:21px}.tc-button>span:last-child{font-size:8px;font-weight:750;letter-spacing:0;white-space:nowrap;color:#fff}
+.tc-purple{background:#7934c0}.tc-cyan{background:#087b94}.tc-blue{background:#205bcd}.tc-red{background:#c32638}.tc-amber{background:#996118}.tc-green{background:#148044}
+.tc-taunt{grid-column:1/-1;width:100%;height:27px;flex-direction:row;gap:5px;background:#282331;border-color:#6e5d72}.tc-taunt>span:first-child{font-size:14px}
+.mobile-build-label{font-size:10px;color:#94a3b8;white-space:nowrap}
+@media (orientation:landscape){
+  .fight-mobile{display:flex!important;justify-content:flex-start!important;padding:0!important;background:#080b12}
+  .fight-mobile>.tc-with-arena{flex:1;min-height:0;grid-template-columns:clamp(114px,19vw,170px) minmax(0,1fr) clamp(112px,19vw,166px);grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch}
+  .tc-shell:not(.tc-with-arena){grid-template-columns:clamp(114px,19vw,170px) minmax(0,1fr) clamp(112px,19vw,166px);grid-template-rows:1fr;align-items:center}
+  .tc-left{grid-column:1;grid-row:1}.tc-right{grid-column:3;grid-row:1}.tc-arena{grid-column:2;grid-row:1;overflow:hidden}
+  .tc-with-arena .tc-rail{overflow:hidden;background:linear-gradient(#141b2a,#080b12);border-inline:1px solid #27344b}
+  .tc-rail{padding:4px}
+  .tc-joy-group{width:100%;display:flex;justify-content:center}
+  .tc-joystick{width:min(100%,clamp(114px,19vw,162px));max-height:calc(100dvh - 70px)}
+  .tc-pad-group{gap:4px;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;justify-items:center}
+  .tc-button{width:100%;height:clamp(39px,16dvh,56px);max-width:74px}
+  .tc-taunt{height:24px;max-width:none}
+  .mobile-combat-arena{height:100%;width:100%;flex:1;min-width:0;min-height:0}
+  .mobile-fight-toolbar,.mobile-training-bar{flex:none;min-height:0;padding:3px 7px!important;gap:5px!important;max-width:none!important;border-radius:0!important}
+  .mobile-fight-toolbar{justify-content:center!important;font-size:11px!important;background:#101723}
+  .mobile-fight-toolbar>div{gap:4px!important}
+  .mobile-fight-toolbar button,.mobile-training-bar button{padding:3px 7px!important;border-radius:5px!important;font-size:11px!important;line-height:1.15}
+  .mobile-training-bar{font-size:10px!important;flex-wrap:nowrap!important}
+  .mobile-training-bar>div{gap:4px 10px!important}
+}
+.tc-inactive .tc-rail{visibility:hidden;pointer-events:none}
+/* Solo los mandos cancelan el desplazamiento táctil; la lista de movimientos
+   y los menús sobre la arena pueden seguir desplazándose verticalmente. */
+.tc-shell{touch-action:auto}
+.tc-rail{touch-action:none}
+@media (orientation:landscape){
+ .fight-mobile>.tc-inactive .tc-rail{display:none}
+ .fight-mobile>.tc-inactive .tc-arena{grid-column:1/-1}
+}
