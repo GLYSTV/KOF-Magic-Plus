@@ -3,7 +3,7 @@ import type { Fighter, Projectile } from "./fighter";
 import { GROUND_Y } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
-type Beast = "dragon" | "fenix" | "lobo" | "espada" | "titan" | "parca";
+type Beast = "dragon" | "fenix" | "lobo" | "espada" | "titan" | "portal" | "sombra";
 
 const GROUPS: Record<Beast, string[]> = {
   dragon: ["Rey Aldric", "Samurai Hideo", "Maestra Carmesí", "Guerrero Cósmico", "Rey Dorado", "Reina del Hielo"],
@@ -11,7 +11,9 @@ const GROUPS: Record<Beast, string[]> = {
   lobo: ["Vel", "Ryn", "Torbellino", "Arquero Verde", "Kunoichi Serena"],
   espada: ["Arcángel Celestial", "Caballero de la Luz", "Espadachín Valiente"],
   titan: ["Titán Esmeralda", "Dios del Trueno", "Cyra"],
-  parca: ["Rey Oscuro", "Sombra Letal", "Asesino Sombrío"],
+  portal: ["Rey Oscuro"],
+  // Pantera y cuervo conservan sus imágenes.
+  sombra: ["Sombra Letal", "Asesino Sombrío"],
 };
 
 /** Imagen opcional: public/powers/rey-aldric.png (mirando a la derecha, fondo transparente). */
@@ -116,23 +118,48 @@ function beast(ctx: Ctx, kind: Beast, color: string, t: number) {
     shape(ctx, [85 + reach, -65, 155 + reach, -55, 165 + reach, -10, 140 + reach, 25, 85 + reach, 15], skin, color);
     for (let i = 0; i < 3; i++) shape(ctx, [150 + reach, -48 + i * 22, 172 + reach, -42 + i * 22, 150 + reach, -30 + i * 22], color, "#000");
   } else {
-    shape(ctx, [-30, -105, 45, -85, 70, -20, 40, 0, 75, 100, 25, 70, 0, 120, -25, 75, -80, 105 + flap * 8, -130, 40, -70, -20, -65, -75], "#0a0610", color);
-    shape(ctx, [-12, -75, 25, -78, 48, -55, 45, -30, 25, -22, 22, -5, -5, -10, -10, -30, -28, -48], "#d8d0bd", "#000");
-    eye(ctx, 2, -48);
-    eye(ctx, 33, -48);
-    ctx.strokeStyle = "#6b4a2a";
-    ctx.lineWidth = 8;
+    // Portal violeta que lanza rayos hacia delante.
+    ctx.shadowColor = "#a855f7";
+    ctx.shadowBlur = 28;
+    const core = ctx.createRadialGradient(-30, 0, 5, -30, 0, 110);
+    core.addColorStop(0, "#f5e9ff");
+    core.addColorStop(0.35, "#9333ea");
+    core.addColorStop(1, "rgba(30,0,60,0.15)");
+    ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.moveTo(40, 80);
-    ctx.lineTo(100, -115);
-    ctx.stroke();
-    shape(ctx, [100, -118, 145, -100, 170, -45, 130, -82, 93, -96], "#cfd8e8", color);
+    ctx.ellipse(-30, 0, 75, 120, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 4; i++) {
+      const a = t * (i % 2 ? -5 : 4) + i * 1.6;
+      ctx.strokeStyle = i % 2 ? "#e9d5ff" : "#a855f7";
+      ctx.beginPath();
+      ctx.ellipse(-30, 0, 80 - i * 14, 125 - i * 22, 0, a, a + Math.PI * 1.4);
+      ctx.stroke();
+    }
+    ctx.lineCap = "round";
+    for (let b = 0; b < 4; b++) {
+      const path: number[] = [];
+      for (let k = 0; k <= 7; k++) {
+        const jitter = k === 0 ? 0 : Math.sin(Math.floor(t * 18) * 7.3 + b * 4.1 + k * 2.7) * 24;
+        path.push(-20 + k * 28, (b - 1.5) * k * 12 + jitter);
+      }
+      for (const [width, color] of [[11, "#7e22ce"], [3, "#ffffff"]] as const) {
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        for (let k = 0; k < path.length; k += 2) ctx.lineTo(path[k], path[k + 1]);
+        ctx.stroke();
+      }
+    }
+    ctx.shadowBlur = 0;
   }
 }
 
 function summon(ctx: Ctx, f: Fighter, x: number, y: number, dir: number, scale: number, alpha: number, t: number) {
-  const img = customImage(f.char.name);
-  const kind = (Object.keys(GROUPS) as Beast[]).find((k) => GROUPS[k].includes(f.char.name)) ?? "parca";
+  const kind = (Object.keys(GROUPS) as Beast[]).find((k) => GROUPS[k].includes(f.char.name)) ?? "portal";
+  // El portal se dibuja por código: no usa las imágenes antiguas.
+  const img = kind === "portal" ? null : customImage(f.char.name);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir * scale, scale);
@@ -152,7 +179,7 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
     if (!fx.ult || fx.t > 0.85) continue;
     const i = fighters.findIndex((f) => f.char.name === fx.who);
     const f = fighters[i];
-    if (!f || (f.char.id === "f2" || f.char.id==="f1")) continue;
+    if (!f || f.char.id === "f2") continue;
     const k = fx.t / 0.85;
     const alpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 2.2) * 0.9;
     summon(ctx, f, fx.x + f.facing * (-30 + k * 50), GROUND_Y - 175 - k * 20, f.facing, 1.05 + k * 0.3, alpha, t);
@@ -162,14 +189,14 @@ export function drawImpactSummons(ctx: Ctx, fighters: Fighter[], effects: Array<
 export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projectile[], t: number) {
   // Súper a distancia: la criatura es el propio disparo.
   for (const p of projectiles) {
-    if ((fighters[p.owner].char.id === "f2" || fighters[p.owner].char.id==="f1") || p.move.cost < 200 || !p.move.projectile) continue;
+    if (fighters[p.owner].char.id === "f2" || p.move.cost < 200 || !p.move.projectile) continue;
     const scale = Math.min(1.2, 0.7 + p.age);
     summon(ctx, fighters[p.owner], p.x, GROUND_Y - Math.max(p.height, 80), p.dir, scale, 1, t);
   }
   // Carga y súper cuerpo a cuerpo: la criatura surge detrás y ataca.
   for (const f of fighters) {
     const m = f.move;
-    if ((f.char.id === "f2" || f.char.id==="f1") || !m || m.cost < 200) continue;
+    if (f.char.id === "f2" || !m || m.cost < 200) continue;
     const charge = Math.min(1, f.moveTime / m.startup);
     const after = f.moveTime - m.startup;
     if (m.kind === "projectile" && after >= 0) continue;
@@ -177,14 +204,4 @@ export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projecti
     const fade = after > m.active ? Math.max(0, 1 - (after - m.active) / 0.4) : 1;
     summon(ctx, f, f.x + f.facing * push, f.y - 130, f.facing, 0.5 + charge * 0.6, charge * fade * 0.93, t);
   }
-}
-
-/** Mouth is the collision anchor; body trails behind the moving target. */
-export function drawAldricDragonSprite(ctx:Ctx,x:number,y:number,dir:1|-1,angle:number,scale:number,alpha:number,t:number){
-  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.rotate(angle);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
-  const img=customImage("Rey Aldric");
-  ctx.shadowColor="#27aaff";ctx.shadowBlur=15;
-  if(img)ctx.drawImage(img,-270,-55,304,152);
-  else {ctx.translate(-115,0);ctx.scale(.8,.8);beast(ctx,"dragon","#51bdff",t);}
-  ctx.restore();
 }
