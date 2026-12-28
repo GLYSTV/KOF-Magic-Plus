@@ -58,7 +58,9 @@ function Overlay({ children }: { children: ReactNode }) {
   );
 }
 
-const COMBO_GUIDES = [
+type Combo = { name: string; ids: string[]; keys: string[] };
+
+const COMBO_GUIDES: Combo[] = [
   { name: "Fácil", ids: ["jab", "hook", "heavyKick"], keys: ["A", "C", "D"] },
   { name: "Completo", ids: ["jab", "kick", "hook", "heavyKick"], keys: ["A", "B", "C", "D"] },
   { name: "Aéreo (salta)", ids: ["airPunch", "airKick", "airHeavyKick"], keys: ["A", "B", "D"] },
@@ -66,8 +68,8 @@ const COMBO_GUIDES = [
 ];
 
 /** Marca en verde cada paso acertado; al tocarla cambia de combo. */
-function ComboGuide({ index, done, onNext }: { index: number; done: string[]; onNext: () => void }) {
-  const combo = COMBO_GUIDES[index];
+function ComboGuide({ combos, index, done, onNext }: { combos: Combo[]; index: number; done: string[]; onNext: () => void }) {
+  const combo = combos[index % combos.length];
   let step = 0;
   while (step < combo.ids.length && done[step] === combo.ids[step]) step++;
   return (
@@ -111,6 +113,7 @@ export default function FightScreen({
   const [showMoves, setShowMoves] = useState(false);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
   const [guide, setGuide] = useState(0);
+  const [ownCombo, setOwnCombo] = useState<Combo | null>(null);
   const [comboMoves, setComboMoves] = useState<string[]>([]);
   const [layout, setLayout] = useState(loadLayout);
   const [editingControls, setEditingControls] = useState(false);
@@ -259,6 +262,12 @@ export default function FightScreen({
       const engine = engineRef.current;
       if (!engine) return;
       setComboMoves([...engine.comboMoves[0]]);
+      const sig = engine.fighters[0].char.signature;
+      setOwnCombo(sig ? {
+        name: "Propio",
+        ids: sig.finisher ? [...sig.ids, sig.finisher.id] : sig.ids,
+        keys: sig.finisher ? [...sig.keys, sig.finisher.input] : sig.keys,
+      } : null);
       setTrainingStats({
         hits: engine.comboHits[0],
         damage: Math.round(engine.comboDamage[0]),
@@ -477,7 +486,7 @@ export default function FightScreen({
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
           </div>
-          <ComboGuide index={guide} done={comboMoves} onNext={() => setGuide((guide + 1) % COMBO_GUIDES.length)} />
+          <ComboGuide combos={ownCombo ? [ownCombo, ...COMBO_GUIDES] : COMBO_GUIDES} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} />
           <div className="flex shrink-0 items-center gap-1">
           <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
             onClick={()=>{const e=engineRef.current;if(e)e.setTrainingLowHealth(!e.trainingLowHealth);}}>Vida MAX2</button>
