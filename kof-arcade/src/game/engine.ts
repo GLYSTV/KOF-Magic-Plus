@@ -91,6 +91,9 @@ export class FightEngine {
   /** Hits and damage of the combo each side is currently landing. */
   comboHits: [number, number] = [0, 0];
   comboDamage: [number, number] = [0, 0];
+  /** Técnicas acertadas en el combo actual (guía de Entrenamiento). */
+  comboMoves: [string[], string[]] = [[], []];
+  private comboMoveKey: [string, string] = ["", ""];
   comboShow: [number, number] = [0, 0];
   /** Survival mode: opponents beaten so far. */
   wins = 0;
@@ -173,6 +176,8 @@ export class FightEngine {
     this.popups = [];
     this.comboHits = [0, 0];
     this.comboDamage = [0, 0];
+    this.comboMoves = [[], []];
+    this.comboMoveKey = ["", ""];
     this.comboShow = [0, 0];
     this.timeLeft = ROUND_TIME;
     this.phase = "fight";
@@ -215,6 +220,8 @@ export class FightEngine {
     this.battle += 1;
     this.comboHits = [0, 0];
     this.comboDamage = [0, 0];
+    this.comboMoves = [[], []];
+    this.comboMoveKey = ["", ""];
     this.comboShow = [0, 0];
     this.popups = [];
     this.message = this.battleLabel();
@@ -570,6 +577,8 @@ export class FightEngine {
       if (fresh) {
         this.comboHits[attIdx] = 0;
         this.comboDamage[attIdx] = 0;
+        this.comboMoves[attIdx] = [];
+        this.comboMoveKey[attIdx] = "";
       }
       const n = this.comboHits[attIdx];
       const comboScale = move.cost > 0 ? Math.max(0.6, 1 - 0.05 * n) : Math.max(0.35, 1 - 0.1 * n);
@@ -594,6 +603,12 @@ export class FightEngine {
       if (this.config.training && def.hp < 1) def.hp = 1;
       this.comboHits[attIdx] = n + 1;
       this.comboDamage[attIdx] += dmg;
+      // Un ataque de varios impactos cuenta como un solo paso.
+      const stepKey = `${move.id}:${att.moveSerial}`;
+      if (stepKey !== this.comboMoveKey[attIdx]) {
+        this.comboMoveKey[attIdx] = stepKey;
+        this.comboMoves[attIdx].push(move.button === "super" ? "super" : move.id);
+      }
       this.comboShow[attIdx] = 1.6;
       // Celebrate combo milestones without interrupting combat.
       const comboCount = this.comboHits[attIdx];
