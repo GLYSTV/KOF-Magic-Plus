@@ -25,19 +25,22 @@ export const BROM_STRIKES: readonly BromStrikePose[] = [
   "uppercut","punch","knee","hook","kick",
 ];
 const interval=.20;
+const beamHit=6.65;
+/** Mayor peso en el remate, sin aumentar el daño total de cada nivel. */
+export const BROM_BEAM_WEIGHT=.60;
 export const BROM_SEQUENCE = {
   physicalHits: BROM_STRIKES.length,
-  hits: [...BROM_STRIKES.map((_,i)=>i*interval),6.42],
+  hits: [...BROM_STRIKES.map((_,i)=>i*interval),beamHit],
   launch:20*interval,
   lastStrike:24*interval,
   land:5.44,
-  beamStart:6.20,
-  beamHit:6.42,
-  beamEnd:6.93,
-  end:7.19,
+  beamStart:6.40,
+  beamHit,
+  beamEnd:8.06,
+  end:8.34,
 } as const;
 export function bromSequenceDamage(maxHp: number, hit: number, fraction = MAX_POWER_DAMAGE): number {
-  const weight=hit<0?0:hit<BROM_STRIKES.length?.60/BROM_STRIKES.length:hit===BROM_STRIKES.length?.40:0;
+  const weight=hit<0?0:hit<BROM_STRIKES.length?(1-BROM_BEAM_WEIGHT)/BROM_STRIKES.length:hit===BROM_STRIKES.length?BROM_BEAM_WEIGHT:0;
   return fraction * maxHp * weight;
 }
 export function bromStrikeIndex(time:number):number {

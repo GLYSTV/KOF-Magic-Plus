@@ -24,7 +24,6 @@ function makeCanvas(w: number, h: number): HTMLCanvasElement {
 }
 
 let vignetteCanvas: HTMLCanvasElement | null = null;
-let grainCanvas: HTMLCanvasElement | null = null;
 
 function getVignette(): HTMLCanvasElement {
   if (vignetteCanvas) return vignetteCanvas;
@@ -42,25 +41,7 @@ function getVignette(): HTMLCanvasElement {
   return c;
 }
 
-function getGrain(): HTMLCanvasElement {
-  if (grainCanvas) return grainCanvas;
-  const size = 256;
-  const c = makeCanvas(size, size);
-  const g = c.getContext("2d");
-  if (g) {
-    const img = g.createImageData(size, size);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255;
-      img.data[i] = v;
-      img.data[i + 1] = v;
-      img.data[i + 2] = v;
-      img.data[i + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-  }
-  grainCanvas = c;
-  return c;
-}
+
 
 /** Cinematic finishing: cooler shadows, desaturation, film grain and vignette. */
 function postFX(ctx: Ctx, e: FightEngine, time: number) {

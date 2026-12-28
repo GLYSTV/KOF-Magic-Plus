@@ -31,7 +31,7 @@
 .tc-button>span:first-child{font-size:21px}.tc-button>span:last-child{font-size:8px;font-weight:750;letter-spacing:0;white-space:nowrap;color:#fff}
 .tc-purple{background:#7934c0}.tc-cyan{background:#087b94}.tc-blue{background:#205bcd}.tc-red{background:#c32638}.tc-amber{background:#996118}.tc-green{background:#148044}
 .tc-taunt{background:#5e4814;border-color:#d4b567}
-.mobile-build-label{font-size:10px;color:#94a3b8;white-space:nowrap}
+.mobile-build-label{font-size:11px;font-weight:800;color:#9ce1ef;white-space:nowrap}
 @media (orientation:landscape){
   .fight-mobile{display:flex!important;justify-content:flex-start!important;padding:0!important;background:#080b12}
   .fight-mobile>.tc-with-arena{flex:1;min-height:0;grid-template-columns:clamp(114px,19vw,170px) minmax(0,1fr) clamp(112px,19vw,166px);grid-template-rows:minmax(0,1fr) auto;gap:0;align-items:stretch}

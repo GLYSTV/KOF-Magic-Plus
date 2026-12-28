@@ -177,8 +177,11 @@ export class FightEngine {
     this.timeLeft = ROUND_TIME;
     this.phase = "fight";
     this.phaseTime = 0;
-    this.message = "PRÁCTICA REINICIADA";
-    this.messageSub = "Vida y energía restauradas";
+    // El marcador y las barras ya confirman el reinicio. No cubrir el combate.
+    this.message = "";
+    this.messageSub = "";
+    this.shake = 0; this.flashTime = 0; this.finisher = null;
+    a.presenting = b.presenting = false;
     this.matchWinner = null;
     this.roundWinner = null;
     this.paused = false;
@@ -255,7 +258,7 @@ export class FightEngine {
     if (this.finisher) this.finisher.time += dt;
     this.flashTime = Math.max(0, this.flashTime - dt);
     for (const e of this.effects) e.t += dt;
-    this.effects = this.effects.filter((e) => e.t < (e.ult ? 0.85 : 0.5));
+    this.effects = this.effects.filter((e) => e.t < (e.kind==="bromBlast" ? 1.45 : e.kind==="bromEclipse" ? 1.18 : e.ult ? 0.85 : 0.5));
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 0.9);
     for (const i of [0, 1] as const) this.comboShow[i] = Math.max(0, this.comboShow[i] - dt);
@@ -677,7 +680,7 @@ export class FightEngine {
     const targetX = clampX(def.x);
     const startX = clampX(targetX - dir * 72);
     const landingX = clampX(targetX + dir * 112);
-    const firingX = clampX(landingX - dir * 220);
+    const firingX = clampX(landingX - dir * 288);
     this.bromDesperation = {attacker, dir, move, time:0, hits:1, startX, targetX, landingX, firingX, reduction};
     this.comboHits[attacker] = 1;
     this.comboDamage[attacker] = firstDamage;
@@ -707,15 +710,16 @@ export class FightEngine {
     const retreat = k((t-lastStrike-.10)/(land-lastStrike-.10));
     const drift = k((t-launch)/(lastStrike-launch));
     const knock = k((t-beamHit)/(end-beamHit));
+    const knockTravel = 1-Math.pow(1-knock,2.6);
     const strike = BROM_STRIKES[bromStrikeIndex(t)];
     const targetNear = clampX(seq.targetX + seq.dir*32*k(t/launch));
     const nextTarget = lerp(targetNear,seq.landingX,drift);
     // Golpes terrestres, elevación y cuatro contactos aéreos. Antes del
     // rayo, el rival vuelve exactamente al suelo y permanece DE PIE.
     def.x = t < launch ? targetNear : t < land ? nextTarget
-      : t < beamHit ? seq.landingX : clampX(seq.landingX + seq.dir*145*knock);
+      : t < beamHit ? seq.landingX : clampX(seq.landingX + seq.dir*226*knockTravel);
     def.y = t < launch ? GROUND_Y : t < land ? GROUND_Y - 126*4*air*(1-air)
-      : t < beamHit ? GROUND_Y : GROUND_Y - 72*Math.sin(Math.PI*knock);
+      : t < beamHit ? GROUND_Y : GROUND_Y - 112*Math.sin(Math.PI*knock);
     const local=t-BROM_SEQUENCE.hits[bromStrikeIndex(t)];
     const recoil=t<=lastStrike+.12?Math.max(0,Math.min(1,local/.115))*9:0;
     const closeX=clampX(def.x-seq.dir*(bromStrikeGap(strike)+recoil));
@@ -730,7 +734,7 @@ export class FightEngine {
     // Mantener de pie y aturdido al aterrizar; luego se derriba con el rayo.
     def.stun = 1; def.downPending = false;
     def.bromDizzy = t >= BROM_SEQUENCE.land && t < BROM_SEQUENCE.beamHit;
-    def.downTimer = t >= BROM_SEQUENCE.beamHit ? .9 : 0;
+    def.downTimer = t >= BROM_SEQUENCE.beamHit && knock>.86 ? .9 : 0;
     if (prev < BROM_SEQUENCE.land && t >= BROM_SEQUENCE.land) {
       this.popups.push({x:def.x,y:def.y-166,t:0,text:"¡MAREADO!",color:"#ffe395"});
       this.shake = Math.max(this.shake,7);
@@ -749,8 +753,8 @@ export class FightEngine {
       this.comboDamage[seq.attacker] += hp-def.hp;
       this.comboShow[seq.attacker] = 1.6;
       def.flash = .12;
-      this.shake = Math.max(this.shake,last?21:3.5);
-      this.hitstop = last?.13:.038;
+      this.shake = Math.max(this.shake,last?32:3.5);
+      this.hitstop = last?.16:.038;
       this.onSound?.(last?"bromBlast":"hit",att.char.id,last?2:1);
       const attack = BROM_STRIKES[hit];
       const contactHeight=last?84:attack==="knee"?62:attack==="kick"?96:attack==="uppercut"?105:attack==="hook"?103:87;
@@ -759,11 +763,12 @@ export class FightEngine {
         // Segunda capa exclusivamente visual: una detonación fija, no
         // otro golpe. El contador y el daño conservan 26 contactos.
         this.effects.push({x:seq.landingX,y:GROUND_Y-84,t:0,kind:"bromBlast",who:att.char.name,color:"#ff3159",ult:true});
-        this.flashTime=Math.max(this.flashTime,.21);this.flashColor="#ff628b";
+        this.flashTime=Math.max(this.flashTime,.24);this.flashColor="#ffb09a";
       }
       def.gainPower(.6);
       def.gainTrans(.6);
     }
+    if(t>=beamHit && t<BROM_SEQUENCE.beamEnd-.28) this.shake=Math.max(this.shake,9*(1-k((t-beamHit)/(BROM_SEQUENCE.beamEnd-beamHit))));
     att.pose = lerpPose(att.pose,targetPose(att),Math.min(1,dt*24));
     def.pose = lerpPose(def.pose,targetPose(def),Math.min(1,dt*24));
     this.comboShow[seq.attacker] = Math.max(this.comboShow[seq.attacker], .25);

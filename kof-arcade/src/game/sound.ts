@@ -206,10 +206,11 @@ export class ArcadeSound {
     try{
       const ctx=(this.context??=audioContext());
       if(ctx.state==="suspended")void ctx.resume();
-      const now=ctx.currentTime,len=eclipse?.44:.55;
+      const now=ctx.currentTime,len=eclipse?.65:1.18;
       const out=bus("sfx");
-      this.fx(eclipse?138:105,36,len,"triangle",.26);
-      this.fx(eclipse?490:210,eclipse?82:48,.19,"sawtooth",.085);
+      this.fx(eclipse?138:96,32,len,"triangle",.29);
+      if(!eclipse)this.fx(62,28,.85,"sine",.25);
+      this.fx(eclipse?490:280,eclipse?82:43,eclipse?.23:.37,"sawtooth",.10);
       const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate);
       const data=buffer.getChannelData(0);
       for(let i=0;i<data.length;i++){

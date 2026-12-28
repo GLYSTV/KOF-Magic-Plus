@@ -92,7 +92,7 @@ test("Interrumpir Eclipse antes de soltarlo cancela la detonación",()=>{
 test("Determinismo de Eclipse y protocolo nuevo",()=>{
   const x=arena(),y=arena();x.eclipse();y.eclipse();
   for(let i=0;i<140;i++){x.tick();y.tick();assert.equal(stateHash(x.e),stateHash(y.e));}
-  assert.equal(PROTOCOL,7);
+  assert.equal(PROTOCOL,8);
 });
 test("Las detonaciones emiten un evento de audio exclusivo una sola vez",()=>{
   const e=arena(),sounds:string[]=[];e.e.onSound=k=>sounds.push(k);e.eclipse();e.wait(()=>!!e.explosion());e.tick(30);

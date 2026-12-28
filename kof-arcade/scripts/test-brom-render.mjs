@@ -98,21 +98,23 @@ test("La secuencia alterna puño, rodilla, garra, patada, ascenso, carga y rayo"
 setQuality("low");
 const rival={...fighter,char:CHARACTERS.find(c=>c.id==="f13"),x:610,y:440,facing:-1,bromDizzy:true};
 const drawing={...fighter,x:360,y:440,bromCinematicPose:"charge"};
-const e={fighters:[drawing,rival],projectiles:[],effects:[],bromDesperation:{attacker:0,dir:1,time:5.7}};
+const e={fighters:[drawing,rival],projectiles:[],effects:[],bromDesperation:{attacker:0,dir:1,time:5.7,landingX:rival.x}};
 let currentPath=[],strokes=[],fills=[];
 const visualCtx=new Proxy({
   beginPath(){currentPath=[];},lineTo(x,y){currentPath.push([x,y]);},moveTo(x,y){currentPath.push([x,y]);},
   stroke(){strokes.push([...currentPath]);},fill(){fills.push(this.fillStyle);},
-  createRadialGradient(){return {addColorStop(){}};}
+  createRadialGradient(){return {addColorStop(){}};},createLinearGradient(){return {addColorStop(){}};}
 },{get(target,key){return target[key]??(()=>{});}});
 test("La carga no dibuja un rayo hasta después del aterrizaje",()=>{
   strokes=[];drawBackFx(visualCtx,e,5.7);
   assert(strokes.length>0 && strokes.every(path=>path.every(([x])=>x<530)));
 });
 test("El haz de energía se extiende hasta el rival al llegar",()=>{
-  e.bromDesperation.time=6.44;drawing.bromCinematicPose="beam";strokes=[];
-  drawBackFx(visualCtx,e,6.44);
-  assert(strokes.some(path=>path.some(([x])=>x===rival.x)&&path.some(([x])=>x===drawing.x+54)));
+  e.bromDesperation.time=6.65;drawing.bromCinematicPose="beam";strokes=[];
+  drawBackFx(visualCtx,e,6.65);
+  const span=rival.x-(drawing.x+56);
+  // El nuevo haz se dibuja en coordenadas locales del emisor.
+  assert(strokes.some(path=>path.some(([x])=>Math.abs(x-span)<1e-6)&&path.some(([x])=>x===0)));
 });
 test("Las estrellas amarillas se dibujan solo cuando el rival está mareado",()=>{
   fills=[];drawFrontFx(visualCtx,e,5.7);assert.equal(fills.filter(x=>x==="#ffdc76").length,3);

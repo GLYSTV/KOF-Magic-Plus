@@ -42,7 +42,7 @@ test("Cada uno de los 25 golpes físicos tiene su tiempo, pose, daño y reacció
    assert.equal(e.bromDesperation?.hits,i+1);
    assert(b.flash>0||i===0);
  }
- assert(b.y<GROUND_Y);near(hp-b.hp,b.maxHp*.15);
+ assert(b.y<GROUND_Y);near(hp-b.hp,b.maxHp*.10);
 });
 test("Lanzamiento visible; aterriza y permanece mareado antes del disparo",()=>{
  const {e,a,b,begin,at}=arena();begin();at(BROM_SEQUENCE.launch+.62);assert(b.y<GROUND_Y-110);
@@ -56,7 +56,7 @@ test("Rayo aplica el impacto 26 al llegar y daño total exactamente 25%",()=>{
  finish();assert.equal(a.bromCinematicPose,null);assert.equal(a.move,null);assert.equal(b.y,GROUND_Y);assert(b.downTimer>0);assert.equal(e.comboHits[0],26);near(e.comboDamage[0],b.maxHp*.25);
 });
 test("Rival débil no muere antes del rayo; K.O. abre al terminar animación",()=>{
- const {e,b,begin,at,finish}=arena();b.hp=15;begin();at(BROM_SEQUENCE.beamHit-.08);assert.equal(b.hp,1);assert.equal(e.phase,"fight");
+ const {e,b,begin,at,finish}=arena();b.hp=10;begin();at(BROM_SEQUENCE.beamHit-.08);assert.equal(b.hp,1);assert.equal(e.phase,"fight");
  at(BROM_SEQUENCE.beamHit+.05);assert.equal(b.hp,0);assert.equal(e.phase,"fight");finish();assert.equal(e.phase,"ko");assert.equal(e.finisher?.name,brom.desperation.name);
 });
 test("En entrenamiento el rayo nunca mata y reset limpia cualquier secuencia",()=>{

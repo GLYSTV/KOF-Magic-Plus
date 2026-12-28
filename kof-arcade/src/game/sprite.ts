@@ -59,7 +59,7 @@ export function slashFrame(f: Fighter, time: number): number {
   downAt.delete(f);
   const sd=SHEETS[f.char.id];
   if(f.bromDizzy) return sd.idle??0;
-  if(f.bromCaught) return f.grounded?(sd.idle??0):23;
+  if(f.bromCaught) return f.grounded?(f.flash>.035?32:(sd.idle??0)):33;
   if (guardPose(f)) return guardFrame(f);
   if (f.stun > 0 || f.flash > 0) {
     // Reacción visible a cada impacto, sin usar un cuadro de caída
@@ -192,7 +192,7 @@ export function drawSprite(
   const step = Math.sin(time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
   if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
-  else if(f.bromCaught&&f.downTimer<=0){dx=-6*(f.flash/.12);rot=-.10*(f.flash/.12);}
+  else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
   else if ((f.stun > 0 || f.flash > 0) && !f.blocking && chosen >= 0) {
     dx = -8;
   } else if ((f.stun > 0 || f.flash > 0) && !f.blocking && !(f.blockStun>0)) {

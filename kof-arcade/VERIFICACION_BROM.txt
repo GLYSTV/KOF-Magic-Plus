@@ -1,60 +1,64 @@
-MAGIC BATTLE ARENA — FASE 58: PODERES EXPLOSIVOS DE BROM
-Actualización acumulativa de las fases 50–58. No es el juego completo.
+MAGIC BATTLE ARENA — FASE 59
+BROM: RAYO DEL ABISMO + ECLIPSE CARMESÍ
 
-1. JUICIO DEL EMPERADOR — REMATE EXPLOSIVO
-    F (2 POW, o transformación con definitivo disponible) cerca del rival.
-    También doble cuarto hacia atrás + A/C.
-    Conserva 25 contactos físicos, elevación, caída de pie con mareo y
-    rayo final (impacto 26). El rayo ahora tiene núcleo ancho de energía,
-    tres hélices eléctricas, una gran corona de energía, explosión carmesí,
-    chispas, ondas expansivas y un rebote más fuerte del rival.
-    Se conserva el mismo daño de cada nivel del remate; no se agregan
-    impactos de daño ficticios. El estallido solo nace al contacto real.
-    Sonido de detonación original sintetizado y vibración compatible.
+Actualización acumulativa de las fases 50–59. Puedes instalarla encima de la Fase 57 o 58.
+El video del usuario mostraba Fase 57, por eso no podía aparecer Eclipse (introducido en Fase 58).
 
-2. ECLIPSE CARMESÍ — NUEVO SÚPER INDEPENDIENTE
-    Comando fácil en móvil: mantener ABAJO en palanca y pulsar F.
-    Comando clásico: ↓ ↘ → ↓ ↘ → + B o D (mirando a la derecha).
-    Invertir izquierda/derecha al mirar al otro lado.
-    No sustituye a Cólera Carmesí, Esfera, Ruptura ni Juicio.
-    Consume 1 POW, gratis en MAX neutral (con la reducción de daño de MAX).
-    Fuera de MAX, SC permitido desde especial confirmado marcado SC,
-    con coste de 2 POW. Durante MAX, el Super Cancel cuesta 1 POW.
-    Brom conjura un sol oscuro violeta y dorado sobre el punto marcado.
-    La esfera desciende y detona verticalmente; la zona no sigue al rival.
-    Alcance máximo de marcado: 420 unidades de escenario; caja activa
-    128 × 124. Un impacto del 25 % de vida máxima sin modificadores,
-    derribo y lanzamiento. Es bloqueable; se puede escapar de la zona,
-    esquivar o interrumpir a Brom antes de que termine la preparación.
-    No consume el Juicio gratuito de la transformación.
-    Aparece en Movimientos de Brom. La IA también puede usarlo a distancia.
-    El estallido, sonido y vibración ocurren al detonar, aunque falle.
+1. JUICIO DEL EMPERADOR — RAYO DEL ABISMO
+   F cerca del rival, con 2 POW, o tras transformación con definitivo disponible.
+   También doble cuarto hacia atrás + A/C.
+   25 golpes físicos con poses distintas, elevación, caída y mareo DE PIE.
+   Carga de una esfera incandescente y descarga masiva de plasma horizontal:
+   núcleo blanco, envoltura carmesí-violeta, corrientes eléctricas, anillos,
+   ondas de choque, estallido de mayor tamaño y un lanzamiento visible.
+   El haz llega al rival en el impacto 26, permanece más de 1.4 s después
+   del contacto y llega más allá de él VISUALMENTE; no afecta a terceros.
+   La mayor parte del efecto se dibuja detrás de ambos luchadores.
+   El remate ahora concentra el 60% del daño del combo (antes 40%).
+   El daño total de cada nivel no cambia: 25%, 35% MAX, 43% MAX2 antes
+   de modificadores. No hay golpes ni pérdida de vida duplicados.
+   Se conservan costes y posibilidad de bloquear o esquivar la apertura.
+   El sonido generado dura más y la vibración del impacto se intensifica.
 
-3. SE CONSERVA FASE 57
-    Tamaño fijo de los 26 luchadores, guardias de pie/agachado,
-    postura agachada neutral y animaciones de A/B/C/D.
-    No es un paquete de sprites nuevos: los poderes se dibujan por
-    capas con Canvas y las poses reutilizan el atlas original de Brom.
-    Los efectos grandes quedan detrás de los luchadores para verlos.
+2. ECLIPSE CARMESÍ — OTRO PODER DISTINTO
+   Mantén ↓ en el joystick y pulsa F con el otro dedo.
+   También doble cuarto adelante + B/D, invirtiendo al cambiar de lado.
+   1 POW (gratis en neutral durante MAX). No precisa transformación.
+   Un sol oscuro con corona violeta y dorada desciende verticalmente
+   hacia una zona marcada; explota con columna de luz y ondas.
+   No hace la combinación de 25 golpes ni lanza un rayo horizontal.
+   Se conserva la caja de impacto y el balance de Fase 58.
+   Puede esquivarse, bloquearse o interrumpirse durante la preparación.
+   La etiqueta de F en móvil recuerda ↓+F Eclipse en equipos con Brom.
 
-INSTALACIÓN
-    Extrae el ZIP; mezcla la carpeta kof-arcade/ en la misma carpeta
-    existente del proyecto GitHub KOF-Magic-Plus. Reemplaza los archivos
-    con las mismas rutas, no borres archivos ajenos.
-    Sube los cambios a GitHub como las fases anteriores, espera la
-    publicación y recarga GitHub Pages (o abre en incógnito).
-    En móvil debe mostrarse Fase 58.
-    Para multijugador, ambos teléfonos deben actualizarse (protocolo 7).
-    El ZIP no es un APK ni instala ni publica automáticamente el juego.
+3. CORRECCIONES DE VISIBILIDAD
+   Reiniciar práctica ya no deja el cartel gigante permanente sobre la arena.
+   Los rivales agarrados muestran reacción de impacto y de lanzamiento,
+   no una patada en el aire. Se conservan los sprites de Fase 57/58,
+   la estatura de los luchadores y los mandos debajo del escenario.
+   El número Fase 59 figura al pie del combate tanto en PC como móvil.
 
-VERIFICACIÓN
-    Vite build correcto. Se mantiene una comprobación TypeScript previa
-    (getGrain no utilizado en render.ts); los diagnósticos anteriores
-    de código inalcanzable de audio fueron corregidos.
-    130 comprobaciones previas del motor, control y render pasaron.
-    14 pruebas F58 adicionales: comandos, ambos lados, coste, MAX,
-    daño, bloqueo, escape, interrupción, ráfaga 26, sincronización y audio.
-    Canvas RGBA real: seis escenas de los nuevos poderes revisadas.
-    Canvas RGBA de F57: 26 luchadores, posturas y escala conservadas.
-    Audio generado en Web Audio: se verifican eventos del motor, no se
-    escuchó en un teléfono real. Tampoco prueba física Android ni despliegue.
+4. INSTALACIÓN
+   Renombra este ZIP a KOF-Magic-Plus.zip y súbelo al repositorio existente.
+   En GitHub: Actions > Descomprimir > Run workflow (rama main).
+   Espera a que termine correctamente. Después Actions >
+   Deploy to GitHub Pages > Run workflow (rama main).
+   Espera la publicación correcta; abre el juego en una pestaña incógnita.
+   Comprueba que abajo diga Fase 59. Si dice Fase 57/58, aún estás
+   viendo la publicación anterior. No hace falta instalar fases intermedias.
+   Alternativa: extraer localmente y mezclar kof-arcade/ en la raíz existente.
+   NO sustituir toda la carpeta ni borrar archivos ajenos.
+   Ambos teléfonos deben actualizarse para LAN (protocolo 8).
+
+5. VERIFICACIÓN REAL
+   121 pruebas automatizadas TypeScript del motor y ruta de entrada:
+   20 Brom, 12 desesperación, 14 controles F53, 39 combate F55,
+   11 posturas F56, 14 poderes F58, 7 InputManager táctil y 4 F59.
+   Comprobaciones de render simulado (14 Brom, 10 mandos, 10 F56),
+   26 luchadores en Canvas real F57, y seis comprobaciones nuevas de
+   grosor, persistencia y orientación del haz en Canvas real F59.
+   El video de demostración independiente se generó con el motor real,
+   simulado contra Rey Aldric; 315 fotogramas sin audio.
+   TypeScript sin errores, validación de estructura y Vite build correctos.
+   No se publicó en GitHub ni se probó en un Android físico.
+   En el video no se reproduce audio; vibración y sonido requieren el teléfono.
