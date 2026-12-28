@@ -58,6 +58,29 @@ function Overlay({ children }: { children: ReactNode }) {
   );
 }
 
+const COMBO_GUIDES = [
+  { name: "Fácil", ids: ["jab", "hook", "heavyKick"], keys: ["A", "C", "D"] },
+  { name: "Completo", ids: ["jab", "kick", "hook", "heavyKick"], keys: ["A", "B", "C", "D"] },
+  { name: "Aéreo (salta)", ids: ["airPunch", "airKick", "airHeavyKick"], keys: ["A", "B", "D"] },
+  { name: "Con súper", ids: ["jab", "hook", "super"], keys: ["A", "C", "F"] },
+];
+
+/** Marca en verde cada paso acertado; al tocarla cambia de combo. */
+function ComboGuide({ index, done, onNext }: { index: number; done: string[]; onNext: () => void }) {
+  const combo = COMBO_GUIDES[index];
+  let step = 0;
+  while (step < combo.ids.length && done[step] === combo.ids[step]) step++;
+  return (
+    <button type="button" onClick={onNext} className="order-last flex w-full items-center gap-2 text-left font-bold text-slate-200">
+      <span className="text-cyan-300">{combo.name} ▸</span>
+      {combo.keys.map((k, i) => (
+        <span key={i} className={`rounded px-2 py-0.5 ${i < step ? "bg-emerald-500 text-black" : "bg-zinc-700"}`}>{k}</span>
+      ))}
+      {step === combo.ids.length && <span className="text-emerald-300">¡Logrado!</span>}
+    </button>
+  );
+}
+
 export default function FightScreen({
   config,
   mode,
@@ -87,6 +110,8 @@ export default function FightScreen({
   const [wins, setWins] = useState(0);
   const [showMoves, setShowMoves] = useState(false);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
+  const [guide, setGuide] = useState(0);
+  const [comboMoves, setComboMoves] = useState<string[]>([]);
   const [layout, setLayout] = useState(loadLayout);
   const [editingControls, setEditingControls] = useState(false);
   const changeLayout = (next: ControlsLayout) => {
@@ -111,7 +136,6 @@ export default function FightScreen({
       sound.play(kind, characterId, strength);
       // Vibración de impactos y de detonaciones mágicas, proporcional a su fuerza.
       if((kind==="bromBlast"||kind==="eclipseBlast")&&"vibrate" in navigator)navigator.vibrate(kind==="bromBlast"?[95,35,110,35,70]:[50,25,85]);
-      if((kind==="aldricSlam"||kind==="aldricSwords")&&"vibrate" in navigator)navigator.vibrate(kind==="aldricSlam"?[115,30,85]:[30,20,45]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
     };
     engine.onEvent = (ev) => {
@@ -234,6 +258,7 @@ export default function FightScreen({
     const timer = window.setInterval(() => {
       const engine = engineRef.current;
       if (!engine) return;
+      setComboMoves([...engine.comboMoves[0]]);
       setTrainingStats({
         hits: engine.comboHits[0],
         damage: Math.round(engine.comboDamage[0]),
@@ -439,7 +464,7 @@ export default function FightScreen({
   return (
     <div className={`flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-1 text-white sm:p-6 ${full("fight-mobile landscape:fixed landscape:inset-0 landscape:z-50 landscape:h-[100dvh] landscape:min-h-0 landscape:gap-0 landscape:overflow-hidden landscape:p-0")}`}>
       {isTouch ? (
-        <TouchControls onAction={handleAction} layout={layout} inactive={winner !== null} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} bromShortcut={config.teams[me].some(c => c.id==="f2")} aldricShortcut={config.teams[me].some(c => c.id==="f1")}>
+        <TouchControls onAction={handleAction} layout={layout} inactive={winner !== null} showD4={config.teams[me].some((c) => defensesOf(c).length > 3)} getFacing={() => engineRef.current?.fighters[me].facing ?? 1} bromShortcut={config.teams[me].some(c => c.id==="f2")}>
           {arena}
         </TouchControls>
       ) : arena}
@@ -452,6 +477,7 @@ export default function FightScreen({
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
           </div>
+          <ComboGuide index={guide} done={comboMoves} onNext={() => setGuide((guide + 1) % COMBO_GUIDES.length)} />
           <div className="flex shrink-0 items-center gap-1">
           <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
             onClick={()=>{const e=engineRef.current;if(e)e.setTrainingLowHealth(!e.trainingLowHealth);}}>Vida MAX2</button>
@@ -461,6 +487,7 @@ export default function FightScreen({
             onClick={() => {
               engineRef.current?.resetTraining();
               setTrainingStats({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
+              setComboMoves([]);
               setPaused(false);
             }}
           >
@@ -496,7 +523,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 61</span>}
+        {winner === null && <span className="mobile-build-label">Fase 59</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">
