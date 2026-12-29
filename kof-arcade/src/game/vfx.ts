@@ -318,7 +318,8 @@ let dim = 0;
 /** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
   const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse||isAldricPower(f.move?.id))) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
-  dim += ((on ? 0.2 : 0) - dim) * 0.12;
+  const storm = !!e.aldricSequence || e.fighters.some((f) => isAldricPower(f.move?.id));
+  dim += ((on ? (storm ? 0.62 : 0.2) : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
     ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
@@ -455,6 +456,9 @@ function royalSeal(ctx:Ctx,x:number,y:number,rx:number,ry:number,spin:number,a:n
 }
 /** Estela curvada, doble hélice de luz; cuerpo del dragón y rival
  * conservan su silueta. Todo esto queda detrás del combate. */
+// Tamaño visual del dragón. No cambia el daño ni el alcance.
+const DRAGON_SIZE=1.6;
+
 function dragonCinematic(ctx:Ctx,seq:AldricSequence){
   const time=seq.time,blue="#269eff",gold="#ffd56c",white="#eaffff";
   const p=dragonTarget(seq,time),head=dragonHead(seq,time);
@@ -496,7 +500,17 @@ function dragonCinematic(ctx:Ctx,seq:AldricSequence){
       glowLine(ctx,[p.x+Math.cos(a)*r,ringY+Math.sin(a)*r*.8,head.x,head.y],gold,white,2,.45);
     }
   }
-  drawAldricDragonSprite(ctx,head.x,head.y,seq.dir,head.angle,head.scale,1,time);
+  // Estela: copias del dragón en instantes anteriores, para dar velocidad.
+  for(let i=3;i>=1;i--){
+    const past=dragonHead(seq,Math.max(0,time-i*.07));
+    drawAldricDragonSprite(ctx,past.x,past.y,seq.dir,past.angle,past.scale*DRAGON_SIZE,.30/i,time);
+  }
+  // Relámpagos que caen del cielo sobre el rival, cambiando de forma.
+  for(let i=0;i<many(3);i++){
+    const beat=Math.floor(time*14)+i*7;
+    bolt(ctx,p.x+(rnd(beat)-.5)*260,GROUND_Y-330,p.x+(rnd(beat+3)-.5)*40,p.y-60,beat,blue,white,3.5,.85);
+  }
+  drawAldricDragonSprite(ctx,head.x,head.y,seq.dir,head.angle,head.scale*DRAGON_SIZE,1,time);
   // Partículas en espiral adheridas al recorrido; su cantidad baja en móviles.
   for(let i=0;i<many(19);i++){
     const u=(i*.067+time*(rising?.48:.72))%1,ang=phase+i*2.39;
@@ -573,7 +587,7 @@ function aldricBack(ctx:Ctx,e:FightEngine,t:number){
     if(p.move.id===ALDRIC_MOVES.dragon){
       const scale=.84+Math.min(.16,p.age*.8);
       halo(ctx,p.x-p.dir*55,y,160,72,blue,.45);
-      drawAldricDragonSprite(ctx,p.x+p.dir*18,y,p.dir,0,scale,1,t);
+      drawAldricDragonSprite(ctx,p.x+p.dir*18,y,p.dir,0,scale*DRAGON_SIZE,1,t);
       for(let i=0;i<3;i++)bolt(ctx,p.x-p.dir*(120+i*24),y+Math.sin(i*4+t*10)*30,p.x+p.dir*28,y+i*10-10,i+Math.floor(t*24),blue,white,2.3,.8);
     }else if(p.move.id===ALDRIC_MOVES.swords){
       // Una espada de apertura, no cinco colisiones simultáneas ficticias.

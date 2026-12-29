@@ -1,3 +1,89 @@
+# MAGIC BATTLE ARENA — Fase 62
+
+Juego de combate con React + TypeScript + Canvas 2D, Vite y Capacitor. El
+plantel conserva los 26 luchadores seleccionables de Fase 61 y los modos
+existentes. Los IDs, gráficos, sonido, escenarios y controles no se reemplazan.
+
+## Guía vigente Fase 62
+
+| Brom: atajo de F | Técnica | Coste habitual |
+| --- | --- | --- |
+| F sola | Cólera Carmesí | 1 POW |
+| Atrás + F | Juicio del Emperador | 2 POW; una vez gratis tras transformar |
+| Abajo + F | Eclipse Carmesí | 1 POW |
+
+Atrás significa alejar la palanca del rival: izquierda si miras a la derecha,
+derecha si miras a la izquierda. Mantén la dirección y pulsa F. Sin energía
+suficiente no se sustituye Juicio por Cólera. Con E, Cólera y Eclipse no
+consumen el Juicio gratuito. Los comandos clásicos siguen siendo doble cuarto
+adelante + A/C (Cólera), doble cuarto atrás + A/C (Juicio) y doble cuarto
+adelante + B/D (Eclipse).
+
+En MAX neutral, Cólera/Eclipse son gratis; Juicio cuesta 1 POW y termina MAX.
+En Super Cancel desde un especial confirmado, Cólera/Eclipse cuestan 1 POW
+en MAX o 2 fuera de MAX (solo desde especial marcado SC). Juicio en SC
+requiere MAX y 2 POW, termina MAX. MAX2 conserva sus requisitos y comandos
+clásicos: MAX activo, 1 POW, vida ≤ 20% y doble cuarto atrás + C+D (Brom
+también 720° + C). Si coinciden MAX y transformación, se mantienen las reglas
+de prioridad del motor.
+
+**Rey Aldric:** F con 2 POW o una vez gratis tras transformar activa Dragón
+de la Última Tormenta (20 impactos al ascender + 15 al caer); abajo + F
+activa Corona de Espadas (25 impactos, 1 POW; gratis en MAX neutral). Aldric tiene sus propias técnicas. Los
+poderes, porcentajes de daño, animaciones y estatura de Aldric permanecen.
+
+### Controles vigentes
+| Acción | Móvil | Teclado J1 | Teclado J2 |
+| --- | --- | --- | --- |
+| Movimiento | Palanca | A / D / W / S | ← / → / ↑ / ↓ |
+| Golpes A B C D | A B C D | J K U I | 1 2 4 5 |
+| Súper | F | F | 0 |
+| Transformar | E | Espacio | Shift derecho |
+| Burla | 😊 | C | tecla de acento grave |
+| Guardia alta / baja | Atrás / abajo+atrás | Igual dirección relativa | Igual dirección relativa |
+| Evasión / parada / MAX | A+B / A+C / B+C | J+K / J+U / K+U | 1+2 / 1+4 / 2+4 |
+| Defensas propias | Sin botones dedicados actualmente | O / G / B / Y | Num− / Num÷ / barra inversa / = |
+
+Abajo sin atrás agacha sin bloquear; abajo + C+D releva al compañero.
+Consulta la lista de movimientos durante la pausa para las técnicas de cada
+personaje. Fase 62 no agrega botones ni cambia la disposición de mandos.
+
+### Desarrollo y comprobaciones
+Desde `kof-arcade/` con Node 22 o superior:
+```sh
+npm ci
+npm run dev
+npm run check  # estructura, TypeScript, motor/render simulado y Vite
+npm test       # suites de regresión, sin contar dos veces alias antiguos
+npm run typecheck
+```
+Para las cuatro suites de Canvas real, instalar el único extra de prueba
+en un directorio separado (no modifica el lock del juego), por ejemplo en Linux:
+```sh
+npm install --prefix /tmp/mba-canvas --no-save --package-lock=false @napi-rs/canvas@0.1.100
+NODE_PATH=/tmp/mba-canvas/node_modules npm run test:render
+```
+Los workflows web y Android ejecutan estas comprobaciones antes del despliegue
+o compilación nativa. Canvas no equivale a probar el teléfono físicamente.
+La APK sigue usando la configuración Capacitor y la firma existente; el
+secreto ANDROID_KEYSTORE es obligatorio en el workflow. LAN usa protocolo
+11: ambos teléfonos necesitan Fase 62, no mezclar versiones.
+
+### Instalar el parche Fase 62
+Este parche incremental parte de Fase 61. Guardar respaldo. Mezclar
+`kof-arcade/` y `.github/` en la raíz del repositorio (aceptar reemplazos).
+Si se utiliza el workflow Descomprimir, el ZIP debe llamarse
+`KOF-Magic-Plus.zip` y sus primeras carpetas deben ser esas, sin envoltorio
+KOF-Magic-Plus-main. Ejecutar Descomprimir, esperar el commit, luego ejecutar
+Deploy to GitHub Pages manualmente; para APK, Build Android APK.
+Verificar que debajo del combate aparezca Fase 62 y renovar ambas APK en LAN.
+
+## Historial anterior (referencia, no guía vigente)
+
+Las notas siguientes se preservan como registro de etapas antiguas; los
+comandos, tecnologías y cifras que contradigan la guía Fase 62 están
+superados. Los documentos FASE-*.txt conservan el historial.
+
 # KOF Arcade — KOF Magic Plus
 
 Juego de peleas 3 contra 3 hecho con React + Canvas + Vite. Luchadores originales: 26 en el plantel.

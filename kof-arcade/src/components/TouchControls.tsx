@@ -26,15 +26,17 @@ interface PadButtonProps {
   action: Action;
   label: string;
   caption?: string;
+  description?: string;
   tone?: string;
   onAction: (action: Action, down: boolean) => void;
 }
 
-function PadButton({ action, label, caption, tone = "", onAction }: PadButtonProps) {
+function PadButton({ action, label, caption, description, tone = "", onAction }: PadButtonProps) {
   return (
     <button
       type="button"
-      aria-label={caption ?? label}
+      aria-label={description ?? caption ?? label}
+      title={description}
       className={`${BASE} tc-button ${tone}`}
       data-action={action}
       style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
@@ -196,7 +198,7 @@ export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, child
       <div className="tc-special-rail">
         <div className="tc-special-group" style={{ opacity: layout.opacity, pointerEvents: onMove ? "none" : undefined }}>
           <PadButton action="trans" label="E" caption="Transformar" tone="tc-purple" onAction={onAction} />
-          <PadButton action="sup" label="F" caption={aldricShortcut && bromShortcut ? "↓+F Alterno" : aldricShortcut ? "↓+F Espadas" : bromShortcut ? "↓+F Eclipse" : "Poder / Súper"} tone="tc-cyan" onAction={onAction} />
+          <PadButton action="sup" label="F" caption={aldricShortcut && bromShortcut ? "↓+F Alterno" : aldricShortcut ? "↓+F Espadas" : bromShortcut ? "Atrás / ↓ + F" : "Poder / Súper"} description={bromShortcut ? "F: Cólera Carmesí · Atrás + F: Juicio del Emperador · Abajo + F: Eclipse Carmesí" : undefined} tone="tc-cyan" onAction={onAction} />
           <PadButton action="taunt" label="😊" caption="Burla" tone="tc-taunt" onAction={onAction} />
         </div>
       </div>

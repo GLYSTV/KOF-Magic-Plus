@@ -497,8 +497,14 @@ export class Fighter {
         // no convierte Eclipse en Juicio (ni activa uno sin recursos).
         this.bromSuperAlt=cmd.down;
         this.bromSuperBack=!cmd.down && cmd.moveX===-this.facing;
-        const affordable=cmd.down ? (this.power>=POWER_STOCK||this.maxMode) :
-          (this.canDesperation()||this.power>=POWER_STOCK||this.maxMode||(this.transTime>0&&this.novaReady));
+        const free=this.transTime>0&&this.novaReady;
+        // Brom: cada variante exige sus propios recursos. Atrás+F sin
+        // Juicio disponible nunca se convierte en Cólera.
+        const affordable=this.char.id===BROM_ID
+          ? this.bromSuperBack ? (free||(this.maxMode?this.power>=POWER_STOCK:this.canDesperation()))
+            : (this.power>=POWER_STOCK||this.maxMode)
+          : cmd.down ? (this.power>=POWER_STOCK||this.maxMode)
+            : (this.canDesperation()||this.power>=POWER_STOCK||this.maxMode||free);
         this.bromSuperUntil=affordable?this.time+.40:-10;
       }
       cmd = { ...cmd, super: this.time <= this.bromSuperUntil && this.grounded };
@@ -758,6 +764,9 @@ export class Fighter {
     // F sola = súper normal. Desesperado: abajo + F (Brom: atrás + F, porque abajo + F es Eclipse).
     const despF=cmd.super && (this.char.id===BROM_ID ? this.bromSuperBack : this.char.id===ALDRIC_ID ? !this.bromSuperAlt : cmd.down);
     if(superCancel && !this.maxMode){
+      // Fuera de MAX solo se permite SC hacia SDM: una petición explícita
+      // de Juicio no debe gastar dos barras lanzando Cólera en su lugar.
+      if(this.char.id===BROM_ID && despF) return null;
       if(!air && canSuper && this.move?.superCancelable && (doubleForward || cmd.super) && this.power>=2*POWER_STOCK)
         return tierMove(this.char.super,"sdm",2*POWER_STOCK,true);
       return null;
@@ -768,8 +777,10 @@ export class Fighter {
         const cost=POWER_STOCK*(superCancel?2:1);
         if(this.power>=cost) return tierMove(desp,"max",cost,superCancel);
       }
-      if(freeBrom && (despF||doubleBack)) return {...desp,cost:0};
+      if(freeBrom && (despF||doubleBack) && !(this.char.id===BROM_ID && superCancel)) return {...desp,cost:0};
       if(!this.maxMode && this.canDesperation() && (despF||doubleBack)) return desp;
+      // Si el Juicio explícito no está disponible, no ejecutar Cólera.
+      if(this.char.id===BROM_ID && despF) return null;
       if(doubleForward||cmd.super){
         const cost=this.maxMode&&!superCancel?0:POWER_STOCK;
         if(this.power>=cost) return tierMove(this.char.super,"sdm",cost,superCancel);

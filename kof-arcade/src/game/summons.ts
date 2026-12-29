@@ -210,7 +210,7 @@ export function drawSummons(ctx: Ctx, fighters: Fighter[], projectiles: Projecti
 export function drawAldricDragonSprite(ctx:Ctx,x:number,y:number,dir:1|-1,angle:number,scale:number,alpha:number,t:number){
   ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.rotate(angle);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
   const img=customImage("Rey Aldric");
-  ctx.shadowColor="#27aaff";ctx.shadowBlur=15;
+  ctx.shadowColor="#8fdcff";ctx.shadowBlur=32;
   if(img)ctx.drawImage(img,-270,-55,304,152);
   else {ctx.translate(-115,0);ctx.scale(.8,.8);beast(ctx,"dragon","#51bdff",t);}
   ctx.restore();

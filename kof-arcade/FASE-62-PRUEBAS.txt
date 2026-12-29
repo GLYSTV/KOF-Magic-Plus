@@ -1,0 +1,92 @@
+MAGIC BATTLE ARENA — RESULTADOS REALES FASE 62
+Node v24.24.0, npm 11.21.3
+npm run check: salida 0. npm run test:render: salida 0.
+npm ci --dry-run --offline --ignore-scripts: salida 0.
+
+=== RESUMEN DE CHECK ===
+OK JSON: package.json
+OK JSON: package-lock.json
+OK JSON: src/game/moves.json
+OK módulo: src/game/characters.ts
+OK módulo: src/game/engine.ts
+OK módulo: src/game/fx.ts
+OK módulo: src/game/pose.ts
+OK módulo: src/game/rig.ts
+OK módulo: src/game/ai.ts
+Validación estática terminada. Esto no sustituye TypeScript ni la compilación Vite.
+=== test-brom-desperation.ts ===
+12 pruebas de la nueva desesperación correctas.
+SUITE OK: test-brom-desperation.ts
+=== test-brom.ts ===
+20 comprobaciones de Brom correctas sobre FightEngine.
+SUITE OK: test-brom.ts
+=== test-f53-controls.ts ===
+14 pruebas de los controles de Fase 53 correctas.
+SUITE OK: test-f53-controls.ts
+=== test-f55-combat.ts ===
+39 pruebas nuevas Fase 55 correctas.
+SUITE OK: test-f55-combat.ts
+=== test-f56-combat.ts ===
+11 nuevas comprobaciones de combate Fase 56.
+SUITE OK: test-f56-combat.ts
+=== test-f58-powers.ts ===
+14 pruebas de poderes Fase 58 correctas.
+SUITE OK: test-f58-powers.ts
+=== test-f59-impact.ts ===
+4 pruebas de impacto Fase 59 correctas.
+SUITE OK: test-f59-impact.ts
+=== test-f61-aldric.ts ===
+23 pruebas específicas de Aldric Fase 61 correctas.
+SUITE OK: test-f61-aldric.ts
+=== test-f62-brom.ts ===
+26 pruebas específicas Fase 62 correctas (incluyen matrices de comandos, CPU y LAN simulado).
+SUITE OK: test-f62-brom.ts
+=== verify-f58-touch.ts ===
+7 comprobaciones adicionales con la ruta real joystick → InputManager → motor.
+SUITE OK: verify-f58-touch.ts
+=== test-brom-render.mjs ===
+14 comprobaciones de rutas de render aprobadas (Image y Canvas simulados).
+SUITE OK: test-brom-render.mjs
+=== test-f54-layout.mjs ===
+OK: 12 comprobaciones de estructura, leyenda de Brom y reglas CSS (sin navegador).
+SUITE OK: test-f54-layout.mjs
+=== test-f56-render.mjs ===
+10 comprobaciones nuevas de render simulado Fase 56.
+SUITE OK: test-f56-render.mjs
+13/13 suites aprobadas.
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 5.54s
+
+=== CAPTURAS CANVAS REAL ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kof-arcade@0.0.0 test:render
+> node scripts/run-tests.mjs --canvas
+
+
+=== test-f57-visual.mjs ===
+OK: 26 luchadores, Canvas RGBA real: cuerpo idéntico al transformarse; guardias, agachado y cuatro golpes cambian de pose.
+OK: Rey Dorado usa dos patadas auténticas del atlas.
+SUITE OK: test-f57-visual.mjs
+
+=== test-f58-render.mjs ===
+OK: seis fases de los dos poderes renderizadas con Canvas RGBA real, efectos diferenciados, también composiciones en calidad baja.
+SUITE OK: test-f58-render.mjs
+
+=== test-f59-render.mjs ===
+OK grosor de energía en low, lado 0: 199 px opacos/semiopacos en mundo
+OK grosor de energía en high, lado 0: 199 px opacos/semiopacos en mundo
+OK láser continúa visible después de casi un segundo de impacto, lado 0
+OK grosor de energía en low, lado 1: 200 px opacos/semiopacos en mundo
+OK grosor de energía en high, lado 1: 200 px opacos/semiopacos en mundo
+OK láser continúa visible después de casi un segundo de impacto, lado 1
+SUITE OK: test-f59-render.mjs
+
+=== test-f61-render.mjs ===
+OK dragón animado, ascenso, caída y espadas sin transformación, lado 0
+OK dragón animado, ascenso, caída y espadas sin transformación, lado 1
+SUITE OK: test-f61-render.mjs
+
+4/4 suites aprobadas.
+
+Android físico, LAN físico, APK y GitHub remoto: no probados.

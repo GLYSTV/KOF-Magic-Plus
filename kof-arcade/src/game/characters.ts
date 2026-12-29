@@ -568,26 +568,26 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
     {name:"Rodilla Imperial",input:"B / K",note:"Ataque cercano"},
     {name:"Patada del Exterminio",input:"D / I",note:"Patada larga con caída"}
   );
-  list.push({ name: c.super.name, input: c.id===ALDRIC_ID?"↓ + F o ↓ ↘ → ↓ ↘ → + A/C/B/D":"↓ ↘ → ↓ ↘ → + A/C", note: c.id===ALDRIC_ID?"1 POW · sin transformar · 25 impactos · cinco oleadas de espadas eléctricas · gratis en MAX neutral":"1 POW · gratis en neutral durante MAX · F sola" });
+  list.push({ name: c.super.name, input: c.id===ALDRIC_ID?"↓ + F o ↓ ↘ → ↓ ↘ → + A/C/B/D":c.id==="f2"?"F o ↓ ↘ → ↓ ↘ → + A/C":"↓ ↘ → ↓ ↘ → + A/C", note: c.id===ALDRIC_ID?"1 POW · sin transformar · 25 impactos · cinco oleadas de espadas eléctricas · gratis en MAX neutral":"1 POW · gratis en neutral durante MAX · F sola" });
   list.push({
     name: c.desperation.name,
-    input: "↓ ↙ ← ↓ ↙ ← + A/C",
-    note: c.id===ALDRIC_ID ? "F · 2 POW o una vez tras transformar · 20 impactos al subir + 15 al caer · el dragón captura si conecta" : c.id === "f2" ? "← + F o doble media luna atrás + A/C · 2 barras (o tras transformación) · cerca y de pie · 25 golpes + Rayo del Abismo masivo, 60% del daño en el remate" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
+    input: c.id==="f2"?"Atrás + F o ↓ ↙ ← ↓ ↙ ← + A/C":"↓ ↙ ← ↓ ↙ ← + A/C",
+    note: c.id===ALDRIC_ID ? "F · 2 POW o una vez tras transformar · 20 impactos al subir + 15 al caer · el dragón captura si conecta" : c.id === "f2" ? "Atrás (opuesto al rival) + F · 2 POW o gratis una vez tras transformar · cerca y de pie · 25 golpes + Rayo del Abismo (60% del daño en el remate)" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
   });
-  list.push({name:c.desperation.name+" · MAX",input:"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
+  list.push({name:c.desperation.name+" · MAX",input:c.id==="f2"?"Atrás + F o ↓ ↙ ← ↓ ↙ ← + A/C":"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
   list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});
-  list.push({name:"Super Cancel (SC)",input:"Especial SC confirmado + doble cuarto adelante + puño",note:"2 POW fuera de MAX; 1 POW para SDM en MAX · F prioriza el remate"});
+  list.push({name:"Super Cancel (SC)",input:"Especial SC confirmado + doble cuarto adelante + puño",note:c.id==="f2"?"F: Cólera · ↓ + F: Eclipse · 2 POW fuera de MAX desde SC marcado, 1 en MAX · Atrás + F: Juicio solo en MAX (2 POW, termina MAX)":"2 POW fuera de MAX; 1 POW para SDM en MAX · F prioriza el remate"});
   list.push({name:"Modo MAX / Quick MAX",input:"B+C (LK+HP)",note:"1 POW · SDM gratis en neutral; cancelaciones especiales"});
   list.push({name:"Evasión / Guard Cancel / recuperación",input:"A+B",note:"← para atrás · durante bloqueo o normal confirmado: 1 POW · en caída: gratis"});
   list.push({name:"Ataque de ruptura / Guard Cancel",input:"C+D",note:"De pie o aire · derribo / rebote · al bloquear: 1 POW"});
   list.push({name:"Parry / agarre",input:"A+C / → + A+C",note:"Parada breve / agarre cercano · dirección + golpe para escapar"});
   list.push({name:"Relevo",input:"↓ + C+D",note:"Cambio del luchador activo"});
-  defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: (c.id === "f2" ? "O G B Y" : "F G B Y").split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
-  if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · ← + F: Juicio del Emperador una vez"});
+  defensesOf(c).forEach((d, i) => list.push({ name: d.name, input: "O G B Y".split(" ")[i] ?? "—", note: `Defensa · ${d.blurb}` }));
+  if (c.id === "f2") list.push({name:"Emperador del Abismo",input:"ESPACIO / botón transformación",note:"100% energía de transformación · 12 s · Atrás + F: Juicio del Emperador gratuito una vez"});
   if (c.defenses) list.push({ name: "Defensas básicas", input: "Atrás bloquear · S agacha · S+atrás guardia baja · Q esquiva · E parada", note: "J+K rodar · J+K golpeado = escapar (1 barra) · doble dirección hacia delante para correr" });
   // Combos básicos, arriba de la lista.
-  const strong = c.id === "f2" ? "← + F" : "↓ + F";
-  const superLine = c.id === ALDRIC_ID ? "↓ + F (espadas) / F (dragón)" : `F / ${strong}`;
+  const strong = c.id === "f2" ? "Atrás + F" : "↓ + F";
+  const superLine = c.id === ALDRIC_ID ? "↓ + F (espadas) / F (dragón)" : c.id==="f2"?"F (Cólera) / Atrás + F (Juicio) / ↓ + F (Eclipse)":`F / ${strong}`;
   const own = c.signature;
   list.unshift(
     ...(own ? [{name:"Combo propio",input:own.keys.join(" → ")+(own.finisher ? ` → ${own.finisher.input}` : ""),note:own.finisher ? `Remate: ${own.finisher.name}` : "Exclusivo de este luchador"}] : []),

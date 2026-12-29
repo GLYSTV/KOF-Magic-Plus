@@ -14,7 +14,7 @@ function arena(training=true){
   const [a,b]=e.fighters;a.x=400;b.x=485;
   const tick=()=>e.step(1/60);
   const wait=(condition:()=>boolean,limit=800)=>{for(let i=0;i<limit;i++){if(condition())return;tick();}assert(condition());};
-  const tap=(down=false)=>{if(down)input.setTouch("down",true);input.setTouch("sup",true);tick();input.setTouch("sup",false);input.setTouch("down",false);};
+  const tap=(down=false)=>{if(down)input.setTouch("down",true);else input.setTouch("left",true);input.setTouch("sup",true);tick();input.setTouch("sup",false);input.setTouch("down",false);input.setTouch("left",false);};
   return {e,a,b,input,tick,wait,tap};
 }
 test("Reiniciar práctica elimina el cartel que tapaba los luchadores y los efectos viejos",()=>{

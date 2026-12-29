@@ -9,7 +9,7 @@ const bundle = await build({
   stdin: {
     contents: `import React from "react"; import {renderToStaticMarkup} from "react-dom/server";
     import {TouchControls} from "./src/components/TouchControls";
-    console.log(renderToStaticMarkup(React.createElement(TouchControls,{onAction:()=>{}},React.createElement('canvas',{id:'arena-prueba'}))));`,
+    console.log(renderToStaticMarkup(React.createElement(TouchControls,{onAction:()=>{},bromShortcut:true},React.createElement('canvas',{id:'arena-prueba'}))));`,
     resolveDir: root, loader: "tsx", sourcefile: "f54-layout-test.tsx",
   },
   jsx: "automatic", platform: "node", format: "cjs", bundle: true, write: false,
@@ -38,4 +38,6 @@ assert.match(css,/\.tc-special-rail\{grid-column:2;grid-row:2/);
 assert.match(css,/\.tc-arena\{grid-column:2;grid-row:1;overflow:hidden\}/);
 assert.match(css,/\.tc-with-arena \.tc-rail\{overflow:hidden\}/);
 assert.match(css,/\.tc-inactive \.tc-rail,\.tc-inactive \.tc-special-rail\{display:none;pointer-events:none\}/);
-originalLog("OK: 10 comprobaciones de estructura de mandos y reglas CSS (sin navegador).");
+assert.match(special,/aria-label="F: Cólera Carmesí · Atrás \+ F: Juicio del Emperador · Abajo \+ F: Eclipse Carmesí"/);
+assert(special.includes("Atrás / ↓ + F"));
+originalLog("OK: 12 comprobaciones de estructura, leyenda de Brom y reglas CSS (sin navegador).");

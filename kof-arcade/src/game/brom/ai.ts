@@ -44,11 +44,15 @@ export class BromBrain {
     if(self.trans>=100 && self.transTime<=0 && (range>235 || opp.downTimer>0) && random()<.40+difficulty.aggression*.25){
       cmd.trans=true;return act(.65);
     }
+    // Juicio es atrás+F; F sola es Cólera. Si el rival acaba de cruzar,
+    // dejar que el motor actualice la orientación antes de atacar.
+    if (self.facing!==toward) return cmd;
     if (self.transTime>0 && self.novaReady && range<156 && (recovering || opp.stun>.12 || random()<.34)) {
-      cmd.super=true;return act(.75);
+      cmd.moveX=away;cmd.super=true;return act(.75);
     }
-    if (self.power>=DESPERATION_COST && range<150 && (recovering || opp.stun>.16) && random()<.60) {
-      cmd.super=true;return act(.75);
+    const juicioCost=self.maxMode?POWER_STOCK:DESPERATION_COST;
+    if (self.power>=juicioCost && range<150 && (recovering || opp.stun>.16) && random()<.60) {
+      cmd.moveX=away;cmd.super=true;return act(.75);
     }
     if (range>230) {
       if(range>BROM_RUPTURE_RANGE&&range<=BROM_ECLIPSE_RANGE&&self.power>=POWER_STOCK&&

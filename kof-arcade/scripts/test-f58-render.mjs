@@ -36,7 +36,7 @@ async function arena(gap){
  e.phase="fight";e.message="";e.messageSub="";e.fighters[0].x=480-gap/2;e.fighters[1].x=480+gap/2;e.fighters.forEach(f=>f.presenting=false);
  const step=()=>{e.step(1/60);time+=1/60;};
  const wait=fn=>{for(let i=0;i<720;i++){if(fn())return;step();}assert(fn());};
- const tap=alt=>{if(alt)held.add("down");press.add("sup");step();held.clear();};
+ const tap=alt=>{if(alt)held.add("down");else held.add("left");press.add("sup");step();held.clear();};
  const pre=createCanvas(960,540);drawScene(pre.getContext("2d"),e,time);await Promise.all(pending);
  return {e,step,wait,tap};
 }

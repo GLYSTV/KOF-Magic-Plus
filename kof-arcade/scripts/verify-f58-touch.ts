@@ -27,5 +27,5 @@ for(const trans of [false,true])for(const gap of [85,245,385]){
  if(trans)assert(z.a.novaReady,"Eclipse no consume Juicio de transformación");
  console.log("OK palanca abajo + F por InputManager — distancia "+gap+", "+(trans?"transformado":"normal"));
 }
-const z=arena(85);z.input.setTouch("sup",true);z.step(2);assert.equal(z.a.move?.id,BROM_MOVES.ultimate);console.log("OK F solo activa Juicio, no Eclipse");
+const z=arena(85);z.input.setTouch("sup",true);z.step(2);assert.equal(z.a.move?.id,BROM_MOVES.super);console.log("OK F solo activa Cólera, no Eclipse ni Juicio");
 console.log("7 comprobaciones adicionales con la ruta real joystick → InputManager → motor.");

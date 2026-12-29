@@ -533,7 +533,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 61</span>}
+        {winner === null && <span className="mobile-build-label">Fase 62</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

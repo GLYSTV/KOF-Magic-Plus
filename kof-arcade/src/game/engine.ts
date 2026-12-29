@@ -752,6 +752,7 @@ export class FightEngine {
     const height=sword?swordRay(index,seq.dir).height:[88,105,67,96,78][index%5];
     const polarity=index%2?1:-1;
     def.flash=.105;def.aldricRecoil=polarity;
+    this.shake=Math.max(this.shake,9); // cada impacto se siente
     this.effects.push({x:def.x+seq.dir*polarity*13,y:def.y-height,t:0,kind:"aldricContact",hitIndex:index,hitDir:seq.dir,moveId:seq.move.id,color:index%5===4?"#ffd878":"#64d6ff",size:index%5===4?1.2:.8});
   }
 

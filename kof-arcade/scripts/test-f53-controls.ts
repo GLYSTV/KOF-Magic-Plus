@@ -17,6 +17,7 @@ function practice(char= brom, facing:1|-1=1) {
   const tick=(frames=1)=>{for(let i=0;i<frames;i++)e.step(1/60);};
   const hold=(action:Action,on:boolean)=>input.setTouch(action,on);
   const tap=(action:Action)=>{hold(action,true);tick();hold(action,false);};
+  const juicio=()=>{const back:Action=a.facing===1?"left":"right";hold(back,true);tap("sup");hold(back,false);};
   const dir=(d:Dir,frames=4)=>{
     hold("left",facing===1?d==="B"||d==="DB":d==="F"||d==="DF");
     hold("right",facing===1?d==="F"||d==="DF":d==="B"||d==="DB");
@@ -27,7 +28,7 @@ function practice(char= brom, facing:1|-1=1) {
     for(const d of seq)dir(d);
     tap(btn);dir("N");
   };
-  return{e,a,b,input,hold,tap,tick,dir,gesture};
+  return{e,a,b,input,hold,tap,juicio,tick,dir,gesture};
 }
 test("Joystick reconoce ocho sectores y círculo muerto",()=>{
   assert.deepEqual(joystickDirections(0,0,70),{left:false,right:false,up:false,down:false});
@@ -63,13 +64,13 @@ test("El comando de Juicio se invierte correctamente al mirar hacia la izquierda
 test("E y doble media luna atrás activan el Juicio transformado gratuito",()=>{
   const {tap,a,tick,gesture}=practice();tap("trans");tick(20);gesture(DOUBLE_BACK,"a");assert.equal(a.move?.id,BROM_MOVES.ultimate);assert.equal(a.move?.cost,0);assert(!a.novaReady);
 });
-test("F sigue activando Juicio con la barra lista después de reiniciar",()=>{
-  const {e,a,b,tap,tick}=practice();assert(Math.abs(a.x-b.x)<=110);
-  tap("sup");assert.equal(a.move?.id,BROM_MOVES.ultimate);tick(630);assert.equal(e.comboHits[0],26);
+test("Atrás + F activa Juicio con la barra lista después de reiniciar",()=>{
+  const {e,a,b,juicio,tick}=practice();assert(Math.abs(a.x-b.x)<=110);
+  juicio();assert.equal(a.move?.id,BROM_MOVES.ultimate);tick(630);assert.equal(e.comboHits[0],26);
 });
-test("F pulsado cerca del final de recuperación queda en cola",()=>{
-  const {a,tap,tick}=practice();a.x=360;
-  tap("a");tick(11);tap("sup");tick(15);assert.equal(a.move?.id,BROM_MOVES.ultimate);
+test("Atrás + F pulsado cerca del final de recuperación queda en cola",()=>{
+  const {a,tap,juicio,tick}=practice();a.x=360;
+  tap("a");tick(11);juicio();tick(15);assert.equal(a.move?.id,BROM_MOVES.ultimate);
 });
 test("Doble media luna conserva técnicas únicas de Reina del Hielo",()=>{
   const {a,gesture}=practice(ice);gesture(DOUBLE_BACK,"a");assert.equal(a.move?.id,ice.desperation.id);

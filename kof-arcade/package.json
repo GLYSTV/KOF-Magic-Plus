@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "android:init": "cap add android",
     "android:sync": "cap sync android",
-    "capacitor:sync:after": "node scripts/setup-lan.mjs"
+    "capacitor:sync:after": "node scripts/setup-lan.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "test:render": "node scripts/run-tests.mjs --canvas",
+    "check": "node scripts/validate-project.mjs && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -29,6 +33,7 @@
     "vite": "7.3.7",
     "vite-plugin-singlefile": "2.3.0",
     "@capacitor/cli": "^7.4.3",
-    "@capacitor/android": "^7.4.3"
+    "@capacitor/android": "^7.4.3",
+    "esbuild": "0.28.2"
   }
 }

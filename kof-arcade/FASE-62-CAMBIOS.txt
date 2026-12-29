@@ -1,0 +1,70 @@
+MAGIC BATTLE ARENA — FASE 62
+ESTABILIDAD DE BROM, REGRESIÓN Y PUBLICACIÓN VERIFICABLE
+Base: KOF-Magic-Plus-main (20).zip / Fase 61
+SHA256 base: 2d8df12fc80636fd47c9938af44301310417b9b3ea0505b49c80656149d1633f
+
+1. COMANDOS APROBADOS POR EL PROPIETARIO
+   F sola: Cólera Carmesí (1 POW).
+   Atrás + F: Juicio del Emperador (2 POW; una vez gratis tras E).
+   Abajo + F: Eclipse Carmesí (1 POW).
+   Atrás es la dirección opuesta al rival, se invierte al cambiar de lado.
+   Si no hay energía suficiente, no se sustituye Juicio por Cólera.
+   La cola de entrada conserva el poder escogido al soltar la palanca.
+   Cólera y Eclipse no consumen el Juicio gratuito de la transformación.
+
+2. CPU Y SUPER CANCEL
+   La CPU de Brom envía la combinación atrás + F en lugar de F sola,
+   espera que se corrija su orientación al cruzar lados y reconoce el coste
+   de Juicio en MAX. El resto de técnicas y estrategias permanecen.
+   MAX neutral: Cólera/Eclipse gratis; Juicio 1 POW, termina MAX.
+   SC desde un especial confirmado: Cólera/Eclipse 1 POW en MAX;
+   fuera de MAX, 2 POW desde especial marcado SC.
+   Atrás + F en SC exige MAX y 2 POW; si no puede usar Juicio no gasta
+   barras en Cólera. Impide usar una transformación gratis para saltarse
+   el coste de SC en MAX. MAX2 y comandos clásicos permanecen.
+   No se cambiaron porcentajes de daño, rutinas de impacto ni animaciones.
+
+3. CONSERVACIÓN DEL JUEGO
+   Juicio: 25 contactos físicos + impacto 26 Rayo del Abismo.
+   Aldric: dragón 20 + 15 impactos, Corona 25 impactos.
+   Se conservan definición de todos los luchadores, estaturas, sprites,
+   sonido, escenarios y la disposición de joystick y siete botones.
+   Lista de movimientos y leyenda de Brom acordes a los comandos.
+   Corregidos los nombres de teclas de defensas en la guía (O/G/B/Y);
+   no se cambiaron sus mecánicas ni se añadieron botones en móvil.
+   Los accesos táctiles a defensas individuales siguen pendientes
+   de una decisión de diseño. El protocolo LAN ahora es 11.
+
+4. VERIFICACIÓN Y AUTOMATIZACIÓN
+   npm run check: validador de estructura, TypeScript, npm test y Vite.
+   npm run test:render: cuatro suites Canvas real (extra de pruebas
+   @napi-rs/canvas 0.1.100 instalado aparte en CI).
+   GitHub Pages y Build Android APK ejecutan estas comprobaciones antes
+   de la publicación/compilación nativa.
+   Resultados: 13/13 suites automatizadas (170 comprobaciones de motor
+   y entrada, incluidas 26 nuevas y 36 comprobaciones de render simulado
+   y estructura), 4/4 suites Canvas real. TypeScript y Vite aprobados.
+   Se probaron los dos sentidos, energía 0/1/2 POW, transformación,
+   MAX, SC, daño, 26 impactos de Brom, Aldric 35/25 impactos, bloqueo,
+   esquiva, guardias, cuerpo sin crecimiento y LAN simulado con Lockstep.
+   Se usaron dependencias locales correspondientes al lock base;
+   npm ci --dry-run --offline pasó. No se hizo descarga limpia de npm.
+   Vite conserva aviso de tamaño del bundle JS, no un error.
+   No se ejecutó CI remoto, no se generó APK ni se publicó en GitHub.
+   Quedan pendientes pruebas Android físico, multitáctil, sonido, vibración,
+   rendimiento y LAN entre dos teléfonos. Las pruebas Canvas no los sustituyen.
+
+5. INSTALACIÓN DE LA ACTUALIZACIÓN
+   Guardar respaldo del repositorio Fase 61.
+   Este ZIP contiene únicamente archivos nuevos y modificados, SIN recursos
+   duplicados, node_modules, dist, ni el juego completo.
+   Renombrar a KOF-Magic-Plus.zip y subirlo a la raíz de tu repositorio.
+   Actions > Descomprimir > Run workflow (main). Esperar que termine.
+   Después Actions > Deploy to GitHub Pages > Run workflow (main).
+   Para APK: Actions > Build Android APK > Run workflow (main).
+   El workflow Android conserva la firma y requiere ANDROID_KEYSTORE.
+   Abrir el juego en incógnito y comprobar Fase 62 abajo del combate.
+   Ambos teléfonos deberán actualizar a Fase 62 para LAN.
+   Alternativa: extraer este ZIP y mezclar kof-arcade/ y .github/
+   directamente en la raíz existente. Aceptar reemplazos; no borrar
+   ni sustituir la carpeta completa.

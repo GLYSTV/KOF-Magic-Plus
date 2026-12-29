@@ -22,16 +22,17 @@ function arena(side:0|1=0, gap=85, training=false, corner=false) {
   const tick=()=>e.step(1/60);
   const step=(s:number)=>{for(let i=0;i<Math.ceil(s*60);i++) tick();};
   const tap=(p:0|1,key:Action)=>{pressed[p].add(key);tick();};
+  const juicio=()=>{const back:Action=a.facing===1?"left":"right";held[side].add(back);tap(side,"sup");held[side].delete(back);};
   const wait=(condition:()=>boolean,frames=600)=>{for(let i=0;i<frames;i++){if(condition())return;tick();}assert(condition(),"tiempo de espera agotado");};
-  const begin=()=>{tap(side,"sup");wait(()=>!!e.bromDesperation);};
+  const begin=()=>{juicio();wait(()=>!!e.bromDesperation);};
   const at=(t:number)=>wait(()=>!!e.bromDesperation && e.bromDesperation.time>=t);
   const finish=()=>wait(()=>!e.bromDesperation);
-  return {e,a,b,tick,step,tap,wait,begin,at,finish,held,pressed};
+  return {e,a,b,tick,step,tap,juicio,wait,begin,at,finish,held,pressed};
 }
 const near=(a:number,b:number)=>assert(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test("Juicio paga dos barras, no aplica daño antes de contacto, inicia con puño",()=>{
- const {e,a,b,tap,wait}=arena();const hp=b.hp;
- tap(0,"sup");assert.equal(a.move?.id,BROM_MOVES.ultimate);assert.equal(a.power,100);assert.equal(b.hp,hp);assert.equal(e.bromDesperation,null);
+ const {e,a,b,juicio,wait}=arena();const hp=b.hp;
+ juicio();assert.equal(a.move?.id,BROM_MOVES.ultimate);assert.equal(a.power,100);assert.equal(b.hp,hp);assert.equal(e.bromDesperation,null);
  wait(()=>!!e.bromDesperation);assert.equal(e.bromDesperation?.hits,1);assert.equal(a.bromCinematicPose,"punch");near(hp-b.hp,bromSequenceDamage(b.maxHp,0));
 });
 test("Cada uno de los 25 golpes físicos tiene su tiempo, pose, daño y reacción",()=>{
@@ -66,23 +67,23 @@ test("En entrenamiento el rayo nunca mata y reset limpia cualquier secuencia",()
  assert.equal(e.bromDesperation,null);assert.equal(a.bromCinematicPose,null);assert.equal(b.bromDizzy,false);
 });
 test("Bloqueo del primer golpe no encadena ni libera energía",()=>{
- const {e,b,tap,step,held}=arena();held[1].add("right");const hp=b.hp;tap(0,"sup");step(9.5);
+ const {e,b,juicio,step,held}=arena();held[1].add("right");const hp=b.hp;juicio();step(9.5);
  assert.equal(e.bromDesperation,null);assert(b.hp<=hp);assert(b.hp>hp*.97);
 });
 test("Esquiva y proyectil fallido no fuerzan el combo",()=>{
- const {e,b,tap,step}=arena(0,380);tap(0,"sup");step(9.5);assert.equal(e.bromDesperation,null);assert.equal(b.hp,b.maxHp);
- const other=arena();other.tap(0,"sup");other.step(.36);other.tap(1,"evade");other.step(3.8);assert.equal(other.e.bromDesperation,null);assert.equal(other.b.hp,other.b.maxHp);
+ const {e,b,juicio,step}=arena(0,380);juicio();step(9.5);assert.equal(e.bromDesperation,null);assert.equal(b.hp,b.maxHp);
+ const other=arena();other.juicio();other.step(.36);other.tap(1,"evade");other.step(3.8);assert.equal(other.e.bromDesperation,null);assert.equal(other.b.hp,other.b.maxHp);
 });
 test("Simultáneo se intercambia sin capturar a quien golpea a Brom",()=>{
- const {e,a,b,tap,step}=arena(0,54);tap(0,"sup");
+ const {e,a,b,juicio,step}=arena(0,54);juicio();
  // Preparar una coincidencia exacta de cajas activas en el próximo paso.
  a.moveTime=a.move!.startup-1/120;
  b.move={...NORMALS.jab,box:{xo:0,yt:130,w:130,h:120}};b.moveTime=b.move.startup-1/120;
  step(1/60);assert.equal(e.bromDesperation,null);assert(a.hp<a.maxHp);assert(b.hp<b.maxHp);
 });
 test("La transformación habilita la misma secuencia gratuita",()=>{
- const {e,a,b,tap,step,wait,finish}=arena();tap(0,"trans");step(.25);const power=a.power;
- tap(0,"sup");assert.equal(a.move?.cost,0);wait(()=>!!e.bromDesperation);finish();near(b.maxHp-b.hp,b.maxHp*.25);assert.equal(a.power,power);assert(!a.novaReady);
+ const {e,a,b,tap,juicio,step,wait,finish}=arena();tap(0,"trans");step(.25);const power=a.power;
+ juicio();assert.equal(a.move?.cost,0);wait(()=>!!e.bromDesperation);finish();near(b.maxHp-b.hp,b.maxHp*.25);assert.equal(a.power,power);assert(!a.novaReady);
 });
 test("Jugador 2 y esquina: rayos hacia izquierda, cuerpos dentro del escenario",()=>{
  const {e,a,b,begin,at,finish}=arena(1,80,false,true);begin();at(BROM_SEQUENCE.beamStart+.02);

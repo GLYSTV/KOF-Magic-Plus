@@ -36,7 +36,7 @@ function arena(side=0,gap=85){
  const a=e.fighters[side],b=e.fighters[1-side],dir=side===0?1:-1;a.x=480-dir*gap/2;b.x=480+dir*gap/2;
  const tick=()=>{e.step(1/60);now+=1/60;};
  const wait=fn=>{for(let i=0;i<800;i++){if(fn())return;tick();}assert(fn(),"tiempo agotado");};
- const tap=alt=>{if(alt)held.add("down");press.add("sup");tick();held.clear();};
+ const tap=alt=>{if(alt)held.add("down");else held.add(side===0?"left":"right");press.add("sup");tick();held.clear();};
  return {e,a,b,tap,tick,wait};
 }
 const canvas=createCanvas(960,540),ctx=canvas.getContext("2d");
@@ -81,8 +81,8 @@ if(preview){
     if(acc>=1-1e-8){acc-=1;await frame(z,label);}
    }
  }
- await run(v,"F · Juicio del Emperador",.3);v.tap(false);
- await run(v,"F · Juicio del Emperador",10.4);
+ await run(v,"Atrás + F · Juicio del Emperador",.3);v.tap(false);
+ await run(v,"Atrás + F · Juicio del Emperador",10.4);
  const e=arena(0,225);e.tap(true);await run(e,"↓ + F · Eclipse Carmesí",2.45);
  ff.stdin.end();const [status]=await ended;assert.equal(status,0);
  console.log("VIDEO: "+frames+" fotogramas reales (sin música/audio).");

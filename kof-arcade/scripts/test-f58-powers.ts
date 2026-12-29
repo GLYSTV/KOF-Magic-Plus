@@ -22,6 +22,7 @@ function arena(side:0|1=0,gap=230,training=false){
   a.x=480-dir*gap/2;b.x=480+dir*gap/2;a.facing=dir;b.facing=-dir as 1|-1;
   const tick=(frames=1)=>{for(let i=0;i<frames;i++)e.step(1/60);};
   const tap=(action:Action)=>{pressed[side].add(action);tick();};
+  const juicio=()=>{const back:Action=a.facing===1?"left":"right";held[side].add(back);tap("sup");held[side].delete(back);};
   const eclipse=()=>{held[side].add("down");tap("sup");held[side].delete("down");};
   const gesture=(btn:Action)=>{
     for(const d of DOUBLE_FORWARD as Dir[]){
@@ -33,7 +34,7 @@ function arena(side:0|1=0,gap=230,training=false){
   };
   const wait=(fn:()=>boolean,frames=720)=>{for(let j=0;j<frames;j++){if(fn())return;tick();}assert(fn(),"tiempo agotado");};
   const explosion=()=>e.effects.find(f=>f.kind==="bromEclipse");
-  return {e,a,b,held,pressed,tick,tap,eclipse,gesture,wait,explosion};
+  return {e,a,b,held,pressed,tick,tap,juicio,eclipse,gesture,wait,explosion};
 }
 test("Movimiento Eclipse exclusivo y visible en la guía: dos entradas, no cambia los seis slots",()=>{
   assert.equal(brom.specials.length,6);assert(brom.advanced?.find(m=>m.id===BROM_MOVES.eclipse));
@@ -78,8 +79,8 @@ test("MAX neutral permite Eclipse sin gastar barra, mantiene reducción del MAX"
   const z=arena();z.a.maxTime=5;z.a.power=0;z.eclipse();assert.equal(z.a.move?.id,BROM_MOVES.eclipse);assert.equal(z.a.move?.cost,0);
   z.wait(()=>!!z.explosion());near(z.b.maxHp-z.b.hp,z.b.maxHp*.25*.85);assert(z.a.maxTime>0);
 });
-test("F sin abajo conserva Juicio; el estallido se inicia en contacto 26, nunca antes",()=>{
-  const z=arena(0,85);z.tap("sup");assert.equal(z.a.move?.id,BROM_MOVES.ultimate);z.wait(()=>!!z.e.bromDesperation);
+test("Atrás + F conserva Juicio; el estallido se inicia en contacto 26, nunca antes",()=>{
+  const z=arena(0,85);z.juicio();assert.equal(z.a.move?.id,BROM_MOVES.ultimate);z.wait(()=>!!z.e.bromDesperation);
   z.wait(()=>z.e.bromDesperation!.time>=BROM_SEQUENCE.beamHit-.055);assert(!z.e.effects.some(f=>f.kind==="bromBlast"));assert.equal(z.e.bromDesperation!.hits,25);
   z.wait(()=>z.e.bromDesperation!.hits===26);const blast=z.e.effects.filter(f=>f.kind==="bromBlast");
   assert.equal(blast.length,1);assert.equal(blast[0].x,z.e.bromDesperation!.landingX);assert(z.e.shake>=20);near(z.b.maxHp-z.b.hp,z.b.maxHp*.25);
@@ -92,12 +93,12 @@ test("Interrumpir Eclipse antes de soltarlo cancela la detonación",()=>{
 test("Determinismo de Eclipse y protocolo nuevo",()=>{
   const x=arena(),y=arena();x.eclipse();y.eclipse();
   for(let i=0;i<140;i++){x.tick();y.tick();assert.equal(stateHash(x.e),stateHash(y.e));}
-  assert.equal(PROTOCOL,10);
+  assert.equal(PROTOCOL,11);
 });
 test("Las detonaciones emiten un evento de audio exclusivo una sola vez",()=>{
   const e=arena(),sounds:string[]=[];e.e.onSound=k=>sounds.push(k);e.eclipse();e.wait(()=>!!e.explosion());e.tick(30);
   assert.equal(sounds.filter(k=>k==="eclipseBlast").length,1);
-  const j=arena(0,85),boom:string[]=[];j.e.onSound=k=>boom.push(k);j.tap("sup");j.wait(()=>!!j.e.bromDesperation);j.wait(()=>!j.e.bromDesperation);
+  const j=arena(0,85),boom:string[]=[];j.e.onSound=k=>boom.push(k);j.juicio();j.wait(()=>!!j.e.bromDesperation);j.wait(()=>!j.e.bromDesperation);
   assert.equal(boom.filter(k=>k==="bromBlast").length,1);
 });
 console.log(n+" pruebas de poderes Fase 58 correctas.");
