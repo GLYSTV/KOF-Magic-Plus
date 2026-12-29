@@ -7,33 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "android:init": "cap add android",
-    "android:sync": "cap sync android",
-    "capacitor:sync:after": "node scripts/setup-lan.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "node scripts/run-tests.mjs",
-    "test:render": "node scripts/run-tests.mjs --canvas",
-    "check": "node scripts/validate-project.mjs && npm run typecheck && npm test && npm run build"
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
-    "clsx": "2.1.1",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "tailwind-merge": "3.4.0",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^6.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.17",
-    "@types/node": "22.19.17",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "5.1.1",
-    "tailwindcss": "4.1.17",
-    "typescript": "5.9.3",
-    "vite": "7.3.7",
-    "vite-plugin-singlefile": "2.3.0",
-    "@capacitor/cli": "^7.4.3",
-    "@capacitor/android": "^7.4.3",
-    "esbuild": "0.28.2"
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.1",
+    "typescript": "^5.5.3",
+    "vite": "^7.3.7"
   }
 }
