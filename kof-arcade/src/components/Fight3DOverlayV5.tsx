@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Arena3DRenderer, type Fighter3DState } from '../game/render3d';
 import { StormVFX3D } from '../game/vfx3d';
-import { createStormArenaProps } from '../game/stage3d';
 import { createStormLightingRig } from '../game/lighting3d';
 import { LightningShockwave3D } from '../game/lightning3d';
 import { getAldricUltimate3DState } from '../game/aldric/ultimate3d';
@@ -17,8 +16,8 @@ export interface Fight3DOverlayV5Props {
 }
 
 /**
- * Capa 3D v5 integrada con iluminación de tormenta, rayos procedurales,
- * onda expansiva y perfil de rendimiento (low / high).
+ * Capa 3D v12: recrea el WebGLRenderer con alpha: true si el renderer base no lo
+ * habilitó, para que el fondo sea realmente transparente sobre el combate 2D.
  */
 export function Fight3DOverlayV5({
   mode,
@@ -38,12 +37,70 @@ export function Fight3DOverlayV5({
     const el = containerRef.current;
     const profile = get3DProfile(mode);
     const renderer = new Arena3DRenderer(el);
-    const scene = (renderer as unknown as { scene: THREE.Scene }).scene;
-    const webgl = (renderer as unknown as { renderer: THREE.WebGLRenderer }).renderer;
-    webgl.setPixelRatio(profile.pixelRatio);
-    webgl.shadowMap.enabled = profile.shadows;
+    const holder = renderer as unknown as {
+      scene: THREE.Scene;
+      camera: THREE.Camera;
+      renderer: THREE.WebGLRenderer;
+    };
+    const scene = holder.scene;
+    const camera = holder.camera;
+    const oldWebgl = holder.renderer;
 
-    const stageProps = createStormArenaProps(scene);
+    const width = el.clientWidth || 1280;
+    const height = el.clientHeight || 720;
+
+    // Si el canvas base no tiene canal alpha, sustituimos el renderer por uno con alpha: true.
+    let activeWebgl = oldWebgl;
+    const glCtx = oldWebgl.getContext?.();
+    const hasAlpha = Boolean(glCtx?.getContextAttributes?.()?.alpha);
+
+    if (!hasAlpha) {
+      const alphaWebgl = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      alphaWebgl.setSize(width, height);
+      alphaWebgl.setPixelRatio(profile.pixelRatio);
+      alphaWebgl.shadowMap.enabled = profile.shadows;
+      alphaWebgl.setClearColor(0x000000, 0);
+      alphaWebgl.domElement.style.position = 'absolute';
+      alphaWebgl.domElement.style.inset = '0';
+      alphaWebgl.domElement.style.width = '100%';
+      alphaWebgl.domElement.style.height = '100%';
+      alphaWebgl.domElement.style.pointerEvents = 'none';
+      alphaWebgl.domElement.style.background = 'transparent';
+
+      if (oldWebgl.domElement?.parentElement) {
+        oldWebgl.domElement.parentElement.removeChild(oldWebgl.domElement);
+      }
+      oldWebgl.dispose();
+      el.appendChild(alphaWebgl.domElement);
+      holder.renderer = alphaWebgl;
+      activeWebgl = alphaWebgl;
+    } else {
+      activeWebgl.setPixelRatio(profile.pixelRatio);
+      activeWebgl.shadowMap.enabled = profile.shadows;
+      activeWebgl.setClearColor(0x000000, 0);
+      activeWebgl.domElement.style.background = 'transparent';
+    }
+
+    scene.background = null;
+
+    // Oculta mallas placeholder (cápsulas y piso opaco) para conservar el 2D limpio.
+    const hiddenObjects: THREE.Object3D[] = [];
+    scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const geo = obj.geometry;
+        const isCapsule = geo && geo.type === 'CapsuleGeometry';
+        const isPlane = geo && geo.type === 'PlaneGeometry';
+        if (isCapsule || isPlane) {
+          obj.visible = false;
+          hiddenObjects.push(obj);
+        }
+      }
+    });
+
     const lighting = createStormLightingRig();
     const vfx = new StormVFX3D();
     const shockwave = new LightningShockwave3D();
@@ -77,15 +134,25 @@ export function Fight3DOverlayV5({
         progress: ult.progress,
       });
 
+      for (const obj of hiddenObjects) {
+        obj.visible = false;
+      }
+
+      if (!hasAlpha && camera) {
+        activeWebgl.render(scene, camera);
+      }
+
       rafId = requestAnimationFrame(loop);
     };
 
     const onResize = () => {
       if (!containerRef.current || !rendererRef.current) return;
-      rendererRef.current.resize(
-        containerRef.current.clientWidth || 1280,
-        containerRef.current.clientHeight || 720
-      );
+      const w = containerRef.current.clientWidth || 1280;
+      const h = containerRef.current.clientHeight || 720;
+      rendererRef.current.resize(w, h);
+      if (!hasAlpha) {
+        activeWebgl.setSize(w, h);
+      }
     };
 
     window.addEventListener('resize', onResize);
@@ -94,10 +161,12 @@ export function Fight3DOverlayV5({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      for (const obj of hiddenObjects) {
+        obj.visible = true;
+      }
       shockwave.dispose();
       vfx.dispose();
       lighting.dispose();
-      scene.remove(stageProps);
       scene.remove(lighting.group);
       scene.remove(vfx.group);
       scene.remove(shockwave.group);
@@ -115,6 +184,7 @@ export function Fight3DOverlayV5({
         position: 'absolute',
         inset: 0,
         pointerEvents: 'none',
+        background: 'transparent',
         zIndex: 5,
       }}
     />
