@@ -608,6 +608,8 @@ export class FightEngine {
         att.move === move && att.grounded && def.grounded && !att.ko && !armored;
       const isBromOpener = att.char.id === BROM_ID && move.id === BROM_MOVES.ultimate;
       let dmg = (isBromOpener ? bromSequenceDamage(def.maxHp, 0, totalDamage(move)) : hitDamage(move, def.maxHp) * (move.button === "super" ? 1 : comboScale)) * buffMult * (armored?.7:1) * (counter&&move.criticalOnCounter?1.25:1);
+      // Tope final: ni el contraataque sube un poder por encima del límite.
+      if(isPower) dmg=Math.min(dmg, def.maxHp*MAX_POWER_DAMAGE);
       const aldricPower=att.char.id===ALDRIC_ID && isAldricPower(move.id);
       const startsAldric=allowCapture && aldricPower && att.grounded && !att.ko && att.hp>0 && att.stun<=0 && !armored && !this.bromDesperation && !this.aldricSequence;
       const fullAldricDamage=dmg;

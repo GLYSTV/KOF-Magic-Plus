@@ -40,13 +40,13 @@ const downAt = new WeakMap<Fighter, number>();
 // Poses de preparación/guardia física de las hojas originales. Los cuadros
 // 30 y 31 de varios personajes son escudos mágicos, NO una guardia normal.
 const PHYSICAL_GUARD: Record<string,number> = {
-  f1:30,f3:31,f4:30,f5:0,f6:30,f8:30,f9:1,f11:30,f12:30,
+  f1:30,f3:31,f4:30,f5:30,f6:30,f8:30,f9:1,f11:30,f12:30,
   f13:30,f14:1,f15:30,f16:1,f17:30,f18:30,f19:1,f20:1,
   f21:30,f22:1,f23:1,f24:1,f25:1,f26:30,f30:30,f31:30
 };
 // Estas hojas usan un salto, un ataque o una rodilla alzada en el slot 20.
 // Para agacharse sin atacar se usa la pose neutral y una cadera más baja.
-const NEUTRAL_CROUCH = new Set(["f5","f9","f21"]);
+const NEUTRAL_CROUCH = new Set(["f9","f21"]);
 const guardFrame=(f:Fighter)=>PHYSICAL_GUARD[f.char.id]??30;
 const guardPose=(f:Fighter)=>f.blocking||f.blockStun>0||f.parryWindow>0||f.defense?.type==="shield"||f.defense?.type==="counter";
 /** Cuadro de la hoja nueva de Aldric, o -1 para los demás luchadores. */

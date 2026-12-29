@@ -1,6 +1,6 @@
 /**
  * Daño equilibrado: igual para todos los luchadores, en % de la vida máxima del rival.
- * Los estilos y dificultad no aumentan el daño base. MAX reduce normales/especiales/SDM y sus dos remates tienen porcentajes propios.
+ * Los estilos y dificultad no aumentan el daño base. MAX reduce normales y especiales; ninguna técnica pasa del 25 %.
  */
 import type { MoveDef } from "./characters";
 
@@ -18,7 +18,8 @@ export function totalDamage(m: MoveDef): number {
   const base = m.button === "super" ? (m.tier==="hidden" ? .43 : m.tier==="max" ? .35 : MAX_POWER_DAMAGE) :
     m.id in NORMAL ? NORMAL[m.id] :
     m.id.startsWith("assist-") ? .06 : m.id.startsWith("duo-") ? .09 : m.cost>0 ? .18 : .12;
-  return base*(m.damageMultiplier??1);
+  // Ninguna técnica (incluidos MAX y MAX2) quita más del límite.
+  return Math.min(base*(m.damageMultiplier??1), MAX_POWER_DAMAGE);
 }
 
 /** Daño de un solo impacto. */
