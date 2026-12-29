@@ -456,6 +456,62 @@ function royalSeal(ctx:Ctx,x:number,y:number,rx:number,ry:number,spin:number,a:n
 }
 /** Estela curvada, doble hélice de luz; cuerpo del dragón y rival
  * conservan su silueta. Todo esto queda detrás del combate. */
+/** Remate sobre el rival caído: carga, rayo, rocas, humo y fuego. Solo visual. */
+function dragonFinisher(ctx:Ctx,e:FightEngine,x:number,t:number,who?:string){
+  const blue="#269eff",white="#eaffff";
+  const att=e.fighters.find(f=>f.char.name===who)??e.fighters[0];
+  const dir:1|-1=x>=att.x?1:-1;
+  const scale=1.25,angle=.3,hover=Math.sin(t*9)*5;
+  const dx=x-dir*105,dy=GROUND_Y-225+hover-60*(1-clamp(t/.3));
+  const alpha=Math.min(clamp(t/.15),clamp((1.75-t)/.35));
+  // Boca del dragón: punto (11,-13) de la imagen, girado como ella.
+  const mx=dx+dir*(Math.cos(angle)*11+Math.sin(angle)*13)*scale;
+  const my=dy+(Math.sin(angle)*11-Math.cos(angle)*13)*scale;
+  drawAldricDragonSprite(ctx,dx,dy,dir,angle,scale,alpha,t);
+  // 1) Esfera de energía que crece en la boca.
+  if(t>.1&&t<1.15){
+    const q=clamp((t-.1)/.35),r=8+22*q+Math.sin(t*50)*3;
+    halo(ctx,mx,my,r*2.8,r*2.8,blue,.85);
+    halo(ctx,mx,my,r,r,white,1);
+    for(let i=0;i<many(6);i++){
+      const a=i*TAU/6+t*7;
+      bolt(ctx,mx,my,mx+Math.cos(a)*(45+50*q),my+Math.sin(a)*(45+50*q),i+Math.floor(t*30),blue,white,2.5,.9);
+    }
+  }
+  // 2) Rayo hasta el rival.
+  if(t>.45&&t<1.15){
+    const fade=clamp((1.15-t)/.15),wob=Math.sin(t*60)*5;
+    glowLine(ctx,[mx,my,(mx+x)/2+wob,(my+GROUND_Y)/2,x,GROUND_Y-10],blue,white,20,.95*fade);
+    for(let i=0;i<3;i++)bolt(ctx,mx,my,x+(i-1)*30,GROUND_Y-8,i*5+Math.floor(t*24),blue,white,4,fade);
+    halo(ctx,x,GROUND_Y-20,130+wob*3,70,white,.9*fade);
+    groundRing(ctx,x,40+((t*260)%130),blue,4,fade);
+  }
+  // 3) Rocas, humo, fuego y grietas eléctricas.
+  if(t>.5){
+    const s=t-.5,left=clamp((1.75-t)/.45);
+    for(let i=0;i<many(8);i++){
+      const sx=x+(rnd(i+21)-.5)*(90+s*190);
+      halo(ctx,sx,GROUND_Y-12-s*34*rnd(i+2),24+s*45,18+s*30,"#8393a8",.34*left);
+    }
+    ctx.globalAlpha=left;
+    for(let i=0;i<many(16);i++){
+      const vx=(rnd(i+5)-.5)*430,vy=190+240*rnd(i+9),r=3+6*rnd(i+13);
+      const px=x+vx*s,py=Math.min(GROUND_Y-r,GROUND_Y-vy*s+420*s*s);
+      poly(ctx,[px-r,py,px-r*.2,py-r,px+r,py-r*.3,px+r*.5,py+r*.7],i%3?"#2b3140":"#515b70");
+    }
+    for(let i=0;i<many(10);i++){
+      const fxp=x+(i-4.5)*17+(rnd(i)-.5)*12,h=(28+40*rnd(i+3))*(.7+.3*Math.sin(t*23+i*2));
+      poly(ctx,[fxp-7,GROUND_Y,fxp-1,GROUND_Y-h,fxp+7,GROUND_Y],"#ff7a1a");
+      poly(ctx,[fxp-3,GROUND_Y,fxp,GROUND_Y-h*.55,fxp+3,GROUND_Y],"#ffd35a");
+    }
+    ctx.globalAlpha=1;
+    for(let i=0;i<4;i++){
+      const side=i%2?1:-1;
+      bolt(ctx,x,GROUND_Y-4,x+side*(50+i*22),GROUND_Y-4-rnd(i)*14,i+Math.floor(t*14),blue,white,2,left);
+    }
+  }
+}
+
 // Tamaño visual del dragón. No cambia el daño ni el alcance.
 const DRAGON_SIZE=1.6;
 
@@ -606,6 +662,7 @@ function aldricBack(ctx:Ctx,e:FightEngine,t:number){
   for(const fx of e.effects){
     if(fx.kind!=="aldricSlam" && fx.kind!=="aldricSwordsHit")continue;
     const slam=fx.kind==="aldricSlam",k=clamp(fx.t/1.05),fade=1-k;
+    if(slam)dragonFinisher(ctx,e,fx.x,fx.t,fx.who);
     halo(ctx,fx.x,fx.y-(slam?55:0),slam?190:108,slam?131:83,blue,.67*fade);
     if(slam){
       const pulse=Math.max(0,1-k*2);

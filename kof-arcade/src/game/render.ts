@@ -75,11 +75,17 @@ let camX = WIDTH / 2;
 let camZoom = CAM_ZOOM;
 const CAM_ANCHOR = HEIGHT * 0.9; // altura de la pantalla donde quedan los pies
 
-/** Cámara de pelea: zoom fijo, solo sigue el punto medio. */
+/** Cámara de pelea: se acerca en el cuerpo a cuerpo y se abre al alejarse,
+ *  saltar o lanzar el dragón. Nunca se aleja más que CAM_ZOOM. */
 function updateCamera(e: FightEngine, dt: number) {
   const [a, b] = e.fighters;
   const k = 1 - Math.exp(-dt * 7);
-  camZoom = CAM_ZOOM;
+  const gap = Math.abs(a.x - b.x);
+  const air = Math.max(0, GROUND_Y - Math.min(a.y, b.y));
+  const big = !!e.aldricSequence || !!e.bromDesperation || e.effects.some((f) => f.kind === "aldricSlam");
+  let want = big ? CAM_ZOOM : Math.max(CAM_ZOOM, Math.min(1.72, WIDTH / (gap + 260), (CAM_ANCHOR - 75) / (190 + air)));
+  if (!big && e.hitstop > 0) want = Math.min(1.78, want + 0.07); // golpe de cámara al impactar
+  camZoom += (want - camZoom) * (1 - Math.exp(-dt * (e.hitstop > 0 ? 18 : 4)));
   const half = WIDTH / (2 * camZoom);
   const target = Math.max(half, Math.min(WIDTH - half, (a.x + b.x) / 2));
   camX += (target - camX) * k;

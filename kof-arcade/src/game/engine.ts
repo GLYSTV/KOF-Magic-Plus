@@ -277,7 +277,9 @@ export class FightEngine {
     if (this.finisher) this.finisher.time += dt;
     this.flashTime = Math.max(0, this.flashTime - dt);
     for (const e of this.effects) e.t += dt;
-    this.effects = this.effects.filter((e) => e.t < (e.kind==="bromBlast" ? 1.45 : e.kind==="bromEclipse" ? 1.18 : e.kind==="aldricSlam"||e.kind==="aldricSwordsHit" ? 1.05 : e.kind==="aldricContact" ? .23 : e.ult ? 0.85 : 0.5));
+    // El rayo final del dragón hace temblar la pantalla mientras cae.
+    if (this.effects.some((e) => e.kind === "aldricSlam" && e.t > .45 && e.t < 1.15)) this.shake = Math.max(this.shake, 14);
+    this.effects = this.effects.filter((e) => e.t < (e.kind==="bromBlast" ? 1.45 : e.kind==="bromEclipse" ? 1.18 : e.kind==="aldricSlam" ? 1.75 : e.kind==="aldricSwordsHit" ? 1.05 : e.kind==="aldricContact" ? .23 : e.ult ? 0.85 : 0.5));
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 0.9);
     for (const i of [0, 1] as const) this.comboShow[i] = Math.max(0, this.comboShow[i] - dt);
@@ -781,7 +783,8 @@ export class FightEngine {
       this.comboHits[seq.attacker]=seq.hits;this.comboDamage[seq.attacker]+=applied;this.comboShow[seq.attacker]=1.6;
       this.aldricContact(seq,def,index);
       if(last){
-        seq.slammed=true;def.y=GROUND_Y;def.aldricCaught=false;def.downTimer=.95;def.flash=.16;def.aldricRecoil=0;
+        seq.slammed=true;def.y=GROUND_Y;def.aldricCaught=false;def.downTimer=seq.kind==="dragon"?2.05:.95; // sigue en el suelo durante el rayo
+        def.flash=.16;def.aldricRecoil=0;
         this.effects.push({x:def.x,y:seq.kind==="dragon"?GROUND_Y-15:GROUND_Y-82,t:0,kind:seq.kind==="dragon"?"aldricSlam":"aldricSwordsHit",who:att.char.name,color:"#32baff",ult:true});
         this.shake=Math.max(this.shake,seq.kind==="dragon"?26:18);this.flashTime=.16;this.flashColor="#b9eaff";this.hitstop=.13;
         this.onSound?.(seq.kind==="dragon"?"aldricSlam":"aldricSwords",att.char.id,2);
@@ -797,7 +800,7 @@ export class FightEngine {
     def.pose=lerpPose(def.pose,targetPose(def),Math.min(1,dt*24));
     this.comboShow[seq.attacker]=Math.max(this.comboShow[seq.attacker],.40);
     if(t>=end){
-      att.move=null;att.moveTime=0;att.connected=false;def.aldricCaught=false;def.aldricRecoil=0;def.stun=0;def.y=GROUND_Y;def.vx=def.vy=0;def.downTimer=.75;
+      att.move=null;att.moveTime=0;att.connected=false;def.aldricCaught=false;def.aldricRecoil=0;def.stun=0;def.y=GROUND_Y;def.vx=def.vy=0;def.downTimer=Math.max(def.downTimer,.75);
       this.aldricDragon=null;this.aldricSwords=null;
       if(def.hp<=0){this.finisher={name:seq.move.name,color:att.char.palette.glow,time:0};this.beginRoundEnd(seq.attacker,"¡K.O.!","REMATE: "+seq.move.name);}
       this.checkRoundEnd();
