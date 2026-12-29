@@ -5,11 +5,10 @@ import { defensesOf } from "../game/defenses";
 import { FightEngine } from "../game/engine";
 import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
-import { drawScene } from "../game/render";
+import { drawScene, drawTransBars } from "../game/render";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { preloadSprites } from "../game/sprite";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
-import { drawTransBars } from "../game/render";
 import { createCombatAudio } from "../game/combatAudio";
 import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
@@ -20,6 +19,8 @@ import { loadLayout, saveLayout, type ControlsLayout } from "../game/controlsLay
 import EndScreen from "./EndScreen";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
+import { Fight3DLayer } from "./Fight3DLayer";
+import { useUltimate3D } from "../game/useUltimate3D";
 
 interface FightScreenProps {
   config: MatchConfig;
@@ -33,7 +34,6 @@ interface FightScreenProps {
   onRestart: () => void;
   onNext: () => void;
   onMenu: () => void;
-  /** Presente solo en el combate Wi-Fi: cada teléfono controla a un jugador. */
   net?: { session: LanSession; rematchText: string; onLobby: () => void };
 }
 
@@ -67,7 +67,6 @@ const COMBO_GUIDES: Combo[] = [
   { name: "Con súper", ids: ["jab", "hook", "super"], keys: ["A", "C", "F"] },
 ];
 
-/** Marca en verde cada paso acertado; al tocarla cambia de combo. */
 function ComboGuide({ combos, index, done, onNext }: { combos: Combo[]; index: number; done: string[]; onNext: () => void }) {
   const combo = combos[index % combos.length];
   let step = 0;
@@ -117,6 +116,16 @@ export default function FightScreen({
   const [comboMoves, setComboMoves] = useState<string[]>([]);
   const [layout, setLayout] = useState(loadLayout);
   const [editingControls, setEditingControls] = useState(false);
+  const [fighters3D, setFighters3D] = useState({
+    p1: { id: "aldric", x: 360, y: 540, facing: 1 as 1 | -1, chargingBeam: false },
+    p2: { id: "brom", x: 880, y: 540, facing: -1 as 1 | -1, chargingBeam: false },
+  });
+
+  const ult3D = useUltimate3D();
+  const ult3DRef = useRef(ult3D);
+  ult3DRef.current = ult3D;
+  const prevTransActiveRef = useRef(false);
+
   const changeLayout = (next: ControlsLayout) => {
     setLayout(next);
     saveLayout(next);
@@ -125,7 +134,6 @@ export default function FightScreen({
     () => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window),
   );
 
-  // Game loop: fixed-step simulation, rendered on every animation frame.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -137,9 +145,11 @@ export default function FightScreen({
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
-      // Vibración de impactos y de detonaciones mágicas, proporcional a su fuerza.
-      if((kind==="bromBlast"||kind==="eclipseBlast")&&"vibrate" in navigator)navigator.vibrate(kind==="bromBlast"?[95,35,110,35,70]:[50,25,85]);
-      if((kind==="aldricSlam"||kind==="aldricSwords")&&"vibrate" in navigator)navigator.vibrate(kind==="aldricSlam"?[115,30,85]:[30,20,45]);
+      if ((kind === "aldricSlam" || kind === "aldricSwords") && kind === "aldricSlam") {
+        ult3DRef.current.startUltimate();
+      }
+      if ((kind === "bromBlast" || kind === "eclipseBlast") && "vibrate" in navigator) navigator.vibrate(kind === "bromBlast" ? [95, 35, 110, 35, 70] : [50, 25, 85]);
+      if ((kind === "aldricSlam" || kind === "aldricSwords") && "vibrate" in navigator) navigator.vibrate(kind === "aldricSlam" ? [115, 30, 85] : [30, 20, 45]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
     };
     engine.onEvent = (ev) => {
@@ -166,11 +176,10 @@ export default function FightScreen({
     let lastAdvance = performance.now();
     const combat = createCombatAudio(sound);
     const frame = (now: number) => {
-      // 1.3 = velocidad del juego. Súbelo para ir más rápido.
-      acc += Math.min(0.1, (now - last) / 1000) * 1.3;
+      const rawDt = Math.min(0.1, (now - last) / 1000);
+      acc += rawDt * 1.3;
       last = now;
       if (lockstep) {
-        // En red cada paso espera los botones del rival; si va atrasado, se pone al día.
         let steps = 0;
         while (!lockstep.desync && steps < 8 && (acc >= STEP || lockstep.backlog > lockstep.delay + 3)) {
           if (!lockstep.tick(engine, input, STEP)) {
@@ -188,17 +197,39 @@ export default function FightScreen({
           acc -= STEP;
         }
       }
-      // Voz del luchador cuando le toca presentarse.
       const speech = engine.speech();
       const talking = speech && !speech.win ? `${engine.battle}-${speech.side}` : "";
       if (talking && talking !== presented) {
         presented = talking;
         sound.shout(speech!.id, "intro", speech!.side === 0 ? 450 : 0);
       }
-      // Fanfarria cuando aparece un anuncio nuevo.
       combat(engine.fighters, now / 1000);
       const [p1, p2] = engine.fighters;
-      if (engine.message !== "¡VICTORIA!" && engine.message !== "DERROTA") music.mood(p1.transTime > 0 || p2.transTime > 0 ? "trans" : p2.char.boss ? "boss" : "normal");
+      const transNow = p1.transTime > 0 || p2.transTime > 0;
+      if (transNow && !prevTransActiveRef.current) {
+        ult3DRef.current.startUltimate();
+      }
+      prevTransActiveRef.current = transNow;
+      ult3DRef.current.stepUltimate(rawDt);
+
+      setFighters3D({
+        p1: {
+          id: p1.char.id || "aldric",
+          x: p1.x,
+          y: p1.y,
+          facing: p1.facing >= 0 ? 1 : -1,
+          chargingBeam: p1.transTime > 0 && Boolean(p1.novaReady),
+        },
+        p2: {
+          id: p2.char.id || "brom",
+          x: p2.x,
+          y: p2.y,
+          facing: p2.facing >= 0 ? 1 : -1,
+          chargingBeam: false,
+        },
+      });
+
+      if (engine.message !== "¡VICTORIA!" && engine.message !== "DERROTA") music.mood(transNow ? "trans" : p2.char.boss ? "boss" : "normal");
       if (engine.message !== announced) {
         announced = engine.message;
         const round = /^ROUND (\d+)/.exec(announced);
@@ -206,8 +237,7 @@ export default function FightScreen({
         if (round || boss) {
           const last = engine.isFinalRound() && Number(round?.[1]) > 3;
           sound.narrate(boss ? "finalfight" : last ? "finalround" : (`round${Math.min(7, Number(round![1]))}` as Clip));
-        }
-        else if (announced === "¡PELEA!") sound.narrate("fight");
+        } else if (announced === "¡PELEA!") sound.narrate("fight");
         else if (announced.includes("K.O")) {
           const alive = p1.hp > 0 ? p1 : p2;
           sound.shout(alive.char.id, "win", 1100);
@@ -248,7 +278,6 @@ export default function FightScreen({
     engineRef.current?.setPaused(paused);
   }, [paused]);
 
-  // La música se detiene en pausa, al terminar el combate o si se desactiva.
   useEffect(() => {
     const music = musicRef.current;
     if (!music) return;
@@ -256,7 +285,6 @@ export default function FightScreen({
     else music.stop();
   }, [musicOn, paused, winner, config, mode, tourIndex]);
 
-  // Compact live training telemetry; sampled at 4 Hz to keep Android rendering light.
   useEffect(() => {
     if (mode !== "entrenamiento") return;
     const timer = window.setInterval(() => {
@@ -279,7 +307,6 @@ export default function FightScreen({
     return () => window.clearInterval(timer);
   }, [mode]);
 
-  // Pause with Esc / P, and automatically when the window loses focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (net || (e.code !== "Escape" && e.code !== "KeyP")) return;
@@ -304,7 +331,7 @@ export default function FightScreen({
       await document.documentElement.requestFullscreen();
       await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock("landscape");
     } catch {
-      /* el navegador no lo permite: basta con girar el teléfono */
+      /* el navegador no lo permite */
     }
   };
 
@@ -395,6 +422,15 @@ export default function FightScreen({
       <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("mobile-combat-arena landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
         <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
 
+        {winner === null && (
+          <Fight3DLayer
+            p1={fighters3D.p1}
+            p2={fighters3D.p2}
+            ultimateElapsedSec={ult3D.ultimateElapsedSec}
+            triggerImpact={ult3D.triggerImpact}
+          />
+        )}
+
         {net && winner === null && (
           <div className="pointer-events-none absolute left-1/2 top-[14%] z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">
             {netNotice || `Tú: ${me === 0 ? "JUGADOR 1 (izquierda)" : "JUGADOR 2 (derecha)"}`}
@@ -468,7 +504,6 @@ export default function FightScreen({
           />
         )}
       </div>
-
   );
 
   return (
@@ -489,20 +524,20 @@ export default function FightScreen({
           </div>
           <ComboGuide combos={ownCombo ? [ownCombo, ...COMBO_GUIDES] : COMBO_GUIDES} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} />
           <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
-            onClick={()=>{const e=engineRef.current;if(e)e.setTrainingLowHealth(!e.trainingLowHealth);}}>Vida MAX2</button>
-          <button
-            type="button"
-            className="rounded-lg border border-cyan-300/40 bg-cyan-950 px-3 py-2 font-bold text-cyan-100 active:scale-95"
-            onClick={() => {
-              engineRef.current?.resetTraining();
-              setTrainingStats({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
-              setComboMoves([]);
-              setPaused(false);
-            }}
-          >
-            ↻ Reiniciar práctica
-          </button>
+            <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
+              onClick={() => { const e = engineRef.current; if (e) e.setTrainingLowHealth(!e.trainingLowHealth); }}>Vida MAX2</button>
+            <button
+              type="button"
+              className="rounded-lg border border-cyan-300/40 bg-cyan-950 px-3 py-2 font-bold text-cyan-100 active:scale-95"
+              onClick={() => {
+                engineRef.current?.resetTraining();
+                setTrainingStats({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
+                setComboMoves([]);
+                setPaused(false);
+              }}
+            >
+              ↻ Reiniciar práctica
+            </button>
           </div>
         </div>
       )}
