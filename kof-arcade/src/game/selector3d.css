@@ -1,0 +1,23 @@
+/* Ajuste v15: aparta el selector 2D / 3D Ligero / 3D Alto del HUD superior y carteles. */
+.render-3d-mode-selector,
+[data-3d-selector],
+.fight-3d-selector {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 60;
+  transform: scale(0.9);
+  transform-origin: top right;
+}
+
+@media (max-width: 768px) {
+  .render-3d-mode-selector,
+  [data-3d-selector],
+  .fight-3d-selector {
+    top: auto;
+    bottom: 0.5rem;
+    right: 50%;
+    transform: translateX(50%) scale(0.88);
+    transform-origin: bottom center;
+  }
+}

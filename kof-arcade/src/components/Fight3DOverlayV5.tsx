@@ -122,9 +122,21 @@ function createStormDragonRig(): StormDragonRig {
   return { group, segments, auraRing, impactFlash, update, dispose };
 }
 
+function isPlaceholderGeometry(obj: THREE.Object3D): obj is THREE.Mesh {
+  if (!(obj instanceof THREE.Mesh)) return false;
+  const geo = obj.geometry;
+  if (!geo) return false;
+  return (
+    geo.type === 'CapsuleGeometry' ||
+    geo.type === 'PlaneGeometry' ||
+    geo.type === 'CylinderGeometry'
+  );
+}
+
 /**
- * Capa 3D v14 Final:
+ * Capa 3D v15:
  * - Transparencia WebGL garantizada (alpha: true)
+ * - Ocultación de cápsulas, suelo plano y cilindros/postes placeholder
  * - Dragón eléctrico de tormenta + anillo en el suelo + flash de impacto
  * - Cámara dinámica por fase con screen-shake suave
  * - Carga opcional de /models/aldric.glb y /models/brom.glb en modo 'high'
@@ -197,17 +209,16 @@ export function Fight3DOverlayV5({
     scene.background = null;
 
     const hiddenObjects: THREE.Object3D[] = [];
-    scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        const geo = obj.geometry;
-        const isCapsule = geo && geo.type === 'CapsuleGeometry';
-        const isPlane = geo && geo.type === 'PlaneGeometry';
-        if (isCapsule || isPlane) {
+    const collectHidden = () => {
+      hiddenObjects.length = 0;
+      scene.traverse((obj) => {
+        if (isPlaceholderGeometry(obj)) {
           obj.visible = false;
           hiddenObjects.push(obj);
         }
-      }
-    });
+      });
+    };
+    collectHidden();
 
     const lighting = createStormLightingRig();
     const vfx = new StormVFX3D();
@@ -271,9 +282,7 @@ export function Fight3DOverlayV5({
         progress: ult.progress,
       });
 
-      for (const obj of hiddenObjects) {
-        obj.visible = false;
-      }
+      collectHidden();
 
       if (p1Model) {
         p1Model.root.position.set(p1X, 0, 0);
@@ -342,6 +351,7 @@ export function Fight3DOverlayV5({
   return (
     <div
       ref={containerRef}
+      className="fight-3d-overlay"
       style={{
         position: 'absolute',
         inset: 0,
