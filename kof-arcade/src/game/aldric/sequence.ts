@@ -15,10 +15,10 @@ const wall=(x:number)=>Math.max(LEFT_WALL+30,Math.min(RIGHT_WALL-30,x));
 
 // Contacto inicial + 19 mordidas/descargas en ascenso. Luego 14
 // contactos descendentes y el impacto 35 exactamente al tocar el suelo.
-export const DRAGON = {rise:3.28, dive:3.66, slam:5.91, end:6.56,height:116} as const;
+export const DRAGON = {rise:2.05, dive:2.29, slam:3.69, end:4.10,height:116} as const; // 60 % más rápido
 export const DRAGON_HITS = [
   ...Array.from({length:20},(_,i)=>i*DRAGON.rise/19),
-  ...Array.from({length:15},(_,i)=>mix(DRAGON.dive+.10,DRAGON.slam,i/14))
+  ...Array.from({length:15},(_,i)=>mix(DRAGON.dive+.06,DRAGON.slam,i/14))
 ] as readonly number[];
 
 export const SWORDS = {waves:5, perWave:5, interval:.158, gap:.85, last:4.20,end:4.88} as const;
