@@ -1,4 +1,4 @@
-/* Ajuste v15: aparta el selector 2D / 3D Ligero / 3D Alto del HUD superior y carteles. */
+/* Ajuste v16: aparta el selector 2D / 3D Ligero / 3D Alto del HUD superior y carteles. */
 .render-3d-mode-selector,
 [data-3d-selector],
 .fight-3d-selector {

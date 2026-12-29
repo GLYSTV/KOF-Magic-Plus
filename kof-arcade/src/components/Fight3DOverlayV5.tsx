@@ -133,13 +133,17 @@ function isPlaceholderGeometry(obj: THREE.Object3D): obj is THREE.Mesh {
   );
 }
 
+function resolveModelUrl(fileName: string): string {
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}models/${fileName}`;
+}
+
 /**
- * Capa 3D v15:
- * - Transparencia WebGL garantizada (alpha: true)
- * - Ocultación de cápsulas, suelo plano y cilindros/postes placeholder
- * - Dragón eléctrico de tormenta + anillo en el suelo + flash de impacto
- * - Cámara dinámica por fase con screen-shake suave
- * - Carga opcional de /models/aldric.glb y /models/brom.glb en modo 'high'
+ * Capa 3D v16:
+ * - Resuelve rutas GLB con import.meta.env.BASE_URL (compatible con GitHub Pages y Capacitor)
+ * - Intenta cargar modelos .glb en 'high' y 'light' (si existen en public/models/) con fallback limpio
+ * - Mantiene transparencia WebGL, ocultación de placeholders, dragón eléctrico y cámara dinámica
  */
 export function Fight3DOverlayV5({
   mode,
@@ -235,25 +239,26 @@ export function Fight3DOverlayV5({
     let p1Model: LoadedFighterModel | null = null;
     let p2Model: LoadedFighterModel | null = null;
 
-    if (mode === 'high') {
-      loadFighterGLB('/models/aldric.glb', 2.7)
-        .then((loaded) => {
-          if (disposed) return;
-          p1Model = loaded;
-          scene.add(loaded.root);
-          playModelAction(loaded, 'idle');
-        })
-        .catch(() => {});
+    const p1Url = resolveModelUrl('aldric.glb');
+    const p2Url = resolveModelUrl('brom.glb');
 
-      loadFighterGLB('/models/brom.glb', 2.85)
-        .then((loaded) => {
-          if (disposed) return;
-          p2Model = loaded;
-          scene.add(loaded.root);
-          playModelAction(loaded, 'idle');
-        })
-        .catch(() => {});
-    }
+    loadFighterGLB(p1Url, 2.7)
+      .then((loaded) => {
+        if (disposed) return;
+        p1Model = loaded;
+        scene.add(loaded.root);
+        playModelAction(loaded, 'idle');
+      })
+      .catch(() => {});
+
+    loadFighterGLB(p2Url, 2.85)
+      .then((loaded) => {
+        if (disposed) return;
+        p2Model = loaded;
+        scene.add(loaded.root);
+        playModelAction(loaded, 'idle');
+      })
+      .catch(() => {});
 
     let rafId = 0;
     let lastTime = performance.now();
