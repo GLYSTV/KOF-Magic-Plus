@@ -319,7 +319,7 @@ let dim = 0;
 export function drawStageDim(ctx: Ctx, e: FightEngine) {
   const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse||isAldricPower(f.move?.id))) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
   const storm = !!e.aldricSequence || e.fighters.some((f) => isAldricPower(f.move?.id));
-  dim += ((on ? (storm ? 0.62 : 0.2) : 0) - dim) * 0.12;
+  dim += ((on ? (storm ? 0.7 : 0.62) : 0) - dim) * 0.12;
   if (dim > 0.005) {
     ctx.fillStyle = `rgba(4,3,16,${dim})`;
     ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);

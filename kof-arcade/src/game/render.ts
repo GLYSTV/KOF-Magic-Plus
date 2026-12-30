@@ -72,20 +72,18 @@ function lostOf(e: FightEngine, f: Fighter): boolean {
 }
 
 let camX = WIDTH / 2;
-let camZoom = CAM_ZOOM;
+const camZoom = CAM_ZOOM;
+let camLift = 0;
 const CAM_ANCHOR = HEIGHT * 0.9; // altura de la pantalla donde quedan los pies
 
-/** Cámara de pelea: se acerca en el cuerpo a cuerpo y se abre al alejarse,
- *  saltar o lanzar el dragón. Nunca se aleja más que CAM_ZOOM. */
+/** Cámara de pelea con zoom fijo: los luchadores mantienen siempre su tamaño.
+ *  Solo se desplaza a los lados y, en los saltos altos, baja un poco. */
 function updateCamera(e: FightEngine, dt: number) {
   const [a, b] = e.fighters;
   const k = 1 - Math.exp(-dt * 7);
-  const gap = Math.abs(a.x - b.x);
   const air = Math.max(0, GROUND_Y - Math.min(a.y, b.y));
-  const big = !!e.aldricSequence || !!e.bromDesperation || e.effects.some((f) => f.kind === "aldricSlam");
-  let want = big ? CAM_ZOOM : Math.max(CAM_ZOOM, Math.min(1.72, WIDTH / (gap + 260), (CAM_ANCHOR - 75) / (190 + air)));
-  if (!big && e.hitstop > 0) want = Math.min(1.78, want + 0.07); // golpe de cámara al impactar
-  camZoom += (want - camZoom) * (1 - Math.exp(-dt * (e.hitstop > 0 ? 18 : 4)));
+  const lift = Math.min(40, Math.max(0, (210 + air) * camZoom - (CAM_ANCHOR - 60)));
+  camLift += (lift - camLift) * k;
   const half = WIDTH / (2 * camZoom);
   const target = Math.max(half, Math.min(WIDTH - half, (a.x + b.x) / 2));
   camX += (target - camX) * k;
@@ -124,7 +122,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     const s = Math.min(e.shake * 0.6, 8);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
-  ctx.translate(WIDTH / 2, CAM_ANCHOR);
+  ctx.translate(WIDTH / 2, CAM_ANCHOR + camLift);
   ctx.scale(camZoom, camZoom);
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
@@ -140,6 +138,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     ctx.restore();
   }
+  drawPowerBurst(ctx, e, time);
   // Capa 2: auras, criaturas y explosiones DETRÁS.
   drawBackFx(ctx, e, time);
   ctx.save();
@@ -432,24 +431,8 @@ function drawEffect(ctx: Ctx, fx: Effect) {
   ctx.globalCompositeOperation = "lighter";
 
   if (fx.kind === "hit") {
-    const flash = Math.max(0, 1 - k * 3.2);
-    if (flash > 0) {
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
-      g.addColorStop(0, `rgba(255,255,255,${flash})`);
-      g.addColorStop(0.35, `rgba(255,190,110,${flash * 0.7})`);
-      g.addColorStop(1, "rgba(255,120,40,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, 46, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = `rgba(255,230,190,${0.45 * (1 - k)})`;
-    ctx.lineWidth = 2 * (1 - k) + 0.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 8 + k * 42, 0, Math.PI * 2);
-    ctx.stroke();
-    sparks(ctx, seed, k, 16, 360, "255,214,150");
-    sparks(ctx, seed + 9, k, 8, 220, "255,255,255");
+    sparks(ctx, seed, k, 18, 420, "255,190,70");
+    sparks(ctx, seed + 9, k, 10, 260, "255,255,255");
   } else if (fx.kind === "block") {
     const flash = Math.max(0, 1 - k * 3);
     if (flash > 0) {
@@ -489,7 +472,7 @@ function drawEffect(ctx: Ctx, fx: Effect) {
 
   // Fase 6: anillos de choque y chispas angulares para dar más lectura al impacto.
   // Se mantienen deterministas para evitar parpadeos y trabajo aleatorio por fotograma.
-  if (fx.kind === "hit" || fx.kind === "block" || fx.kind === "shot" || fx.kind === "super") {
+  if (fx.kind === "block" || fx.kind === "shot" || fx.kind === "super") {
     const alpha = Math.max(0, 1 - k);
     const base = fx.kind === "block" ? "150,215,255" : fx.kind === "super" ? "255,220,125" : "185,225,255";
     ctx.globalAlpha = alpha * (fx.kind === "super" ? 0.35 : 0.9);
@@ -585,20 +568,79 @@ function drawHUD(ctx: Ctx, e: FightEngine, dt: number) {
 }
 
 /** Fondo de velocidad azul durante combos largos, inspirado en los juegos arcade clásicos. */
-function drawContact(ctx: Ctx, fx: FightEngine["effects"][number]) {
-  const k=Math.min(1,fx.t/.16);
-  const radius=10+18*k;
-  ctx.save();ctx.translate(fx.x,fx.y);
-  ctx.globalAlpha=(1-k)*.9;
-  ctx.strokeStyle=fx.color??"#ffdf9e";
-  ctx.lineWidth=2.3;
-  for(let i=0;i<7;i++){
-    const a=i*Math.PI*2/7+fx.x*.04;
-    ctx.beginPath();ctx.moveTo(Math.cos(a)*radius*.45,Math.sin(a)*radius*.45);
-    ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);ctx.stroke();
+/** Estrella de impacto de puntas afiladas: contorno rojo, cuerpo naranja y centro blanco. */
+function burst(ctx: Ctx, seed: number, r: number, points: number, color: string) {
+  const rnd = seeded(seed);
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = (i / (points * 2)) * Math.PI * 2 + 0.3;
+    const d = i % 2 ? r * 0.24 : r * (0.6 + rnd() * 0.75);
+    if (i) ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    else ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d);
   }
-  ctx.fillStyle="#fff4d6";ctx.beginPath();ctx.arc(0,0,3.5*(1-k)+1,0,Math.PI*2);ctx.fill();
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawContact(ctx: Ctx, fx: FightEngine["effects"][number]) {
+  const k = Math.min(1, fx.t / 0.16);
+  const size = Math.min(1.7, fx.size || 1);
+  const r = (34 + 26 * Math.sqrt(k)) * size;
+  const seed = Math.round(Math.abs(fx.x * 31 + fx.y * 17)) + 1;
+  ctx.save();
+  ctx.translate(fx.x, fx.y);
+  ctx.globalAlpha = 1 - k * k;
+  burst(ctx, seed, r * 1.12, 9, "#d9240f");
+  burst(ctx, seed, r * 0.88, 9, "#ff9d12");
+  burst(ctx, seed + 5, r * 0.6, 7, "#ffe94a");
+  burst(ctx, seed + 9, r * 0.36 * (1 - k * 0.5), 6, "#ffffff");
+  // líneas de velocidad que salen disparadas
+  const rnd = seeded(seed + 13);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = fx.color ?? "#fff3c4";
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * Math.PI * 2;
+    const from = r * (0.6 + k * 1.1);
+    const to = from + r * (0.5 + rnd() * 0.7) * (1 - k);
+    ctx.lineWidth = 3.5 * (1 - k) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * from, Math.sin(a) * from);
+    ctx.lineTo(Math.cos(a) * to, Math.sin(a) * to);
+    ctx.stroke();
+  }
   ctx.restore();
+}
+
+/** Destello de desesperación: rayos de concentración al activar un súper poder. */
+const powerStart = new WeakMap<Fighter, { id: string; time: number }>();
+function drawPowerBurst(ctx: Ctx, e: FightEngine, time: number) {
+  for (const f of e.fighters) {
+    const m = f.move;
+    if (!m || !(m.cost >= 200 || m.tier === "max" || m.tier === "hidden")) { powerStart.delete(f); continue; }
+    let st = powerStart.get(f);
+    if (!st || st.id !== m.id) powerStart.set(f, (st = { id: m.id, time }));
+    const k = (time - st.time) / 0.6;
+    if (k < 0 || k >= 1) continue;
+    const rnd = seeded(Math.floor(time * 24) + 7);
+    ctx.save();
+    ctx.translate(f.x, f.y - 100);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 1 - k * k;
+    ctx.fillStyle = f.char.palette.glow;
+    for (let i = 0; i < 34; i++) {
+      const a = rnd() * Math.PI * 2;
+      const from = 70 + rnd() * 90;
+      const w = 0.008 + rnd() * 0.022;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * from, Math.sin(a) * from);
+      ctx.lineTo(Math.cos(a - w) * 900, Math.sin(a - w) * 900);
+      ctx.lineTo(Math.cos(a + w) * 900, Math.sin(a + w) * 900);
+      ctx.fill();
+    }
+    burst(ctx, 11, 40 + 130 * k, 12, "#ffffff");
+    ctx.restore();
+  }
 }
 
 function drawComboRush(ctx: Ctx, e: FightEngine, time: number) {
@@ -677,7 +719,7 @@ function drawPopup(ctx: Ctx, popup: Popup) {
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - k * k);
   ctx.textBaseline = "middle";
-  ctx.font = `400 24px ${DISPLAY}`;
+  ctx.font = `italic 400 17px ${DISPLAY}`;
   fitText(ctx, p.text, p.x, p.y - k * 28, "center", p.color);
   ctx.restore();
 }

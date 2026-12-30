@@ -501,6 +501,7 @@ export default function FightScreen({
             stats={championshipStats}
             runWins={runWins}
             runLosses={runLosses}
+            loserId={engineRef.current?.fighters[winner === 0 ? 1 : 0].char.id}
           />
         )}
       </div>
@@ -568,7 +569,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 62</span>}
+        {winner === null && <span className="mobile-build-label">Fase 63</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

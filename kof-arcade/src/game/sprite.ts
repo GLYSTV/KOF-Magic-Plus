@@ -41,7 +41,7 @@ const downAt = new WeakMap<Fighter, number>();
 // 30 y 31 de varios personajes son escudos mágicos, NO una guardia normal.
 const PHYSICAL_GUARD: Record<string,number> = {
   f1:30,f3:31,f4:30,f5:30,f6:30,f8:30,f9:1,f11:30,f12:30,
-  f13:30,f14:1,f15:30,f16:1,f17:30,f18:30,f19:1,f20:1,
+  f13:30,f14:1,f15:30,f16:30,f17:30,f18:30,f19:1,f20:1,
   f21:30,f22:1,f23:1,f24:1,f25:1,f26:30,f30:30,f31:30
 };
 // Estas hojas usan un salto, un ataque o una rodilla alzada en el slot 20.

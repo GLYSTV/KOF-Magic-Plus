@@ -1,6 +1,7 @@
 import type { ChampionshipStats } from "../game/championship";
 import type { Mode } from "../game/types";
 import art from "../assets/derrota.webp";
+import { ART } from "./SelectScreen";
 import "./end.css";
 
 interface Props {
@@ -14,13 +15,15 @@ interface Props {
   stats: ChampionshipStats;
   runWins: number;
   runLosses: number;
+  loserId?: string;
 }
 
-export default function EndScreen({ title, subtitle, buttons, lost, mode, tourIndex, tourTotal, stats, runWins, runLosses }: Props) {
+export default function EndScreen({ title, subtitle, buttons, lost, mode, tourIndex, tourTotal, stats, runWins, runLosses, loserId }: Props) {
+  const loser = loserId ? ART[loserId] : undefined;
   const card = mode === "torneo" || mode === "eliminatorias" || mode === "jefes";
   return (
     <div className={`end ${lost ? "lost" : "won"} ${card ? "" : "solo"}`}>
-      {lost && <img className="end-art" src={art} alt="" />}
+      {lost && <img className={loser ? "end-art end-loser" : "end-art"} src={loser ?? art} alt="" />}
       <div className="end-top">
         <h2 className={title.length > 12 ? "long" : ""}><span>{title}</span></h2>
         <p>{subtitle}</p>

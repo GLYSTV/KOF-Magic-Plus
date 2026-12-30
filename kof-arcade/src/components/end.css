@@ -7,6 +7,8 @@
 .end.lost:not(.solo) .end-top{padding-left:30%!important}
 .end.lost.solo .end-top{padding-left:36%!important}
 .end.solo .end-art{width:46%}
+/* Retrato del luchador que perdió, apagado. */
+.end .end-art.end-loser{width:34%;height:100%;object-fit:cover;object-position:top;filter:grayscale(.55) brightness(.75)}
 .end h2{font-size:clamp(28px,15vh,88px);line-height:1.05;font-weight:900;font-style:italic}
 .end h2.long{font-size:clamp(18px,8vh,48px);line-height:1.3}
 .end h2 span{display:inline-block;padding:0 18px!important;background:linear-gradient(175deg,transparent 12%,#c3070f 20%,#8d0208 78%,transparent 86%);text-shadow:0 2px 0 #9aa4b8,0 4px 0 #3d4250,0 6px 10px #000}
