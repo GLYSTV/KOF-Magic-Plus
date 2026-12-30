@@ -92,6 +92,25 @@ function updateCamera(e: FightEngine, dt: number) {
   camX = Math.max(half, Math.min(WIDTH - half, camX));
 }
 
+/** Sombra en el suelo: se encoge y se aclara cuando el luchador salta. */
+function drawShadows(ctx: Ctx, e: FightEngine) {
+  for (const f of e.fighters) {
+    const k = Math.max(0.35, 1 - Math.max(0, GROUND_Y - f.y) / 380);
+    ctx.save();
+    ctx.translate(f.x, GROUND_Y + 3);
+    ctx.scale(70 * k, 13 * k);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(0,0,0,${0.62 * k})`);
+    g.addColorStop(0.55, `rgba(0,0,0,${0.4 * k})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   const dt = Math.min(0.05, Math.max(0, time - lastTime));
   lastTime = time;
@@ -108,7 +127,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.translate(WIDTH / 2, CAM_ANCHOR);
   ctx.scale(camZoom, camZoom);
   ctx.translate(-camX, -GROUND_Y);
-  drawStage(ctx, e.config.stage, time);
+  drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
 
   // Piso mate: sin reflejo invertido de los luchadores.
 
@@ -128,6 +147,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawSummons(ctx, e.fighters, e.projectiles, time);
   ctx.restore();
   drawImpactSummons(ctx, e.fighters, e.effects, time);
+  drawShadows(ctx, e);
   // Capa 3: luchadores.
   const talking = e.speech();
   for (const f of e.fighters) {
