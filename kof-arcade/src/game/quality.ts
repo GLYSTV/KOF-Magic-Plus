@@ -13,7 +13,8 @@ export function getQuality(): Quality {
   } catch {}
   const mem = (navigator as any).deviceMemory ?? 4;
   const cores = navigator.hardwareConcurrency ?? 4;
-  current = cores <= 4 || mem <= 2 ? "medium" : "high";
+  const touch = navigator.maxTouchPoints > 0;
+  current = cores <= 4 || mem <= 2 ? "low" : touch ? "medium" : "high";
   return current;
 }
 

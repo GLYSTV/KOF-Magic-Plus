@@ -19,8 +19,6 @@ import { loadLayout, saveLayout, type ControlsLayout } from "../game/controlsLay
 import EndScreen from "./EndScreen";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
-import { Fight3DLayer } from "./Fight3DLayer";
-import { useUltimate3D } from "../game/useUltimate3D";
 
 interface FightScreenProps {
   config: MatchConfig;
@@ -44,6 +42,7 @@ interface OverlayButton {
 }
 
 const STEP = 1 / 60;
+const isTouchDevice = () => typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
 
 const PRIMARY_BTN =
   "rounded-xl bg-gradient-to-b from-red-700 to-red-900 px-6 py-3 font-bold text-white shadow-lg transition hover:brightness-110";
@@ -116,15 +115,10 @@ export default function FightScreen({
   const [comboMoves, setComboMoves] = useState<string[]>([]);
   const [layout, setLayout] = useState(loadLayout);
   const [editingControls, setEditingControls] = useState(false);
-  const [fighters3D, setFighters3D] = useState({
-    p1: { id: "aldric", x: 360, y: 540, facing: 1 as 1 | -1, chargingBeam: false },
-    p2: { id: "brom", x: 880, y: 540, facing: -1 as 1 | -1, chargingBeam: false },
-  });
 
-  const ult3D = useUltimate3D();
-  const ult3DRef = useRef(ult3D);
-  ult3DRef.current = ult3D;
-  const prevTransActiveRef = useRef(false);
+
+  // En celulares se dibuja a resolución base: menos de la mitad de píxeles por cuadro.
+  const scale = isTouchDevice() ? 1 : 1.5;
 
   const changeLayout = (next: ControlsLayout) => {
     setLayout(next);
@@ -145,9 +139,6 @@ export default function FightScreen({
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
-      if ((kind === "aldricSlam" || kind === "aldricSwords") && kind === "aldricSlam") {
-        ult3DRef.current.startUltimate();
-      }
       if ((kind === "bromBlast" || kind === "eclipseBlast") && "vibrate" in navigator) navigator.vibrate(kind === "bromBlast" ? [95, 35, 110, 35, 70] : [50, 25, 85]);
       if ((kind === "aldricSlam" || kind === "aldricSwords") && "vibrate" in navigator) navigator.vibrate(kind === "aldricSlam" ? [115, 30, 85] : [30, 20, 45]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
@@ -177,7 +168,7 @@ export default function FightScreen({
     const combat = createCombatAudio(sound);
     const frame = (now: number) => {
       const rawDt = Math.min(0.1, (now - last) / 1000);
-      acc += rawDt * 1.3;
+      acc += rawDt * 1.45;
       last = now;
       if (lockstep) {
         let steps = 0;
@@ -206,29 +197,6 @@ export default function FightScreen({
       combat(engine.fighters, now / 1000);
       const [p1, p2] = engine.fighters;
       const transNow = p1.transTime > 0 || p2.transTime > 0;
-      if (transNow && !prevTransActiveRef.current) {
-        ult3DRef.current.startUltimate();
-      }
-      prevTransActiveRef.current = transNow;
-      ult3DRef.current.stepUltimate(rawDt);
-
-      setFighters3D({
-        p1: {
-          id: p1.char.id || "aldric",
-          x: p1.x,
-          y: p1.y,
-          facing: p1.facing >= 0 ? 1 : -1,
-          chargingBeam: p1.transTime > 0 && Boolean(p1.novaReady),
-        },
-        p2: {
-          id: p2.char.id || "brom",
-          x: p2.x,
-          y: p2.y,
-          facing: p2.facing >= 0 ? 1 : -1,
-          chargingBeam: false,
-        },
-      });
-
       if (engine.message !== "¡VICTORIA!" && engine.message !== "DERROTA") music.mood(transNow ? "trans" : p2.char.boss ? "boss" : "normal");
       if (engine.message !== announced) {
         announced = engine.message;
@@ -420,16 +388,8 @@ export default function FightScreen({
 
   const arena = (
       <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("mobile-combat-arena landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
-        <canvas ref={canvasRef} width={WIDTH * 1.5} height={HEIGHT * 1.5} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
+        <canvas ref={canvasRef} width={WIDTH * scale} height={HEIGHT * scale} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
 
-        {winner === null && (
-          <Fight3DLayer
-            p1={fighters3D.p1}
-            p2={fighters3D.p2}
-            ultimateElapsedSec={ult3D.ultimateElapsedSec}
-            triggerImpact={ult3D.triggerImpact}
-          />
-        )}
 
         {net && winner === null && (
           <div className="pointer-events-none absolute left-1/2 top-[14%] z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">

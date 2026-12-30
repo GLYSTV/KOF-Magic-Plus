@@ -1,10 +1,10 @@
 /**
  * Daño equilibrado: igual para todos los luchadores, en % de la vida máxima del rival.
- * Los estilos y dificultad no aumentan el daño base. MAX reduce normales y especiales; ninguna técnica pasa del 25 %.
+ * Los estilos y dificultad no aumentan el daño base. MAX reduce normales y especiales; ninguna técnica pasa del 20 %.
  */
 import type { MoveDef } from "./characters";
 
-export const MAX_POWER_DAMAGE = 0.25;
+export const MAX_POWER_DAMAGE = 0.20;
 
 const NORMAL: Record<string, number> = {
   jab: 0.03, crouchJab: 0.03, crouchHeavyPunch:.05, crouchLightKick:.03, hook: 0.05, kick: 0.05, sweep: 0.04,
