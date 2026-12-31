@@ -1,3 +1,22 @@
+# MAGIC BATTLE ARENA — Fases 81–88 · Campos de batalla cinematográficos
+
+Parche incremental **sobre Fase 80**. Veinte campos con luz, clima y sonido
+ambiental según identidad, diez clásicos ahora con máscaras de movimiento,
+animación con presupuesto por calidad, seis materiales de suelo e iluminación
+de impactos local. Los tres jefes reciben crestas y detalles de armadura propios.
+Sin cambios en controles, poderes, daño, motor, altura, protocolo LAN ni arte base.
+
+En Pausa: Escenario animado, Sonido ambiental del escenario, Calidad de efectos
+y perfil visual. En móvil comenzar con Anime equilibrado y calidad Baja.
+La salida Ultra 4K es el buffer 3840×2160, no arte nativo redibujado.
+
+**Validado:** 16/16 suites generales, 9/9 de Canvas real, TypeScript, build y
+entrega HTTP de los 20 fondos. Ejecutar `npm run check:release` tras `npm ci`.
+No se probó dispositivo Android ni navegador interactivo. Ver
+`FASE-88-CAMBIOS.txt` y `FASE-88-PRUEBAS.txt` para alcance, pruebas y límites.
+
+---
+
 # MAGIC BATTLE ARENA — Fases 73–80 · Elenco completo y sonido de combate
 
 Parche incremental **sobre Fase 72**. El acabado cel/tinta llega a los 24

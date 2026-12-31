@@ -1,3 +1,4 @@
+import { getQuality } from "./quality";
 // Animación ambiental 2D sobre las imágenes originales de MAGIC BATTLE ARENA.
 // Coordenadas en el espacio fijo de pantalla 960x540, independientes de la física.
 type Ctx = CanvasRenderingContext2D;
@@ -143,11 +144,29 @@ const PROFILES: Record<string, Profile> = {
     ],
     lighthouse: { x: 753, y: 60 },
   },
+  // Fondos clásicos: zonas locales sobre el arte original, siempre por encima del piso.
+  torneo: {zones:[flame(214,282,32,40),flame(744,282,32,40),z("wind",65,65,59,116,1.5),z("wind",836,65,59,116,1.5)]},
+  templo: {zones:[flame(212,283,32,40),flame(744,283,32,40),z("wind",55,78,61,112,1.5),z("wind",843,78,61,112,1.5)],
+    drift:[{kind:"petal",x:86,y:110,w:188,h:223,count:12},{kind:"petal",x:727,y:110,w:144,h:218,count:12}]},
+  playa: {zones:[z("wind",62,71,50,108,1.5),z("wind",848,65,50,112,1.5),z("crowd",146,251,65,38,1.5),z("crowd",749,251,65,38,1.5)]},
+  dragon: {zones:[z("fall",228,113,40,112,4),z("fall",680,114,40,110,4),flame(222,281,28,38),flame(738,281,28,38)]},
+  castillo: {zones:[flame(202,268,37,48),flame(760,267,37,48),z("wind",84,58,48,99,1.7),z("wind",835,60,48,99,1.7)]},
+  bosque: {zones:[z("fall",164,143,42,103,4),z("fall",753,143,42,101,4),flame(189,275,27,40),flame(771,275,27,40)],
+    mist:[{x:225,y:235,w:123,h:25,opacity:.12,color:"202,227,251"},{x:734,y:236,w:113,h:25,opacity:.1,color:"213,221,251"}]},
+  mazmorra: {zones:[flame(211,280,32,45),flame(747,280,32,45),z("wind",74,68,57,110,1.5),z("wind",831,67,57,110,1.5)],
+    mist:[{x:480,y:230,w:70,h:75,opacity:.09,color:"191,133,255"}]},
+  puerto: {zones:[z("cloud",236,129,104,28,2),z("cloud",615,115,104,29,2),z("wind",73,88,55,91,1.4),z("wind",843,88,55,91,1.4)],
+    mist:[{x:480,y:258,w:220,h:19,opacity:.1,color:"255,186,127"}]},
+  santuario: {zones:[z("fall",196,136,43,111,3),z("fall",720,136,43,111,3),z("wind",60,77,54,112,1.4),z("wind",845,77,54,112,1.4)],
+    mist:[{x:480,y:287,w:185,h:31,opacity:.13,color:"186,227,255"}]},
+  volcan: {zones:[poly("lava",[[185,165],[225,176],[238,238],[205,242]],5),poly("lava",[[733,177],[772,165],[751,242],[710,244]],5),
+    flame(36,260,48,73),flame(325,277,39,55),flame(632,276,39,55),flame(921,258,46,70)],
+    drift:[{kind:"ash",x:110,y:149,w:740,h:216,count:28}]},
 };
 
 export function isAnimatedStage(id: string): boolean { return Object.prototype.hasOwnProperty.call(PROFILES, id); }
 
-const W = 960, H = 540, LOOP = 12, FPS = 24, TAU = Math.PI * 2;
+const W = 960, H = 540, LOOP = 12, TAU = Math.PI * 2;
 const fract = (x: number) => x - Math.floor(x);
 const noise = (i: number) => fract(Math.sin(i * 113.71 + 17.73) * 43758.5453);
 const cycle = (p: number, cycles: number, phase = 0) => Math.sin(TAU * (p * cycles + phase));
@@ -200,7 +219,7 @@ export function registerStageSprites(id: string, sprites: StageSprite[]) {
 interface Active {
   id: string; img: HTMLImageElement;
   source: HTMLCanvasElement; overlay: HTMLCanvasElement;
-  ctx: Ctx; patches: Patch[]; lastFrame: number;
+  ctx: Ctx; patches: Patch[]; lastFrame: number;lastFps:number;budget:number;
 }
 let active: Active | undefined;
 let enabled = true;
@@ -213,16 +232,21 @@ export function stageMotionEnabled() { return enabled; }
 export function releaseAnimatedStage() { active=undefined; }
 export function setStageMotionEnabled(value: boolean) {
   enabled=value;
+  if(!value)releaseAnimatedStage();
   try { localStorage.setItem("mba.stageMotion",value?"on":"off"); } catch { /* opcional */ }
 }
+const priority=(kind:Kind)=>kind==="water"||kind==="lava"||kind==="fall"?0:kind==="flame"?1:kind==="wind"||kind==="cloud"?2:3;
 function prepare(id: string, img: HTMLImageElement): Active {
   const source = surface(W,H), overlay=surface(W,H);
   context(source).drawImage(img,0,0,W,H);
-  return {id,img,source,overlay,ctx:context(overlay),patches:PROFILES[id].zones.map(patchFor),lastFrame:-1};
+  return {id,img,source,overlay,ctx:context(overlay),patches:[...PROFILES[id].zones].sort((a,b)=>priority(a.kind)-priority(b.kind)).slice(0,stageMotionBudget().patches).map(patchFor),lastFrame:-1,lastFps:0,budget:stageMotionBudget().patches};
 }
 
 // Las texturas originales se desplazan en máscaras locales: no se añade un
 // video, no se mueve la cámara y no se mueve el suelo.
+function sample(c:Ctx,source:HTMLCanvasElement,x:number,y:number,w:number,h:number,dy=0){
+  c.drawImage(source,Math.max(0,Math.min(W-w,x)),Math.max(0,Math.min(H-h,y)),w,h,0,dy,w,h);
+}
 function drawPatch(a: Active, patch: Patch, p: number, i: number) {
   const {zone:q,ctx:c,work,mask}=patch, {x,y,w,h,kind,amount}=q;
   const seed=noise(i+5);
@@ -234,12 +258,12 @@ function drawPatch(a: Active, patch: Patch, p: number, i: number) {
         const sh=Math.min(5,h-sy);
         const dx=cycle(p,4,seed+sy*.018)*amount;
         const dy=cycle(p,3,seed)*1.25;
-        c.drawImage(a.source,x+dx,y+sy+dy,w,sh,0,sy,w,sh);
+        sample(c,a.source,x+dx,y+sy+dy,w,sh,sy);
       }
     } else {
       // Una muestra continua evita cortes horizontales en cascadas y lava.
       const dx=cycle(p,3,seed)*amount*.24, dy=cycle(p,4,seed)*amount*.65;
-      c.drawImage(a.source,x+dx,y+dy,w,h,0,0,w,h);
+      sample(c,a.source,x+dx,y+dy,w,h);
     }
     if(kind!=="water"){
       const count=Math.max(5,Math.round(w/8));
@@ -259,7 +283,7 @@ function drawPatch(a: Active, patch: Patch, p: number, i: number) {
     const k=kind==="crowd" ? 3+i%4 : kind==="flame" ? 11+i%4 : kind==="cloud" ? 1 : 3+i%2;
     const dx=cycle(p,k,seed)*amount;
     const dy=kind==="crowd" ? cycle(p,k,seed+.31)*amount*.63 : kind==="flame" ? cycle(p,k+2,seed)*amount : cycle(p,k,seed+.4)*amount*.4;
-    c.drawImage(a.source,x+dx,y+dy,w,h,0,0,w,h);
+    sample(c,a.source,x+dx,y+dy,w,h);
     if(kind==="flame"){
       c.globalAlpha=.1+.07*cycle(p,12,seed);
       c.fillStyle="#ffbc42"; c.fillRect(0,0,w,h); c.globalAlpha=1;
@@ -310,20 +334,31 @@ function drawSprites(a: Active, elapsed: number) {
     a.ctx.drawImage(im,(f%cols)*s.frameWidth,Math.floor(f/cols)*s.frameHeight,s.frameWidth,s.frameHeight,s.x,s.y,s.width,s.height);
   }
 }
-export function drawAnimatedStage(ctx: Ctx,id:string,img:HTMLImageElement,seconds:number) {
-  ctx.drawImage(img,0,0,W,H); // original sin modificar ni oscurecer
+/** Overlay separado: deja a los fondos originales conservar su paralaje. */
+export function stageMotionBudget(){
+  const q=getQuality();
+  return q==="low"?{fps:12,patches:8}:q==="medium"?{fps:18,patches:26}:{fps:24,patches:80};
+}
+export function stageMotionStats(){
+  if(!active)return {bytes:0,patches:0};
+  return {bytes:W*H*8+active.patches.reduce((sum,p)=>sum+p.zone.w*p.zone.h*8,0),patches:active.patches.length};
+}
+export function stageMotionOverlay(id:string,img:HTMLImageElement,seconds:number):HTMLCanvasElement|undefined{
   if(!enabled||!isAnimatedStage(id)) return;
-  if(!active||active.id!==id||active.img!==img) active=prepare(id,img);
+  const budget=stageMotionBudget();
+  if(!active||active.id!==id||active.img!==img||active.budget!==budget.patches) active=prepare(id,img);
   const a=active, profile=PROFILES[id];
   const elapsed=((seconds%LOOP)+LOOP)%LOOP;
-  const frame=Math.floor(elapsed*FPS+1e-7)%(LOOP*FPS);
-  if(frame!==a.lastFrame){
-    a.lastFrame=frame;
-    const p=frame/(LOOP*FPS);
+  const frame=Math.floor(elapsed*budget.fps+1e-7)%(LOOP*budget.fps);
+  // Invalidación al cambiar calidad, aunque coincida el número de fotograma.
+  if(frame!==a.lastFrame||a.lastFps!==budget.fps){
+    a.lastFrame=frame;a.lastFps=budget.fps;
+    const p=frame/(LOOP*budget.fps);
     const c=a.ctx; c.clearRect(0,0,W,H);
     for(let i=0;i<a.patches.length;i++) drawPatch(a,a.patches[i],p,i);
+    const scale=budget.fps/24;
     for(let i=0;i<(profile.mist?.length??0);i++) drawMist(c,profile.mist![i],p,i);
-    for(let i=0;i<(profile.drift?.length??0);i++) drawDrift(c,profile.drift![i],p,i);
+    for(let i=0;i<(profile.drift?.length??0);i++) {const d=profile.drift![i];drawDrift(c,{...d,count:Math.ceil(d.count*scale)},p,i);}
     if(profile.lighthouse){
       const {x,y}=profile.lighthouse;
       c.save(); c.translate(x,y); c.rotate(cycle(p,1)*.12);
@@ -332,5 +367,10 @@ export function drawAnimatedStage(ctx: Ctx,id:string,img:HTMLImageElement,second
     }
     drawSprites(a,seconds);
   }
-  ctx.drawImage(a.overlay,0,0);
+  return a.overlay;
+}
+export function drawAnimatedStage(ctx: Ctx,id:string,img:HTMLImageElement,seconds:number) {
+  ctx.drawImage(img,0,0,W,H);
+  const overlay=stageMotionOverlay(id,img,seconds);
+  if(overlay)ctx.drawImage(overlay,0,0);
 }

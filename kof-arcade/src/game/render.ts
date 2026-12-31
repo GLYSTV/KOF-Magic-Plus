@@ -1,13 +1,15 @@
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
-import { drawCinematicAtmosphere, drawCinematicActions, drawTransformationPortraits, cinematicEnabled } from "./cinematicVisual";
+import { drawCinematicActions, drawTransformationPortraits, cinematicEnabled } from "./cinematicVisual";
 import { getQuality } from "./quality";
-import { animeEnabled, drawAnimeStageGrade, drawAnimeContact } from "./animeVisual";
+import { animeEnabled, drawAnimeContact } from "./animeVisual";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
 import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
 import { INTRO_TURN } from "./engine";
 import { drawStage, drawStageForeground } from "./stage";
+import { drawStageLighting, drawStageAtmosphere, drawStageFootwork, drawStageImpactLight } from "./stagePresentation";
+import { stageMotionEnabled } from "./animatedStage";
 import { drawFighter } from "./model";
 
 type Ctx = CanvasRenderingContext2D;
@@ -129,14 +131,14 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.scale(camZoom, camZoom);
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
-  if (animeEnabled()) drawAnimeStageGrade(ctx, WIDTH, HEIGHT, e.config.stage.night);
-
-  drawCinematicAtmosphere(ctx,time,(camX-WIDTH/2)*camZoom,e.config.stage.night);
+  drawStageLighting(ctx,e.config.stage);
+  drawStageAtmosphere(ctx,e.config.stage,time,(camX-WIDTH/2)*camZoom,stageMotionEnabled()&&cinematicEnabled());
 
   // Piso mate: sin reflejo invertido de los luchadores.
 
   // Capa 1: escenario (atenuado como mucho un 20%) y destello, sin teñir a nadie.
   drawStageDim(ctx, e);
+  if(cinematicEnabled())drawStageImpactLight(ctx,e.config.stage,e.effects);
   if (e.flashTime > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(0.16, e.flashTime * 0.5);
@@ -153,7 +155,10 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.restore();
   drawImpactSummons(ctx, e.fighters, e.effects, time);
   drawShadows(ctx, e);
-  for (const f of e.fighters) drawCinematicActions(ctx,f,time);
+  for (const f of e.fighters) {
+    if(cinematicEnabled())drawStageFootwork(ctx,e.config.stage,f,time);
+    drawCinematicActions(ctx,f,time,false);
+  }
   // Capa 3: luchadores.
   const talking = e.speech();
   for (const f of e.fighters) {

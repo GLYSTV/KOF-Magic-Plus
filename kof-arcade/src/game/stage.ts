@@ -8,7 +8,9 @@ import mba_murallas from "./stages-mba/murallas.png";
 import mba_volcan from "./stages-mba/volcan.png";
 import mba_neblina from "./stages-mba/neblina.png";
 import mba_ring_mar from "./stages-mba/ring_mar.png";
-import { drawAnimatedStage, isAnimatedStage, releaseAnimatedStage } from "./animatedStage";
+import { drawAnimatedStage, isAnimatedStage, releaseAnimatedStage, stageMotionOverlay } from "./animatedStage";
+import { getQuality } from "./quality";
+import { releaseStagePresentation } from "./stagePresentation";
 import castleUrl from "./castle_stage.webp";
 import torneoUrl from "./bg_torneo.webp";
 import temploUrl from "./bg_templo.webp";
@@ -22,8 +24,23 @@ import santuarioUrl from "./bg_santuario.webp";
 import volcanUrl from "./bg_volcan.webp";
 
 export const STAGE_IMAGES: Record<string, string> = { mba_templo, mba_playa, mba_montanas, mba_desierto, mba_barrio, mba_boxeo, mba_murallas, mba_volcan, mba_neblina, mba_ring_mar, torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl, castillo: castilloUrl, bosque: bosqueUrl, mazmorra: mazmorraUrl, puerto: puertoUrl, santuario: santuarioUrl, volcan: volcanUrl };
-const loaded: Record<string, HTMLImageElement> = {};
-let currentAnimatedId: string | undefined;
+let activeImage: {id:string;img:HTMLImageElement}|undefined;
+export function releaseStageResources(){
+  activeImage=undefined;releaseAnimatedStage();releaseStagePresentation();
+}
+function stageImage(id:string){
+  if(activeImage?.id===id)return activeImage.img;
+  releaseStageResources();
+  const url=STAGE_IMAGES[id];if(!url)return;
+  const img=new Image();img.src=url;activeImage={id,img};return img;
+}
+/** Precarga el escenario junto con los luchadores, sin bloquear partidas LAN. */
+export async function prepareStage(id:string){
+  const img=stageImage(id);if(!img||!img.decode)return;
+  try{await img.decode();}catch{/* la pelea puede usar el color de respaldo */}
+}
+export function stageImageStats(){return activeImage?{entries:1,id:activeImage.id}: {entries:0,id:""};}
+
 import { GROUND_Y, HEIGHT, WIDTH } from "./types";
 import type { StageDef } from "./types";
 import { shade } from "./model";
@@ -1055,7 +1072,7 @@ function drawDepth(ctx: Ctx, img: HTMLImageElement, pan: number, zoom: number) {
   const top = 486 - 486 * scale;
   const shift = (k: number) => Math.max(-margin, Math.min(margin, -pan * k));
   const sx = img.naturalWidth / 960, sy = img.naturalHeight / 540;
-  const horizon = 360, step = 6; // en coordenadas de la imagen (960x540)
+  const horizon = 360, step = getQuality()==="low"?15:getQuality()==="medium"?10:6; // en coordenadas de la imagen (960x540)
   const strip = (y0: number, y1: number, k: number) =>
     ctx.drawImage(img, 0, y0 * sy, 960 * sx, (y1 - y0) * sy, -margin + shift(k), top + y0 * scale, w, (y1 - y0) * scale + 0.8);
   strip(0, horizon, 0.07);
@@ -1063,34 +1080,36 @@ function drawDepth(ctx: Ctx, img: HTMLImageElement, pan: number, zoom: number) {
 }
 
 export function drawStage(ctx: Ctx, stage: StageDef, t: number, pan = 0, zoom = 1.4) {
-  const nextAnimatedId = isAnimatedStage(stage.id) ? stage.id : undefined;
-  if (currentAnimatedId !== nextAnimatedId) {
-    if (currentAnimatedId) delete loaded[currentAnimatedId];
-    releaseAnimatedStage();
-    currentAnimatedId = nextAnimatedId;
-  }
-  const url = STAGE_IMAGES[stage.id];
-  if (url) {
-    let img = loaded[stage.id];
-    if (!img) { img = loaded[stage.id] = new Image(); img.src = url; }
-    if (img.complete && img.naturalWidth > 0) {
-      const res = ctx.canvas.width / 960;
-      ctx.save();
-      ctx.setTransform(res, 0, 0, res, 0, 0);
-      if (isAnimatedStage(stage.id)) {
-        // Los escenarios animados se mueven completos, con sus efectos.
-        const x = Math.max(-57, Math.min(57, -pan * 0.12));
-        ctx.translate(480 + x, 486);
-        ctx.scale(OVERSCAN, OVERSCAN);
-        ctx.translate(-480, -486);
-        drawAnimatedStage(ctx, stage.id, img, t);
-      } else drawDepth(ctx, img, pan, zoom);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = stage.skyTop;
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const img=stageImage(stage.id);
+  if (img) {
+    const res=ctx.canvas.width/WIDTH;
+    ctx.save();ctx.setTransform(res,0,0,res,0,0);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=getQuality()==="high"?"high":"medium";
+    if(img.complete&&img.naturalWidth>0){
+      // Base opaca evita halos/huecos de interpolación entre franjas y bordes.
+      ctx.fillStyle=stage.skyBottom;ctx.fillRect(0,0,WIDTH,HEIGHT);
+      if(stage.id.startsWith("mba_")&&isAnimatedStage(stage.id)){
+        const x=Math.max(-57,Math.min(57,-pan*.12));
+        ctx.translate(480+x,486);ctx.scale(OVERSCAN,OVERSCAN);ctx.translate(-480,-486);
+        drawAnimatedStage(ctx,stage.id,img,t);
+      }else{
+        drawDepth(ctx,img,pan,zoom);
+        // Todas las zonas de estos fondos están detrás del piso. Se conserva la
+        // misma transformación del tramo superior de drawDepth (sin desplazar el suelo).
+        const overlay=stageMotionOverlay(stage.id,img,t);
+        if(overlay){
+          const scale=OVERSCAN*(1+Math.max(0,zoom-1.4)*.1);
+          const margin=(WIDTH*scale-WIDTH)/2;
+          const x=-margin+Math.max(-margin,Math.min(margin,-pan*.07));
+          ctx.drawImage(overlay,x,486-486*scale,WIDTH*scale,HEIGHT*scale);
+        }
+      }
+    }else{
+      const g=ctx.createLinearGradient(0,0,0,HEIGHT);
+      g.addColorStop(0,stage.skyTop);g.addColorStop(.75,stage.skyBottom);g.addColorStop(1,stage.ground);
+      ctx.fillStyle=g;ctx.fillRect(0,0,WIDTH,HEIGHT);
     }
-    return;
+    ctx.restore();return;
   }
   // Escenario pintado del castillo; el suelo de la imagen queda bajo los pies.
   if (stage.id === "castillo" && castleArt.complete && castleArt.naturalWidth > 0) {

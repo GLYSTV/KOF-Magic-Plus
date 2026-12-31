@@ -12,6 +12,8 @@ import { getQuality, setQuality, type Quality } from "../game/quality";
 import { getKingArtEnabled, setKingArtEnabled, getRosterArtEnabled, setRosterArtEnabled } from "../game/animeFighterArt";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites } from "../game/sprite";
+import { prepareStage, releaseStageResources } from "../game/stage";
+import { createStageAmbience, getStageAudioEnabled, setStageAudioEnabled } from "../game/stageAudio";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
 import { createCombatAudio } from "../game/combatAudio";
@@ -109,6 +111,7 @@ export default function FightScreen({
   const [paused, setPaused] = useState(false);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [stageMotion, setStageMotion] = useState(stageMotionEnabled);
+  const [stageAudio,setStageAudio]=useState(getStageAudioEnabled);
   const musicRef = useRef<ArcadeMusic | null>(null);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const tournamentRecorded = useRef(false);
@@ -150,12 +153,12 @@ export default function FightScreen({
 
     let ready = false;
     let progress = 0;
+    let stageReady = false;
     const start = () => { ready = true; };
     // Si algo tarda demasiado, la pelea empieza igual.
     const limit = window.setTimeout(start, 15000);
-    prepareSprites(config.teams.flat().map((c) => c.id), (p) => { progress = p; })
-      .catch(() => {})
-      .then(start);
+    Promise.allSettled([prepareSprites(config.teams.flat().map((c) => c.id), (p) => { progress = p; }),
+      prepareStage(config.stage.id).finally(()=>{stageReady=true;})]).then(start);
     const input = new InputManager();
     const engine = new FightEngine(config, lockstep ? lockstep.input : input);
     const sound = new ArcadeSound();
@@ -188,6 +191,7 @@ export default function FightScreen({
     let presented = "";
     let lastAdvance = performance.now();
     const combat = createCombatAudio(sound);
+    const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
       const rawDt = Math.min(0.1, (now - last) / 1000);
       acc += rawDt * 1.45;
@@ -201,7 +205,7 @@ export default function FightScreen({
         ctx.fillStyle = "#fbbf24";
         ctx.font = `700 ${Math.round(canvas.height / 16)}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(`CARGANDO LUCHADORES ${Math.round(progress * 100)}%`, canvas.width / 2, canvas.height / 2);
+        ctx.fillText(`CARGANDO COMBATE ${Math.round((progress*.85+(stageReady?.15:0)) * 100)}%`, canvas.width / 2, canvas.height / 2);
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -230,6 +234,7 @@ export default function FightScreen({
         sound.shout(speech!.id, "intro", speech!.side === 0 ? 450 : 0);
       }
       combat(engine.fighters, now / 1000, engine.phase==="fight");
+      ambience.sync(engine.phase!=="end"&&!engine.paused);
       const [p1, p2] = engine.fighters;
       const transNow = p1.transTime > 0 || p2.transTime > 0;
       if (engine.message !== "¡VICTORIA!" && engine.message !== "DERROTA") music.mood(transNow ? "trans" : p2.char.boss ? "boss" : "normal");
@@ -271,6 +276,8 @@ export default function FightScreen({
       cancelAnimationFrame(raf);
       input.detach();
       sound.dispose();
+      ambience.dispose();
+      releaseStageResources();
       music.dispose();
       musicRef.current = null;
       engineRef.current = null;
@@ -479,6 +486,10 @@ export default function FightScreen({
               </select>
             </label>
             {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Vuelve a Anime equilibrado si notas lentitud.</p>}
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={stageAudio} onChange={event=>{const v=event.target.checked;setStageAudioEnabled(v);setStageAudio(v);}} className="h-4 w-4 accent-amber-400" />
+              Sonido ambiental del escenario
+            </label>
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
             }}>{stageMotion ? "Escenario animado: sí" : "Escenario animado: no"}</button>}

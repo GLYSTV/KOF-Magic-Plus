@@ -1,0 +1,91 @@
+MAGIC BATTLE ARENA — Fases 81–88 (incremental sobre Fase 80)
+Fecha: 30 de diciembre de 2026 (Colombia).
+Se modifica el proyecto real extraído en kof-arcade/; no se sustituye la aplicación.
+
+81 — Dirección de arte por campo
+- Los 20 escenarios tienen configuración individual de color de sombra y luz,
+  clima, material del suelo y ambiente sonoro. Gradación suave, luz localizada
+  y viñeta detrás de los luchadores/HUD; el modo Clásico conserva la imagen base.
+- Se conserva cada ilustración, perspectiva, emblema, ubicación y diseño originales.
+
+82 — Animación ambiental de los diez escenarios clásicos
+- Se suman perfiles de máscaras locales a torneo, templo, playa/Ciudad Neón,
+  dragon/Ciudad Celeste, castillo, bosque, mazmorra, puerto, santuario y volcan.
+- Los diez escenarios modernos conservan sus máscaras existentes. Calidad baja/
+  media/alta limita el refresco ambiental a 12/18/24 ciclos de imagen por segundo,
+  hasta 8/26/80 máscaras activas respectivamente. No es la frecuencia del motor.
+- El paralaje por franjas de los clásicos se mantiene; las máscaras detrás del
+  piso siguen la transformación de la parte superior de la imagen.
+- Corrección de muestreo para bordes de máscaras: el recorte no sale del lienzo.
+- Es movimiento aproximado de texturas (no fotogramas nuevos de aplausos).
+
+83 — Clima cinematográfico y suelo
+- Nueve climas de partículas/atmósferas: pétalos, mar, neblina, arena, ciudad,
+  ring, brasas, hielo y arcano. Se dibujan detrás de los luchadores, sin tapar HUD.
+- Seis materiales de contacto de pies: piedra, arena, calle, lona, hielo y basalto.
+- Luz local del impacto fuerte existente en el piso, sin crear golpes ni avisos.
+- Capa ambiental no invade el HUD ni cambia la geometría del suelo.
+
+84 — Carga y rendimiento del escenario
+- Una referencia de fondo de combate; se liberan el fondo/máscaras/gradación
+  al cambiar de arena o salir de pelea. Precarga junto a luchadores, con el
+  límite de 15 s existente; LAN no espera ni altera sus pasos.
+- Gradación estática en una superficie lógica 960x540, animaciones por calidad,
+  franjas de paralaje con presupuesto de calidad y base opaca contra huecos.
+- El buffer Ultra 4K (3840x2160) sigue siendo opcional; el mundo lógico no cambia.
+- El navegador puede conservar sus propias cachés (no es un límite global RAM).
+
+85 — Sonidos ambientales originales
+- Siete ambientes no musicales sintetizados: viento, oleaje, multitud (ruido
+  abstracto, no voces), cascada, fuego, frío y portal. 8 s por bucle con empalme.
+- Un bucle persistente de 24 kHz a volumen discreto en el bus de efectos existente.
+  Se detiene en pausa, pestaña oculta, final y cierre; respeta volumen SFX.
+- Ajuste independiente Sonido ambiental del escenario en Pausa.
+- Música y voces existentes se conservan sin editar.
+
+86 — Diferenciación de las tres formas de jefe
+- Abaddón, Abaddón Ascendido y Señor del Abismo Eterno: crestas, grabados
+  del casco, hombreras y bordados de capa diferenciados, siguiendo articulaciones.
+- Los colores visuales de la capa de las formas ascendida/eterna se ajustan a
+  sus paletas. Silueta vertical, estatura, armas y modelo base sin cambio mecánico.
+- No son sprites nuevos dibujados a mano; se conserva el rig original.
+
+87 — Selección y experiencia
+- Indica el nombre del campo elegido y el estado aria-pressed en selector.
+- La categoría moderna/clásica sigue separada, sin cambio de IDs ni orden.
+- En Pausa se puede activar/desactivar movimiento en los 20 escenarios,
+  además de ambiente sonoro. Calidad baja recomendada para móviles.
+- La animación del escenario conserva la preferencia previa; en táctiles
+  sigue por defecto desactivada si no hay preferencia guardada.
+
+88 — Verificación reproducible
+- Nueva suite Canvas en 20 campos y prueba PCM/vida útil del audio.
+- @napi-rs/canvas 0.1.100 fijado como dependencia de desarrollo de pruebas,
+  con 12 entradas de lock generadas por npm en proyecto aislado; las entradas
+  anteriores del lock no se modifican. No se incorpora a la aplicación web.
+- Prueba de entrega HTTP para build Vite (20 fondos comparados byte a byte).
+- Se incluyen npm run test:http y npm run check:release como comandos de pruebas.
+
+INSTALACIÓN
+1. Respaldar proyecto. Aplicar ZIP sobre el repositorio en la revisión Fase 80,
+   conservando la carpeta kof-arcade/ y sus rutas. Si aún estás en Fase 72,
+   instalar primero el parche Fases 73–80.
+2. Desde kof-arcade ejecutar npm ci (requiere acceso al registro/caché de npm).
+   npm run check:release ejecuta validación, TypeScript, pruebas, build, Canvas
+   y HTTP. npm run dev permite abrir una partida local.
+3. En Pausa, elegir Anime equilibrado/Full HD/Ultra 4K, calidad de efectos,
+   Escenario animado y Sonido ambiental. En móvil comenzar con baja/medio.
+4. No se sobrescribe motor, personajes, poderes, daño, estaturas ni controles.
+   No contiene node_modules, dist, imágenes originales ni proyecto completo.
+
+LIMITACIONES
+- El servicio de generación de arte no estuvo disponible (HTTP 403); no se han
+  redibujado los fondos ni los atlas originales. 4K es salida real de Canvas
+  reescalando arte de 1672x941 / 1440x810 (y los sprites originales), no texturas
+  nativas 4K. Las formas de jefe aún son modelos articulados.
+- No se probaron Android físico, GPU ni interacción de navegador: el lanzador
+  Chromium existe pero falta su binario; tampoco está disponible adb/SDK.
+  No se generó ni certificó un APK. El repositorio recibido no era un árbol Git
+  activo y no se hizo commit ni push.
+- Se ejecuta Canvas CPU y simulación real del juego, WebAudio con doble de
+  prueba y entrega HTTP local. El resultado no certifica FPS ni producto comercial.

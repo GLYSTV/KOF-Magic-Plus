@@ -401,7 +401,17 @@ function drawHead(ctx: Ctx, c: CharacterDef, J: Joints, pose: Pose, t: number) {
       ctx.strokeStyle=p.trim;ctx.lineWidth=1.15;ctx.beginPath();
       ctx.moveTo(-7,-9);ctx.lineTo(2,-13);ctx.lineTo(9,-6);
       ctx.moveTo(-7,5);ctx.lineTo(-1,9);ctx.lineTo(6,10);ctx.stroke();
-      ctx.restore();
+      // Los tres jefes conservan la silueta, pero llevan grabados distintos.
+      ctx.strokeStyle=hexAlpha(p.glow,.9);ctx.lineWidth=.85;
+      ctx.beginPath();
+      if(c.id==="abaddon_ascendido"){
+        ctx.moveTo(-5,-9);ctx.lineTo(0,-5);ctx.lineTo(5,-9);
+        ctx.moveTo(-3,-12);ctx.lineTo(0,-9);ctx.lineTo(3,-12);
+      }else if(c.id==="senor_abismo"){
+        ctx.moveTo(-7,-7);ctx.lineTo(-2,-13);ctx.lineTo(2,-7);
+        ctx.lineTo(6,-13);ctx.lineTo(9,-8);
+      }else{ctx.moveTo(-3,-12);ctx.lineTo(1,-6);ctx.lineTo(4,-12);}
+      ctx.stroke();ctx.restore();
     }
     // visor slit with faint glow
     ctx.beginPath();
@@ -712,6 +722,17 @@ function bossJointPlate(ctx:Ctx,a:V,b:V,width:number,p:CharacterDef["palette"]){
   ctx.restore();
 }
 
+function engravePauldron(ctx:Ctx,c:CharacterDef,b:number){
+  const p=c.palette;ctx.save();ctx.clip();
+  ctx.fillStyle=shade(p.second,-.08);ctx.beginPath();
+  ctx.moveTo(-10*b,1*b);ctx.lineTo(-5*b,-6*b);ctx.lineTo(3*b,-6*b);ctx.lineTo(10*b,0);ctx.lineTo(5*b,5*b);ctx.lineTo(-5*b,5*b);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.stroke();
+  ctx.strokeStyle=p.glow;ctx.lineWidth=1.2;ctx.beginPath();
+  const n=c.id==="abaddon_ascendido"?3:c.id==="senor_abismo"?2:1;
+  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*4*b;ctx.moveTo(x-1.5*b,1*b);ctx.lineTo(x,-3*b);ctx.lineTo(x+1.5*b,1*b);}
+  ctx.stroke();ctx.restore();
+}
+
 export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpts) {
   if (c.id === BROM_ID) { drawBromPreview(ctx); return; }
   const J = solve(pose, o.grounded);
@@ -737,14 +758,22 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.quadraticCurveTo(bottom.x - 14, bottom.y + 18, bottom.x, bottom.y);
     ctx.closePath();
     const g = ctx.createLinearGradient(top.x, top.y, top.x - 40, top.y + 44);
-    g.addColorStop(0, shade(p.cape, 0.12));
-    g.addColorStop(0.5, shade(p.cape, -0.25));
-    g.addColorStop(1, shade(p.cape, -0.65));
+    const capeColor=c.boss&&animeEnabled()&&c.id!=="abaddon"?p.main:p.cape;
+    g.addColorStop(0, shade(capeColor, 0.12));
+    g.addColorStop(0.5, shade(capeColor, -0.25));
+    g.addColorStop(1, shade(capeColor, -0.65));
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.lineWidth = 1.1;
     ctx.stroke();
+    if(c.boss&&animeEnabled()){
+      ctx.save();ctx.clip();ctx.strokeStyle=hexAlpha(p.trim,.85);ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(top.x-4,top.y+3);
+      ctx.quadraticCurveTo(top.x-27-flutter,top.y+24,top.x-37-flutter,top.y+44);
+      ctx.quadraticCurveTo(bottom.x-25-f2,bottom.y+30,bottom.x-27-flutter,bottom.y+27);
+      ctx.stroke();ctx.restore();
+    }
     ctx.strokeStyle = "rgba(0,0,0,0.28)";
     ctx.lineWidth = 1.2;
     for (let i = 1; i <= 3; i++) {
@@ -819,8 +848,18 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
       ctx.moveTo(a.x,a.y);ctx.lineTo(z.x,z.y);ctx.stroke();
     }
     const core=along(.65);
-    polyShade(ctx,[{x:core.x,y:core.y-6},{x:core.x+4,y:core.y},{x:core.x,y:core.y+6},{x:core.x-4,y:core.y}],p.glow,.38);
-    ctx.restore();
+    ctx.save();ctx.translate(core.x,core.y);ctx.rotate(pose.lean);
+    const crest=c.id==="abaddon_ascendido"?6:c.id==="senor_abismo"?5:4;
+    ctx.fillStyle=shade(p.second,-.40);ctx.strokeStyle=p.trim;ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(crest+3,-3);ctx.lineTo(crest+2,4);ctx.lineTo(0,8);ctx.lineTo(-crest-2,4);ctx.lineTo(-crest-3,-3);ctx.closePath();ctx.fill();ctx.stroke();
+    if(c.id==="abaddon_ascendido"){
+      ctx.strokeStyle=p.glow;ctx.beginPath();ctx.moveTo(-5,3);ctx.lineTo(0,-6);ctx.lineTo(5,3);ctx.lineTo(0,1);ctx.closePath();ctx.stroke();
+    }else if(c.id==="senor_abismo"){
+      ctx.strokeStyle=p.glow;ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(-3,4);ctx.lineTo(0,-2);ctx.lineTo(3,4);ctx.lineTo(5,-3);ctx.stroke();
+    }else{
+      polyShade(ctx,[{x:0,y:-5},{x:3,y:0},{x:0,y:5},{x:-3,y:0}],p.glow,.38);
+    }
+    ctx.restore();ctx.restore();
   }
   // Chest opening showing skin, fabric folds
   ctx.beginPath();
@@ -872,6 +911,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.stroke();
+    if(c.boss&&animeEnabled())engravePauldron(ctx,c,b);
     ctx.restore();
   }
 
@@ -897,6 +937,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.stroke();
+    if(c.boss&&animeEnabled())engravePauldron(ctx,c,b);
     ctx.restore();
   }
 

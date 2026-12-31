@@ -108,12 +108,12 @@ export function drawCinematicAtmosphere(ctx: Ctx, t: number, pan: number, night:
 }
 
 /** Local cues, rendered behind fighters, never collision indicators. */
-export function drawCinematicActions(ctx: Ctx, f: Fighter, t: number) {
+export function drawCinematicActions(ctx: Ctx, f: Fighter, t: number, groundDust = true) {
   if (!cinematicEnabled()||f.ko||f.downTimer>0) return;
   const color=f.char.id==="f1"?"#a3f3ff":f.char.id==="f2"?"#ffc3ec":f.char.palette.glow;
   ctx.save();
   ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
-  if(f.grounded && Math.abs(f.vx)>45 && !f.move && !f.blocking){
+  if(groundDust && f.grounded && Math.abs(f.vx)>45 && !f.move && !f.blocking){
     const dir=Math.sign(f.vx*f.facing);
     for(let i=0;i<visualBudget().dust;i++){
       const u=(t*2.5+i*.23)%1;

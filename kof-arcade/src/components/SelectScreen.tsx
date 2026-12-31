@@ -311,18 +311,21 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
               <button type="button" className="sel-stage-switch" onClick={() => {
                 setClassicStages(!classicStages);
                 setStage(classicStages ? 0 : ANIMATED_STAGES.length);
-              }}>{classicStages ? "Clásicos ▸" : "Animados ▸"}</button>
+              }}>{classicStages ? "Clásicos ▸" : "Modernos ▸"}</button>
             </span>
           )}</h2>
           {isTorneo ? (
             <p className="sel-note">Cada rival es más difícil y el escenario cambia en cada combate.</p>
           ) : (
+            <>
+            <div className="sel-stage-selected" aria-live="polite">{STAGES[stage].name.replace(/ · Animad[oa]s?$/,"")}</div>
             <div className="sel-stages">
               {STAGES.map((st, i) => ({ st, i })).filter(({i}) => classicStages ? i >= ANIMATED_STAGES.length : i < ANIMATED_STAGES.length).map(({st, i}) => (
-                <button key={st.id} type="button" title={st.name} aria-label={st.name} onClick={() => setStage(i)} className={`sel-opt ${stage === i ? "on" : ""}`}
+                <button key={st.id} type="button" title={st.name} aria-label={st.name} aria-pressed={stage===i} onClick={() => setStage(i)} className={`sel-opt ${stage === i ? "on" : ""}`}
                   style={{ background: STAGE_IMAGES[st.id] ? `center / cover url("${STAGE_IMAGES[st.id]}")` : `linear-gradient(${st.skyTop}, ${st.skyBottom} 65%, ${st.ground} 65%)` }} />
               ))}
             </div>
+            </>
           )}
         </section>
 

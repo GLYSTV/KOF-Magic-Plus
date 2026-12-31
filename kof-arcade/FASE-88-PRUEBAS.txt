@@ -1,0 +1,64 @@
+MAGIC BATTLE ARENA — Fase 88, pruebas ejecutadas localmente
+Linux, Node 24.24.0, npm 11.21.3, @napi-rs/canvas 0.1.100.
+No se alteraron las suites históricas, excepto añadir la suite nueva a su runner.
+
+RESULTADOS
+- npm test: 16/16 suites aprobadas (incluye PCM y ciclo de vida del ambiente).
+- npm run test:render: 9/9 suites aprobadas (Canvas real).
+- npm run typecheck: exit 0.
+- npm run build: exit 0. Aviso de Vite ya existente: chunk >500 kB.
+- node scripts/validate-project.mjs: exit 0, lock y módulos verificados.
+- node scripts/test-f88-http.mjs: exit 0. Vite en localhost, HTTP 200, MIME
+  correcto, HTML+JS+CSS, 20 fondos comparados byte a byte, manifest, recursos
+  públicos de poderes y sprites.
+
+PRUEBAS NUEVAS
+- Los 20 escenarios tienen imágenes y perfiles únicos, movimiento real entre
+  muestras, bucle de 12 s reproducible y opción movimiento OFF exacta.
+- Cobertura opaca del fondo en extremos de cámara. La gradación se desactiva
+  en Clásico; no cambia el original. Se comprobó un stateHash idéntico antes
+  y después de dos dibujos de cada uno de los 20 combates.
+- 20 atmósferas confinadas a la parte de batalla. Seis materiales de suelo
+  diferenciados; sin polvo de pies en el aire. Luz de impacto fuerte ubicada
+  en piso y ausente en contactos débiles o caducados.
+- Máximo observado 4.67 MiB de superficies (RGBA) de animación de un escenario,
+  64 máscaras en alta, máximo 8 en baja. Se conserva sólo una referencia de
+  fondo y gradación estática de 960x540 (~1.98 MiB). Esto no incluye imagen
+  decodificada, caché del navegador, sprites, GPU ni lienzo principal.
+- Cuatro fotogramas completos en 3840x2160 con mismo stateHash. Dibujo/encolado
+  Canvas CPU (tres tras calentamiento, entorno compartido): 11.7, 17.2, 8.8 ms.
+  No incluye pantalla, simulación, GPU, JS de navegador, audio ni Android;
+  NO es una cifra de FPS de juego ni garantía de rendimiento real.
+- Los siete ambientes PCM reproducibles: ocho segundos, muestras finitas,
+  pruebas a 48000, 44100 y 24000 Hz (la app usa hasta 24000 Hz), pico <=0.64
+  antes de ganancia del bus y envolvente. Se prueban una fuente, desbloqueo,
+  pausa, reanudación, pestaña oculta, opción OFF y liberación (WebAudio simulado).
+- Regresiones previas: 384 comparaciones RGBA del elenco restante, 26 retratos,
+  3 jefes que conservan extensión vertical, 13 parejas del elenco, 22 defensas
+  de esquiva, controles, mecánicas, poderes, daño y lockstep sin cambios.
+
+REPRODUCIR (desde kof-arcade)
+npm ci
+npm run check:release
+# Opcional: sólo las pruebas añadidas
+node scripts/test-f88-stage.mjs
+npm test
+npm run test:http   # requiere npm run build antes
+# Capturas reales del motor, opcionales (no se incluyen en el ZIP):
+F88_PREVIEW=/tmp/galeria.png F88_UHD=/tmp/uhd.jpg F88_BOSSES=/tmp/jefes.png node scripts/test-f88-stage.mjs
+F88_FRAMES=/tmp/arena-frames node scripts/test-f88-stage.mjs
+F88_AUDIO=/tmp/ambiente.wav npm test
+
+DEPENDENCIAS/ENTORNO
+La instalación aislada offline de @napi-rs/canvas 0.1.100 con npm ci pasó;
+se integró su lock generado sin recalcular dependencias existentes. El npm
+install offline del proyecto completo intentó recuperar oxide-wasm32-wasi
+(no estaba en caché), por lo que no se aseguró npm ci completo sin red.
+El build y pruebas se ejecutaron con dependencias existentes y Canvas local
+instalado. El Chromium local carece de binario, no hay prueba interactiva
+ni dispositivo Android físico; no se descarta un defecto específico del
+navegador/móvil. El sonido de altavoz real tampoco se midió.
+
+Demostración opcional: 16 fotogramas reales de cuatro campos, GIF 960x570,
+2.56 segundos (ffprobe). El WAV de muestra tiene 18 s, PCM 24 kHz mono;
+la galería contiene los 20 combates y la captura UHD mide 3840x2160.

@@ -52,3 +52,5 @@
   outline: 2px solid #f7e2aa; outline-offset: 1px; z-index: 1;
 }
 .sel .sel-roster .sel-card[aria-pressed="true"] .sel-name { color: #ffe2a4; }
+
+.sel-stage-selected { color:#ffe4ac; font-size:.76em; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:1px 0 3px; }
