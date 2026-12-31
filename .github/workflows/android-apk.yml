@@ -149,13 +149,12 @@ jobs:
         run: bash scripts/verify-android-artifacts.sh debug
         working-directory: kof-arcade
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
         with:
-          name: KOF-Arcade-Android-debug
-          path: kof-arcade/release-artifacts/debug/
+          path: kof-arcade/release-artifacts/debug/app-debug.apk
+          archive: false
           if-no-files-found: error
-
 
       - name: Firmar APK y AAB de lanzamiento
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
@@ -191,6 +190,7 @@ jobs:
           GRADLE
           cd android
           ./gradlew assembleRelease bundleRelease --no-daemon
+
       - name: Verificar paquetes de lanzamiento y generar comprobante
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
         run: bash scripts/verify-android-artifacts.sh release
