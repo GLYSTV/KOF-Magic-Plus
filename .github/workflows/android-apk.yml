@@ -130,7 +130,7 @@ jobs:
         run: |
           npx cap sync android
           node scripts/setup-lan.mjs
-          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          node scripts/configure-android-version.mjs
           chmod +x android/gradlew
           mkdir -p "$RUNNER_TEMP/mba-lan"
           javac -d "$RUNNER_TEMP/mba-lan" native/android/LanSocket.java scripts/LanLoopbackSmoke.java
@@ -144,11 +144,17 @@ jobs:
           ./gradlew assembleDebug --no-daemon
         working-directory: kof-arcade
 
+      - name: Verificar APK de pruebas y generar comprobante
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
+        run: bash scripts/verify-android-artifacts.sh debug
+        working-directory: kof-arcade
+
       - uses: actions/upload-artifact@v4
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
         with:
           name: KOF-Arcade-Android-debug
-          path: kof-arcade/android/app/build/outputs/apk/debug/app-debug.apk
+          path: kof-arcade/release-artifacts/debug/
+          if-no-files-found: error
 
 
       - name: Firmar APK y AAB de lanzamiento
@@ -183,14 +189,16 @@ jobs:
               }
           }
           GRADLE
-          sed -i 's/versionName "1.0"/versionName "1.0.103"/' android/app/build.gradle
           cd android
           ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Verificar paquetes de lanzamiento y generar comprobante
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
+        run: bash scripts/verify-android-artifacts.sh release
+        working-directory: kof-arcade
+
       - uses: actions/upload-artifact@v4
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
         with:
           name: Magic-Battle-Arena-release
-          path: |
-            kof-arcade/android/app/build/outputs/apk/release/*.apk
-            kof-arcade/android/app/build/outputs/bundle/release/*.aab
+          path: kof-arcade/release-artifacts/release/
           if-no-files-found: error
