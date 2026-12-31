@@ -1,3 +1,4 @@
+import { bossArtProfile, drawBossPortrait } from "./bossArt";
 // Fases 65–72: presentation only. No writes to a Fighter or FightEngine.
 import { reducedEffects } from "./comfort";
 import { animeEnabled } from "./animeVisual";
@@ -234,9 +235,12 @@ export function drawIdentityPortrait(ctx:Ctx,f:Pick<Fighter,"char">,x:number,y:n
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.fillStyle="#111827";ctx.fillRect(x,y,w,h);
   const im=portraits.get(id);
+  const boss=f.char.boss&&animeEnabled()?bossArtProfile(id):undefined;
   if(im?.complete&&im.naturalWidth>0&&im.naturalHeight>0){
     const scale=Math.max(w/im.naturalWidth,h/im.naturalHeight);
     ctx.drawImage(im,x+(w-im.naturalWidth*scale)*.5,y+(h-im.naturalHeight*scale)*.32,im.naturalWidth*scale,im.naturalHeight*scale);
+  }else if(boss){
+    drawBossPortrait(ctx,boss,x,y,w,h);
   }else{
     ctx.translate(x+w/2,y+h/2);const r=Math.min(w,h)*.35;
     ctx.fillStyle=f.char.palette.main;ctx.beginPath();

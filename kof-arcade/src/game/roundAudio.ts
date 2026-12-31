@@ -15,3 +15,24 @@ export function createRoundDialogue(sound:Pick<ArcadeSound,"shout"|"cue">){
     sound.shout(speech.id,speech.win?"win":"intro");
   };
 }
+
+// Local, non-musical cue for actual boss health tiers; never changes the simulation.
+// One cue for each newly reached tier per fighter/battle (skipped tiers coalesce).
+export function createBossPhaseAudio(sound:Pick<ArcadeSound,"cue">){
+  type BossSample={char:{id:string;boss?:boolean};bossPhase:0|1|2|3;side:0|1;hp:number};
+  let lastBattle=-1;
+  let reached=new WeakMap<BossSample,number>();
+  return (battle:number,phase:string,fighters:readonly BossSample[],audible:boolean)=>{
+    if(lastBattle!==battle){lastBattle=battle;reached=new WeakMap();}
+    // A surviving boss carries HP into the next round: establish its existing tier at intro.
+    if(phase==="intro"){for(const f of fighters)if(f.char.boss)reached.set(f,f.bossPhase);return;}
+    if(phase!=="fight")return;
+    for(const f of fighters){
+      if(!f.char.boss)continue;
+      const tier=f.bossPhase,previous=reached.get(f)??1;
+      reached.set(f,Math.max(tier,previous));
+      if(tier>previous&&f.hp>0&&audible&&getEnhancedSfxEnabled())
+        sound.cue("awakening",f.char.id,f.side,tier===3?.76:.46);
+    }
+  };
+}

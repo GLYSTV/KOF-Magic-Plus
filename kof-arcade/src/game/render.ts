@@ -893,7 +893,10 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
     ctx.fillStyle = m.eliminated ? "#64748b" : "#f1f5f9";
     ctx.font = `700 12px ${UI}`;
     ctx.textAlign = "center";
-    ctx.fillText(m.eliminated ? "✕" : m.char.name.charAt(0).toUpperCase(), cx, cy + 1);
+    if(!m.eliminated&&m.char.boss&&animeEnabled()){
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,11,0,Math.PI*2);ctx.clip();
+      drawIdentityPortrait(ctx,m,cx-11,cy-13,22,26);ctx.restore();
+    }else ctx.fillText(m.eliminated ? "✕" : m.char.name.charAt(0).toUpperCase(), cx, cy + 1);
     if (!m.eliminated) {
       ctx.fillStyle = "rgba(8,8,12,0.9)";
       ctx.fillRect(cx - 12, cy + 16, 24, 3);

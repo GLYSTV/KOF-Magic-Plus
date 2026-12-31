@@ -1,5 +1,5 @@
 import release from "../../native/release.json";
-import { createRoundDialogue } from "../game/roundAudio";
+import { createBossPhaseAudio, createRoundDialogue } from "../game/roundAudio";
 import { reducedEffects, setReducedEffects } from "../game/comfort";
 import { originalEffortsEnabled, setOriginalEffortsEnabled } from "../game/fighterVoice";
 import { storage } from "../game/storage";
@@ -219,6 +219,7 @@ export default function FightScreen({
     if (musicEnabled()) music.start();
     let announced = "";
     const roundDialogue=createRoundDialogue(sound);
+    const bossAudio=createBossPhaseAudio(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
     const combat = createCombatAudio(sound);
@@ -272,6 +273,7 @@ export default function FightScreen({
       }
       if(tape&&!replayFinalized&&engine.phase==="end"&&engine.matchWinner!==null){replayFinalized=true;setReplay(tape.finish(engine,engine.matchWinner));}
       roundDialogue(engine.battle,engine.phase,engine.speech());
+      bossAudio(engine.battle,engine.phase,engine.fighters,!engine.paused&&!document.hidden);
       combat(engine.fighters, now / 1000, engine.phase==="fight");
       ambience.sync(engine.phase!=="end"&&!engine.paused);
       const [p1, p2] = engine.fighters;

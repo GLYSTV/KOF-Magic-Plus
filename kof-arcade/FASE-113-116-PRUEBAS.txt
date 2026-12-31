@@ -1,0 +1,57 @@
+F113–116 · REGISTRO DE PRUEBAS REALES — 31/12/2026
+Entorno: Node.js v24.24.0, TypeScript, Vite, Canvas CPU (@napi-rs/canvas).
+
+npm run check:release — salida 0.
+* Validación de estructura y TypeScript: OK.
+* npm test: 25/25 suites (incluye nueva prueba de sonido F115).
+* npm run build: Vite finalizado correctamente.
+* npm run test:render: 12/12 suites reales de Canvas.
+* npm run test:http: HTML, JS/CSS, manifest y 20 escenarios, recursos y
+  sprites servidos con HTTP 200 y MIME correctos.
+* npm run test:offline: 250 recursos verificados mediante SHA-256
+  (95.814.604 bytes); activación, respuesta corrupta rechazada, descarga
+  reanudada y acceso a recursos offline en VM del service worker.
+
+Nueva prueba F116:
+* 24 poses (3 jefes × 4 poses de muestra × 2 orientaciones), dibujo real
+  del rig. Diferencia extrema máxima permitida de 3 px por trazos respecto
+  al Clásico. F80 además confirma exactamente la misma altura de los tres
+  jefes en reposo. Factor de estatura y ficha serializada invariantes.
+* Tres retratos diferentes dibujados en Canvas.
+* 36 verificaciones de fase, perfil de calidad y modo reducido: fase I sin
+  aura, II y III visibles; estáticas en modo reducido y efectos locales.
+* Umbrales de vida reales del getter (100%, 66%, 34%, 33%).
+* Hash determinista de la pelea y hurtbox sin diferencias tras el render.
+* Audio: umbrales, salto de fase, recuperación, cambio de jefe y ronda,
+  pausa/silencio, opción SFX desactivada y salud heredada sin repetición.
+  Prueba con un receptor de eventos simulado; la función de PCM/SFX
+  original se conserva. Se volvió a ejecutar el test específico después
+  de cubrir el caso de la salud heredada y se repitió TypeScript: OK.
+
+Regresiones anteriores nuevamente verificadas:
+* 20 contactos reales del dragón de Aldric (12 ascenso + 8 caída), cada
+  contacto produce daño/reacción, ambos lados, guardia y LAN.
+* 25 contactos de Corona de Espadas, ambos lados.
+* 26 impactos de Juicio de Brom, sin daño duplicado.
+* 236 movimientos auditados, 116 enfrentamientos CPU; 290 muestras de
+  escena de victoria, derrota, intro, timeout y transformación (29 × 2 × 5).
+* 20 escenarios, caché limitada y modo reducido.
+* No se cambiaron las fuentes de reglas, hitboxes ni controles.
+
+Android:
+* Se ejecutó realmente cap add android y cap sync android en directorio
+  temporal con una copia independiente del dist.
+* 251 archivos web cotejados byte a byte mediante SHA-256.
+* Gradle conserva applicationId com.glystv.kofarcade y versionName 1.0.116.
+* versionCode 116 usado solo como ejemplo de la prueba local; CI usa su
+  contador de ejecución ascendente. El APK/AAB no fue compilado ni firmado.
+* Las pruebas de configuración y reportes Android pasan, pero no sustituyen
+  una compilación con SDK Android ni pruebas sobre un teléfono.
+
+Capturas reproducibles (exportadas aparte):
+F116_PREVIEW=/ruta/galeria.png F116_UHD=/ruta/partida.jpg node scripts/test-f116-boss-art.mjs
+La primera muestra el modo Clásico y Anime F116 del rig real. La segunda
+es una escena renderizada en 3840×2160; se programó la HP del jefe en fase
+III para la muestra. El búfer es 4K, no implica texturas nativas 4K.
+El modo UHD puede requerir reducción de resolución adaptativa en móviles.
+No se midieron FPS o temperatura de un Android físico en esta fase.

@@ -1,0 +1,46 @@
+MAGIC BATTLE ARENA — FASES 113–116 · Versión 1.0.116
+Base de aplicación: proyecto actualizado hasta F112 (commit local 2107996).
+Este ZIP es incremental: extraer en la raíz de GitHub conservando las rutas
+kof-arcade/... y sustituyendo solo los archivos indicados. No contiene el
+proyecto completo, node_modules, dist, APK ni AAB.
+
+F113 — Armaduras articuladas
+* Abaddón: metal carmesí, cobre y sello flamígero.
+* Abaddón Ascendido: placas prismáticas violetas y sello cristalino.
+* Señor del Abismo Eterno: metal jade, filos esmeralda y sello de tres puntas.
+* Nuevos paneles de casco, visor, coraza, hombros, brazos, rodillas y piernas.
+* Los trazos y sombras cel se dibujan sobre el esqueleto original. No cambian
+  longitudes, coordenadas de pies, escala permanente ni cajas de colisión.
+* El modo Clásico conserva el render anterior. Low omite detalle secundario.
+
+F114 — Armas, capas e identidad
+* Espadas con guarda, filo, empuñadura y grabados diferenciados; punta y
+  anclaje originales. Pliegues y bordes de capa dentro del contorno original.
+* Retratos del mismo casco/coraza en cut-ins, diálogos, HUD, Codex y botones
+  de jefes secretos. Sin alterar requisitos de desbloqueo ni navegación.
+* Los tres jefes conservan sus nombres y atributos existentes.
+
+F115 — Presencia y sonido
+* Aura local de fase II (vida <= 66%) y fase III (vida <= 33%) leída del
+  getter existente de Fighter, con partículas y colores de cada identidad.
+* Coste acotado por calidad: cuatro, siete u once partículas, un gradiente
+  y un anillo; en modo reducido el aura es estática y sin partículas.
+* Sonido no musical de despertar al alcanzar un nuevo umbral. Reutiliza el
+  sistema SFX original, respeta silencio y preferencias, no se repite si
+  recupera vida, no suena en KO y no vuelve a sonar por la salud heredada
+  al arrancar otra ronda. No añade recursos de música.
+* Sin cambios a engine.ts, fighter.ts, characters.ts, rig.ts, controles,
+  redes, reglas de movimiento, daños ni scripts de habilidades.
+
+F116 — Verificación y versión
+* native/release.json: fase 116 / versión 1.0.116; mismo identificador Android.
+* Pruebas nuevas: scripts/test-f115-boss-audio.ts,
+  scripts/test-f116-boss-art.mjs. Incluidas automáticamente en npm test
+  y npm run test:render, respectivamente.
+* El test Android anterior ahora lee la versión del descriptor para
+  no quedar anclado a una fase antigua.
+
+Próxima mejora visual: aproximar los jefes al acabado pictórico de los
+atlas existentes sin perder su rig, además de optimizar escenarios y
+evaluar FPS reales en móviles. El arte actual de los jefes es vectorial
+procedural, no un atlas pintado nativo 4K.

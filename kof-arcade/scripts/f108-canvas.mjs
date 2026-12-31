@@ -31,6 +31,8 @@ export {Fighter} from "./src/game/fighter.ts";
 export {SHEETS} from "./src/game/sheets.ts";
 export * from "./src/game/roundActing.ts";
 export * from "./src/game/ceremonyFx.ts";
+export * from "./src/game/bossArt.ts";
+export {statureFactor} from "./src/game/stature.ts";
 export {stageDimStrength,drawStageDim} from "./src/game/vfx.ts";
 export {drawFighter} from "./src/game/model.ts";
 export {bromPose} from "./src/game/brom/sprites.ts";

@@ -1,3 +1,4 @@
+import BossPortrait from "./BossPortrait";
 import { useState } from "react";
 import { BOSS, CHARACTERS, SECRET_BOSSES, moveList } from "../game/characters";
 import { ART } from "./SelectScreen";
@@ -19,14 +20,14 @@ export default function CodexScreen({stats,onBack}:{stats:ChampionshipStats;onBa
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(240px,1fr)_2fr]">
         <nav aria-label="Luchadores" className="grid max-h-[55dvh] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4 lg:max-h-[75dvh] lg:grid-cols-3">
           {results.map(c=><button key={c.id} onClick={()=>setId(c.id)} aria-pressed={selected.id===c.id} className={`overflow-hidden rounded-lg border text-xs ${selected.id===c.id?"border-amber-300 bg-slate-700":"border-slate-700 bg-slate-950"}`}>
-            {ART[c.id]?<img loading="lazy" src={ART[c.id]} alt="" className="aspect-square w-full object-cover object-top"/>:<div className="grid aspect-square place-items-center text-2xl font-bold" style={{backgroundColor:c.palette.second}}>{c.name[0]}</div>}
+            {c.boss?<BossPortrait char={c} className="aspect-square w-full object-cover"/>:ART[c.id]?<img loading="lazy" src={ART[c.id]} alt="" className="aspect-square w-full object-cover object-top"/>:<div className="grid aspect-square place-items-center text-2xl font-bold" style={{backgroundColor:c.palette.second}}>{c.name[0]}</div>}
             <div className="p-1">{c.name}</div>
           </button>)}
           {!results.length&&<p className="col-span-full text-sm text-slate-300">No hay resultados.</p>}
         </nav>
         <section className="min-w-0 rounded-xl border border-slate-700 bg-slate-900 p-4">
           <header className="flex items-start gap-4">
-            {ART[selected.id]&&<img src={ART[selected.id]} alt={selected.name} className="h-32 w-24 rounded object-cover object-top"/>}
+            {selected.boss?<BossPortrait char={selected} className="h-32 w-24 shrink-0 rounded object-cover"/>:ART[selected.id]&&<img src={ART[selected.id]} alt={selected.name} className="h-32 w-24 rounded object-cover object-top"/>}
             <div><h2 className="text-2xl font-bold text-amber-100">{selected.name}</h2><p className="text-sm text-slate-300">{selected.title} · {presentationOf(selected.id).element}</p><p className="mt-2">{selected.blurb}</p>
               <p className="mt-2 text-sm text-amber-200">Vida {selected.maxHp??100} · Velocidad ×{selected.speed.toFixed(2)}</p></div>
           </header>

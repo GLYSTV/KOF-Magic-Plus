@@ -1,3 +1,4 @@
+import BossPortrait from "./BossPortrait";
 import { STAGE_IMAGES } from "../game/stage";
 import logo from "../assets/logo.webp";
 import "./select.css";
@@ -351,6 +352,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
                 <div className="sel-fill">
                   {availableBosses.map((b) => (
                     <button key={b.id} type="button" className={`sel-opt ${secretBossId === b.id ? "on" : ""}`} onClick={() => setSecretBossId(b.id)}>
+                      <BossPortrait char={b} className="mx-auto mb-1 h-16 w-14 rounded object-cover"/>
                       {b.name}<br /><small>Vida {b.maxHp}</small>
                     </button>
                   ))}

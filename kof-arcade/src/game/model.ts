@@ -1,3 +1,4 @@
+import { bossArtProfile, drawBossHelm, drawBossSegment, drawBossJoint, drawBossCuirass, drawBossShoulder, drawBossSword, drawBossPresence } from "./bossArt";
 import { ceremonyShear, ceremonialRigPose, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
 import { reducedEffects } from "./comfort";
@@ -383,6 +384,8 @@ function drawHead(ctx: Ctx, c: CharacterDef, J: Joints, pose: Pose, t: number) {
   }
 
   if (c.head === "helm") {
+    const art=c.boss&&animeEnabled()?bossArtProfile(c.id):undefined;
+    if(art){drawBossHelm(ctx,art);ctx.restore();return;}
     // Full helm: dome, cheek guards, narrow visor.
     ctx.beginPath();
     ctx.moveTo(-11, 5);
@@ -397,26 +400,6 @@ function drawHead(ctx: Ctx, c: CharacterDef, J: Joints, pose: Pose, t: number) {
     ctx.strokeStyle = EDGE;
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    if(c.boss&&animeEnabled()){
-      ctx.save();ctx.clip();
-      // Angular plated helmet cheek/beak decoration within original profile.
-      polyShade(ctx,[{x:-8,y:-10},{x:2,y:-15},{x:11,y:-6},{x:7,y:-3},{x:0,y:-7}],p.main,.38);
-      polyShade(ctx,[{x:-9,y:3},{x:-1,y:1},{x:9,y:4},{x:7,y:12},{x:-3,y:13}],p.main,.26);
-      ctx.strokeStyle=p.trim;ctx.lineWidth=1.15;ctx.beginPath();
-      ctx.moveTo(-7,-9);ctx.lineTo(2,-13);ctx.lineTo(9,-6);
-      ctx.moveTo(-7,5);ctx.lineTo(-1,9);ctx.lineTo(6,10);ctx.stroke();
-      // Los tres jefes conservan la silueta, pero llevan grabados distintos.
-      ctx.strokeStyle=hexAlpha(p.glow,.9);ctx.lineWidth=.85;
-      ctx.beginPath();
-      if(c.id==="abaddon_ascendido"){
-        ctx.moveTo(-5,-9);ctx.lineTo(0,-5);ctx.lineTo(5,-9);
-        ctx.moveTo(-3,-12);ctx.lineTo(0,-9);ctx.lineTo(3,-12);
-      }else if(c.id==="senor_abismo"){
-        ctx.moveTo(-7,-7);ctx.lineTo(-2,-13);ctx.lineTo(2,-7);
-        ctx.lineTo(6,-13);ctx.lineTo(9,-8);
-      }else{ctx.moveTo(-3,-12);ctx.lineTo(1,-6);ctx.lineTo(4,-12);}
-      ctx.stroke();ctx.restore();
-    }
     // visor slit with faint glow
     ctx.beginPath();
     ctx.moveTo(-1, -3.5);
@@ -548,6 +531,8 @@ function drawWeapon(ctx: Ctx, c: CharacterDef, J: Joints, t: number) {
       ctx.save();
       ctx.translate(hand.x, hand.y);
       ctx.rotate(th);
+      const art=c.boss&&animeEnabled()?bossArtProfile(c.id):undefined;
+      if(art){drawBossSword(ctx,art,t);ctx.restore();break;}
       // grip and pommel
       ctx.fillStyle = "#1c1410";
       ctx.fillRect(-8, -1.8, 10, 3.6);
@@ -713,35 +698,13 @@ function drawArm(ctx: Ctx, sh: V, el: V, hand: V, b: number, p: CharacterDef["pa
   ball(ctx, hand, 4.8, back ? shade(p.skin, -0.2) : p.skin);
 }
 
-function bossJointPlate(ctx:Ctx,a:V,b:V,width:number,p:CharacterDef["palette"]){
-  const len=Math.hypot(b.x-a.x,b.y-a.y);
-  if(len<1)return;
-  ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-  const st=len*.15,en=len*.86,w=width;
-  polyShade(ctx,[{x:st,y:-w*.8},{x:en,y:-w*.62},{x:len*.91,y:0},{x:en,y:w*.62},{x:st,y:w*.8},{x:len*.08,y:0}],p.main,.32);
-  ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.beginPath();
-  ctx.moveTo(st+1,-w*.58);ctx.lineTo(en-2,-w*.38);ctx.stroke();
-  ctx.strokeStyle=hexAlpha(p.glow,.65);ctx.lineWidth=.8;ctx.beginPath();
-  ctx.moveTo(len*.36,-w*.2);ctx.lineTo(len*.70,0);ctx.lineTo(len*.36,w*.2);ctx.stroke();
-  ctx.restore();
-}
-
-function engravePauldron(ctx:Ctx,c:CharacterDef,b:number){
-  const p=c.palette;ctx.save();ctx.clip();
-  ctx.fillStyle=shade(p.second,-.08);ctx.beginPath();
-  ctx.moveTo(-10*b,1*b);ctx.lineTo(-5*b,-6*b);ctx.lineTo(3*b,-6*b);ctx.lineTo(10*b,0);ctx.lineTo(5*b,5*b);ctx.lineTo(-5*b,5*b);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.stroke();
-  ctx.strokeStyle=p.glow;ctx.lineWidth=1.2;ctx.beginPath();
-  const n=c.id==="abaddon_ascendido"?3:c.id==="senor_abismo"?2:1;
-  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*4*b;ctx.moveTo(x-1.5*b,1*b);ctx.lineTo(x,-3*b);ctx.lineTo(x+1.5*b,1*b);}
-  ctx.stroke();ctx.restore();
-}
-
 export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpts) {
   if (c.id === BROM_ID) { drawBromPreview(ctx); return; }
   const J = solve(pose, o.grounded);
   const p = c.palette;
   const b = c.build;
+  const art=c.boss&&animeEnabled()?bossArtProfile(c.id):undefined;
+  const armor=art?{...p,skin:art.shadow,main:art.plate,second:art.dark,boot:art.shadow}:p;
   const perp: V = { x: Math.cos(pose.lean), y: Math.sin(pose.lean) };
   const at = (base: V, k: number): V => ({ x: base.x + perp.x * k, y: base.y + perp.y * k });
   const along = (k: number): V => ({ x: J.hip.x + (J.neck.x - J.hip.x) * k, y: J.hip.y + (J.neck.y - J.hip.y) * k });
@@ -771,12 +734,23 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.strokeStyle = EDGE;
     ctx.lineWidth = 1.1;
     ctx.stroke();
-    if(c.boss&&animeEnabled()){
-      ctx.save();ctx.clip();ctx.strokeStyle=hexAlpha(p.trim,.85);ctx.lineWidth=1.6;
+    if(art){
+      // Broad cel folds and a metallic border stay clipped to the original cape.
+      ctx.save();ctx.clip();
+      ctx.fillStyle=art.shadow;
+      ctx.beginPath();ctx.moveTo(top.x,top.y);ctx.quadraticCurveTo(top.x-15,top.y+40,bottom.x-28-flutter,bottom.y+31);
+      ctx.quadraticCurveTo(bottom.x-12,bottom.y+24,bottom.x,bottom.y);ctx.closePath();ctx.fill();
+      ctx.fillStyle=art.plate;
+      ctx.beginPath();ctx.moveTo(top.x-3,top.y+5);ctx.quadraticCurveTo(top.x-22-flutter,top.y+26,bottom.x-32-flutter,bottom.y+30);
+      ctx.quadraticCurveTo(bottom.x-22,bottom.y+19,top.x-3,top.y+5);ctx.fill();
+      ctx.strokeStyle=art.edge;ctx.lineWidth=1.5;
       ctx.beginPath();ctx.moveTo(top.x-4,top.y+3);
       ctx.quadraticCurveTo(top.x-27-flutter,top.y+24,top.x-37-flutter,top.y+44);
       ctx.quadraticCurveTo(bottom.x-25-f2,bottom.y+30,bottom.x-27-flutter,bottom.y+27);
-      ctx.stroke();ctx.restore();
+      ctx.stroke();
+      ctx.strokeStyle=art.mid;ctx.lineWidth=.8;ctx.beginPath();
+      ctx.moveTo(top.x-5,top.y+8);ctx.quadraticCurveTo(top.x-15-flutter,top.y+28,bottom.x-23,bottom.y+23);ctx.stroke();
+      ctx.restore();
     }
     ctx.strokeStyle = "rgba(0,0,0,0.28)";
     ctx.lineWidth = 1.2;
@@ -802,12 +776,15 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   }
 
   // Back leg and arm
-  drawLeg(ctx, J.bHip, J.bKnee, J.bFoot, b, p, true);
-  drawArm(ctx, J.bSh, J.bEl, J.bHand, b, p, true);
-  if(c.boss&&animeEnabled()){
-    bossJointPlate(ctx,J.bHip,J.bKnee,5.5*b,p);
-    bossJointPlate(ctx,J.bKnee,J.bFoot,4.1*b,p);
-    bossJointPlate(ctx,J.bEl,J.bHand,3.4*b,p);
+  drawLeg(ctx, J.bHip, J.bKnee, J.bFoot, b, armor, true);
+  drawArm(ctx, J.bSh, J.bEl, J.bHand, b, armor, true);
+  if(art){
+    drawBossSegment(ctx,art,J.bHip,J.bKnee,7*b,true);
+    drawBossSegment(ctx,art,J.bKnee,J.bFoot,5.4*b,true);
+    drawBossJoint(ctx,art,J.bKnee,5*b,true);
+    drawBossSegment(ctx,art,J.bSh,J.bEl,5.4*b,true);
+    drawBossSegment(ctx,art,J.bEl,J.bHand,4.2*b,true);
+    drawBossJoint(ctx,art,J.bEl,4*b,true);
   }
 
   // Torso: broad chest tapering to the waist
@@ -841,30 +818,10 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  if(c.boss&&animeEnabled()){
-    ctx.save();ctx.clip();
-    // Three articulated cuirass plates and inset emblem, following the torso.
-    for(let i=0;i<3;i++){
-      const u=.88-i*.23,v=u-.20,w=(14-i*2)*b;
-      polyShade(ctx,[at(along(u),-w),at(along(u),w),at(along(v),w*.69),at(along(v-.045),0),at(along(v),-w*.69)],i%2?p.second:p.main,.30);
-      ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.beginPath();
-      const a=at(along(u-.015),-w*.85),z=at(along(u-.015),w*.85);
-      ctx.moveTo(a.x,a.y);ctx.lineTo(z.x,z.y);ctx.stroke();
-    }
-    const core=along(.65);
-    ctx.save();ctx.translate(core.x,core.y);ctx.rotate(pose.lean);
-    const crest=c.id==="abaddon_ascendido"?6:c.id==="senor_abismo"?5:4;
-    ctx.fillStyle=shade(p.second,-.40);ctx.strokeStyle=p.trim;ctx.lineWidth=1.1;
-    ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(crest+3,-3);ctx.lineTo(crest+2,4);ctx.lineTo(0,8);ctx.lineTo(-crest-2,4);ctx.lineTo(-crest-3,-3);ctx.closePath();ctx.fill();ctx.stroke();
-    if(c.id==="abaddon_ascendido"){
-      ctx.strokeStyle=p.glow;ctx.beginPath();ctx.moveTo(-5,3);ctx.lineTo(0,-6);ctx.lineTo(5,3);ctx.lineTo(0,1);ctx.closePath();ctx.stroke();
-    }else if(c.id==="senor_abismo"){
-      ctx.strokeStyle=p.glow;ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(-3,4);ctx.lineTo(0,-2);ctx.lineTo(3,4);ctx.lineTo(5,-3);ctx.stroke();
-    }else{
-      polyShade(ctx,[{x:0,y:-5},{x:3,y:0},{x:0,y:5},{x:-3,y:0}],p.glow,.38);
-    }
-    ctx.restore();ctx.restore();
-  }
+  if(art){
+    ctx.save();ctx.clip();ctx.translate(J.hip.x,J.hip.y);ctx.rotate(pose.lean);
+    drawBossCuirass(ctx,art,b);ctx.restore();
+  }else{
   // Chest opening showing skin, fabric folds
   ctx.beginPath();
   ctx.moveTo(at(along(0.99), -2).x, at(along(0.99), -2).y);
@@ -882,6 +839,8 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.moveTo(a0.x, a0.y);
     ctx.quadraticCurveTo(at(along(0.64 - i * 0.14), 3 * b).x, at(along(0.64 - i * 0.14), 3 * b).y + 2, a1.x, a1.y);
     ctx.stroke();
+  }
+
   }
 
   // Cold rim light on the back edge
@@ -915,19 +874,20 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.stroke();
-    if(c.boss&&animeEnabled())engravePauldron(ctx,c,b);
+    if(art){ctx.save();ctx.clip();drawBossShoulder(ctx,art,b,true);ctx.restore();}
     ctx.restore();
   }
 
   // Neck
   const nb = at(along(1.0), 0);
-  limb(ctx, nb, { x: J.head.x, y: J.head.y + 8 }, 5.4, 5, 4.8, p.skin, 0.5);
+  limb(ctx, nb, { x: J.head.x, y: J.head.y + 8 }, 5.4, 5, 4.8, armor.skin, 0.5);
 
   // Front leg
-  drawLeg(ctx, J.fHip, J.fKnee, J.fFoot, b, p, false);
-  if(c.boss&&animeEnabled()){
-    bossJointPlate(ctx,J.fHip,J.fKnee,5.5*b,p);
-    bossJointPlate(ctx,J.fKnee,J.fFoot,4.1*b,p);
+  drawLeg(ctx, J.fHip, J.fKnee, J.fFoot, b, armor, false);
+  if(art){
+    drawBossSegment(ctx,art,J.fHip,J.fKnee,7*b);
+    drawBossSegment(ctx,art,J.fKnee,J.fFoot,5.4*b);
+    drawBossJoint(ctx,art,J.fKnee,5*b);
   }
 
   drawHead(ctx, c, J, pose, o.t);
@@ -941,14 +901,15 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.stroke();
-    if(c.boss&&animeEnabled())engravePauldron(ctx,c,b);
+    if(art){ctx.save();ctx.clip();drawBossShoulder(ctx,art,b);ctx.restore();}
     ctx.restore();
   }
 
-  drawArm(ctx, J.fSh, J.fEl, J.fHand, b, p, false);
-  if(c.boss&&animeEnabled()){
-    bossJointPlate(ctx,J.fSh,J.fEl,4.6*b,p);
-    bossJointPlate(ctx,J.fEl,J.fHand,3.4*b,p);
+  drawArm(ctx, J.fSh, J.fEl, J.fHand, b, armor, false);
+  if(art){
+    drawBossSegment(ctx,art,J.fSh,J.fEl,5.4*b);
+    drawBossSegment(ctx,art,J.fEl,J.fHand,4.2*b);
+    drawBossJoint(ctx,art,J.fEl,4*b);
   }
   drawWeapon(ctx, c, J, o.t);
 
@@ -973,7 +934,10 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false, lost = false,acting?:RoundActing) {
   // Boss transformation aura is drawn before either sprite or procedural rig,
   // so it remains visible with every supported character rendering path.
-  if (!reflection && f.char.boss && f.bossPhase > 1) {
+  const bossArt=f.char.boss&&animeEnabled()?bossArtProfile(f.char.id):undefined;
+  if (!reflection && bossArt && f.bossPhase > 1) {
+    drawBossPresence(ctx,bossArt,f.x,f.y,f.bossPhase,t);
+  } else if (!reflection && f.char.boss && f.bossPhase > 1) {
     const phase = f.bossPhase;
     const pulse = reducedEffects()?.55:0.55 + 0.45 * Math.sin(t * (phase === 3 ? 15 : 9));
     ctx.save();
