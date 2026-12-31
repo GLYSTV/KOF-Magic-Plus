@@ -37,7 +37,6 @@ export * from "./src/game/limbPose.ts";
 export * from "./src/game/defenses.ts";
 export * from "./src/game/transformationArt.ts";
 export {drawBackFx} from "./src/game/vfx.ts";
-export * from "./src/game/awakeningAudio.ts";
 export {Fighter,Projectile} from "./src/game/fighter.ts";
 export {SHEETS} from "./src/game/sheets.ts";
 export * from "./src/game/roundActing.ts";
