@@ -19,7 +19,8 @@ const bundle = await build({
       export {SHEETS} from "./src/game/sheets.ts";
       export {CHARACTERS} from "./src/game/characters.ts";
       export {drawBackFx,drawFrontFx} from "./src/game/vfx.ts";
-      export {setQuality} from "./src/game/quality.ts";`,
+      export {setQuality} from "./src/game/quality.ts";
+      export {setCinematicEnabled} from "./src/game/cinematicVisual.ts";`,
     resolveDir:root,sourcefile:"brom-render-fixture.ts"
   },
   bundle:true,write:false,format:"esm",platform:"node",
@@ -28,7 +29,7 @@ const bundle = await build({
     b.onLoad({filter:/.*/,namespace:"test-asset"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));
   }}]
 });
-const {drawSprite,preloadSprites,drawCharacter,SHEETS,CHARACTERS,drawBackFx,drawFrontFx,setQuality}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const {drawSprite,preloadSprites,drawCharacter,SHEETS,CHARACTERS,drawBackFx,drawFrontFx,setQuality,setCinematicEnabled}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 const brom=CHARACTERS.find(c=>c.id==="f2");
 const calls=[];
 const ctx = new Proxy({drawImage:(im,...args)=>calls.push([im.src,...args])},{
@@ -52,8 +53,17 @@ test("Reposo recorta una celda del nuevo atlas",()=>{
   assert(calls[0][0].endsWith("brom_sheet.webp"));assert.deepEqual(calls[0].slice(1,5),[720,0,360,300]);
 });
 test("Caminata y golpe usan celdas distintas",()=>{
+  // Old atlas selection must remain available in classic/non-cinematic mode.
+  setCinematicEnabled(false);
   drawSprite(ctx,{...fighter,vx:100},0,false);
   assert.deepEqual(calls[0].slice(1,5),[1440,0,360,300]);
+  calls.length=0;setCinematicEnabled(true);
+  // F122: at x=3 cycles (heavy stride 59 × 2), start on the first frame;
+  // advancing a quarter cycle uses the next original cell.
+  drawSprite(ctx,{...fighter,vx:100,x:354},5,false);
+  assert.deepEqual(calls[0].slice(1,5),[1440,0,360,300]);
+  calls.length=0;drawSprite(ctx,{...fighter,vx:100,x:384},5,false);
+  assert.deepEqual(calls[0].slice(1,5),[0,300,360,300]);
   calls.length=0;
   drawSprite(ctx,{...fighter,move:{id:"jab",startup:.1,active:.1},moveTime:.15},0,false);
   assert.deepEqual(calls[0].slice(1,5),[0,600,360,300]);

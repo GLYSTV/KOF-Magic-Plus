@@ -1,0 +1,54 @@
+MAGIC BATTLE ARENA | FASES 121–124 | 1.0.124
+Base incremental: commit 78c6e37 (Fases 117–120).
+Aplicar este ZIP encima de la F120, conservando las rutas a partir de la raíz de GitHub.
+
+F121 — Acabado anime
+- Tratamiento RGB de los 26 personajes jugables, mediante los atlas originales.
+- Nuevo modelado de planos de luz, sombra y detalle local para calidad media/alta.
+  Se conserva el alfa de cada píxel, sin agregar volumen, cambiar sus imágenes,
+  retocar las cajas de impacto ni aumentar la altura.
+- Perfil clásico, controles independientes de arte y calidad baja conservados.
+
+F122 — Marcha y desplazamiento
+- La fase visual del ciclo de caminata se calcula por distancia de mundo real
+  (estilo ágil, equilibrado, pesado, místico o espada). Avance y retroceso recorren
+  el ciclo en sentidos opuestos; no hay avance de cuadro si la posición no cambia.
+- Se aplica también al atlas especial de Brom. La inclinación horizontal y rebote
+  existentes siguen la fase, no una animación de pantalla independiente.
+- Se preservan ataques, guardia, salto, transformación y cinemáticas de captura,
+  con selección tradicional cuando se desactiva el perfil cinematográfico.
+- La marcha no es interpolación de dibujos nuevos; emplea las poses ya disponibles.
+
+F123 — Proyectiles elementales
+- Núcleos facetados, medias lunas, llamas curvas y esferas de energía, con
+  estelas distintas para rayo, fuego, hielo, viento, hojas, sombra, luz, metal y arcano.
+- Se activa exclusivamente para proyectiles vivos elegibles; estela detrás de
+  los personajes, núcleo delante, con la misma posición real del proyectil.
+- 2/4/6 acentos según calidad, opacidad localizada y sin destello a pantalla completa.
+- Clásico, reducido, disparos especiales de Aldric, proyectiles de Brom, terremotos,
+  eclipses y poderes de alto coste conservan sus efectos anteriores.
+- El núcleo nuevo reemplaza al núcleo antiguo en lugar de duplicarlo.
+
+F124 — Rendimiento y entrega
+- LRU acotada del acabado RGBA: baja 20 MiB, media 36 MiB, alta 48 MiB.
+  Invalida superficies de un grado anterior al consultar/dibujar en otro grado;
+  reutiliza cuadros ya procesados y libera caché al salir. No es un límite de
+  memoria total de la aplicación.
+- Precarga de cuadros frecuentes de marcha, ataque y guardia; en calidad baja
+  evita procesar todo el atlas de Aldric por adelantado.
+- Descriptor Android 1.0.124, code 124; mismo identificador.
+- Pruebas automáticas y scripts de capturas reproducibles con Canvas real.
+- No se modifican engine.ts, fighter.ts, los comandos, los personajes, moves.json
+  ni las configuraciones de Aldric/Brom; tampoco se modifican imágenes ni audio.
+
+Conservar:
+  Dragón de Aldric: 20 contactos reales (12 ascenso + 8 descenso, remate incluido).
+  Espadas de Aldric: 25. Juicio de Brom: 26.
+  Controles, daño, estadísticas, hitboxes y estaturas originales.
+
+LIMITACIONES: la mejora RGB es deliberadamente moderada; varios atlas anteriores
+tienen menor resolución y dibujo distinto. UHD es el lienzo de render a 3840x2160,
+no texturas 4K nativas ni nuevas ilustraciones cuadro a cuadro. No se entrega APK
+ni se afirma rendimiento medido en un teléfono. El ZIP contiene archivos nuevos
+y modificados, no dist, node_modules ni el proyecto completo. Commit local;
+no se publicó en GitHub. Consultar FASE-121-124-PRUEBAS.txt.

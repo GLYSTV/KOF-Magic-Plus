@@ -1,3 +1,4 @@
+import { drawProjectileArt, drawProjectileCore } from "./projectileArt";
 import { drawStageDepth } from "./stageDepth";
 import { roundActing, type RoundActing } from "./roundActing";
 import { drawCeremonyAccent } from "./ceremonyFx";
@@ -158,6 +159,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   if(!calm)drawPowerBurst(ctx, e, time);
   // Capa 2: auras, criaturas y explosiones DETRÁS.
   drawBackFx(ctx, e, time);
+  for(const p of e.projectiles)drawProjectileArt(ctx,p,e.fighters[p.owner]);
   ctx.save();
   ctx.globalAlpha = 0.85;
   drawSummons(ctx, e.fighters, e.projectiles, time);
@@ -179,7 +181,10 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     if(talk&&talking&&!cinematicEnabled()&&!calm)drawPosing(ctx,f,talking,draw);else draw();
   });
   // Capa 4: disparos, tajos y chispas finas.
-  for (const p of e.projectiles) if (p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake")) drawProjectile(ctx, p, time);
+  for (const p of e.projectiles) {
+    if(drawProjectileCore(ctx,p,e.fighters[p.owner]))continue;
+    if(p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake"))drawProjectile(ctx,p,time);
+  }
   for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
   drawStageForeground(ctx, e.config.stage, time);
   drawFrontFx(ctx, e, time);

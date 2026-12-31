@@ -1,3 +1,4 @@
+import { projectileArtActive } from "./projectileArt";
 import { reducedEffects } from "./comfort";
 import { cinematicEnabled, visualBudget } from "./cinematicVisual";
 import { ALDRIC_MOVES, isAldricPower } from "./aldric/config";
@@ -1106,7 +1107,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
   bromCinematicFront(ctx,e,t);
   for (const p of e.projectiles) {
     const def = p.move.projectile;
-    if(isAldricPower(p.move.id))continue;
+    if(isAldricPower(p.move.id)||projectileArtActive(p,e.fighters[p.owner]))continue;
     if (p.move.id===BROM_MOVES.orb || p.move.id===BROM_MOVES.super) {
       const size=p.move.id===BROM_MOVES.super?104:76;
       if (!drawBromFx(ctx,"esfera",p.x,GROUND_Y-p.height,size,size,.89,p.dir)) projectile(ctx,p,e.fighters[p.owner],t);

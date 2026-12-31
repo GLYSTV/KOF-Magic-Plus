@@ -1,0 +1,58 @@
+MAGIC BATTLE ARENA — REGISTRO REAL DE PRUEBAS F124
+Base F120 (78c6e37); Node v24.24.0; entorno Linux.
+Fecha de trabajo: 31 de diciembre de 2026.
+
+1. npm run check:release — salida 0
+- Validación estructural y TypeScript tsc --noEmit: OK.
+- 25/25 suites generales: OK, incluyendo comandos, joystick, IA, redes,
+  mecánicas, pruebas de Aldric/Brom, integración y pantallas React.
+- Vite build: OK.
+- 14/14 suites Canvas (napi-rs/canvas y atlas reales): OK.
+  Incluyen: 52 comparaciones poses Aldric/Brom y 384 del resto del elenco
+  con la máscara alfa idéntica; 20 arenas; 3 perfiles de render; 3 jefes;
+  290 poses de ceremonia; 27 movimientos de jefe y pruebas nuevas F124.
+- HTTP: HTML, JS, CSS, 20 escenarios, manifest, poderes y sprites públicos
+  devueltos 200 con MIME correcto y recursos comparados byte a byte.
+- Simulación Service Worker VM: 250 recursos compilados, 95.829.987 bytes,
+  SHA-256 verificado, rechazo de recurso corrupto, reanudación y acceso
+  offline. No es una ejecución en navegador real.
+- Total: 39/39 suites generales + Canvas, además de build, HTTP y offline.
+
+2. Suites específicas F124 — salida 0
+- 26 identidades × tres calidades, RGB determinista y alfa exacto.
+- Presupuestos RGBA 20/36/48 MiB; presión real de LRU en calidad baja;
+  invalidación al cambiar calidad y liberación. El límite no equivale
+  al consumo total de memoria del juego.
+- 52 ciclos de caminata: 26 luchadores × dos sentidos, avance y retroceso.
+  Tiempo de pantalla no altera cuadro o inclinación sin desplazamiento.
+- Entrada real derecha a través de FightEngine, modificación de x y
+  stateHash idéntico antes/después de dos renders independientes.
+- 25 proyectiles existentes elegibles × dos orientaciones × tres
+  calidades (150 dibujos de estela y núcleo); 9 elementos distintos.
+  Posición acotada, contexto restaurado, clásico/reducido/expirados sin
+  el efecto nuevo. No altera el estado del juego.
+- Captura integrada 3840×2160 del templo: Lyra y Reina del Hielo,
+  disparos creados al llegar al startup de moves reales por FightEngine.
+  Se utilizaron poses/estados de prueba; no es grabación de una partida humana.
+- Prueba simulada de Brom F54: aserción de celda de caminata actualizada a
+  la nueva fase con posición exacta, más conservación de la celda en modo
+  no cinematográfico. No se eliminaron las verificaciones previas.
+
+3. Android — acciones reales en directorio temporal independiente
+- Capacitor add android: OK.
+- configure-android-version.mjs: versión 1.0.124, versionCode 124.
+- Capacitor sync android: OK.
+- Los 251 archivos de dist coinciden byte a byte por SHA-256 con
+  android/app/src/main/assets/public; appId com.glystv.kofarcade confirmado.
+- No se compiló APK/AAB; no se usó SDK Android ni teléfono físico.
+
+4. Capturas y entrega
+- Comparativa F120/F124: seis sprites, idéntica pose, orientación y escala
+  dentro de cada pareja, render de cada commit con los atlas reales.
+- Galería de nueve elementos: muestras aisladas de los núcleos y estelas
+  reales generadas mediante objetos Projectile del catálogo.
+- Captura UHD con el renderizador real, no nueva textura 4K ni captura
+  de un teléfono. Derivado JPEG compacto mantiene 3840×2160.
+- No se modificaron las imágenes originales ni los sonidos. Se conservan
+  las limitaciones de resolución de los atlas antiguos.
+- No se hizo push ni se modificó remoto. Paquete incremental base F120.

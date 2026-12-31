@@ -1,3 +1,4 @@
+import { gaitPhase } from "./locomotionArt";
 import { bossArtProfile, drawBossPortrait } from "./bossArt";
 // Fases 65–72: presentation only. No writes to a Fighter or FightEngine.
 import { reducedEffects } from "./comfort";
@@ -81,7 +82,7 @@ export function poseLean(f: Fighter, time: number): number {
     return .023 * (style?.recovery??1) * Math.sin(Math.PI*p);
   }
   if (!f.grounded) return -.055 * Math.max(-1,Math.min(1,f.vx * f.facing / 300));
-  if (Math.abs(f.vx) > 18) return -Math.sign(f.vx*f.facing) * (.035 + .016*Math.sin(time*16*(style?.cadence??1))) * lean * (style&&f.running?1.28:1);
+  if (Math.abs(f.vx) > 18) return -Math.sign(f.vx*f.facing) * (.035 + .016*Math.sin(gaitPhase(f)*Math.PI*2)) * lean * (style&&f.running?1.28:1);
   if (f.crouching) return 0;
   return .012 * lean * Math.sin(time*2.7*(style?.cadence??1));
 }

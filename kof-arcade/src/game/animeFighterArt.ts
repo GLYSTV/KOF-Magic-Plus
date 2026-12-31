@@ -1,3 +1,4 @@
+import { getQuality, type Quality } from "./quality";
 import { animeEnabled } from "./animeVisual";
 import { ELEMENT_COLORS, isRosterArtId, presentationOf } from "./rosterPresentation";
 
@@ -32,21 +33,24 @@ export function setKingArtEnabled(value:boolean):void {
 const cache = new WeakMap<object, Map<string, Surface>>();
 // Limit only the added RGBA surfaces (not the original atlas/cleanup cache).
 // LRU across the roster prevents an entire tournament retaining every grade.
-const MAX_BYTES=48*1024*1024;
+const BUDGET:Record<Quality,number>={low:20*1024*1024,medium:36*1024*1024,high:48*1024*1024};
+let tier:Quality|undefined;
+function cacheBudget(){const q=getQuality();if(q!==tier){releaseFighterArt();tier=q;}return BUDGET[q];}
 let bytes=0;
 const lru=new Map<Surface,{entries:Map<string,Surface>;key:string;bytes:number}>();
 export function releaseFighterArt(){for(const info of lru.values())info.entries.delete(info.key);lru.clear();bytes=0;}
-export function artCacheStats(){return {bytes,limit:MAX_BYTES,entries:lru.size};}
+export function artCacheStats(){const limit=cacheBudget();return {bytes,limit,entries:lru.size};}
 function touch(surface:Surface){
   const entry=lru.get(surface);if(!entry)return;
   lru.delete(surface);lru.set(surface,entry);
 }
 function remember(surface:Surface,entries:Map<string,Surface>,key:string,size:number){
-  while(bytes+size>MAX_BYTES&&lru.size){
+  const limit=cacheBudget();
+  while(bytes+size>limit&&lru.size){
     const first=lru.entries().next().value!;const [old,info]=first;
     lru.delete(old);info.entries.delete(info.key);bytes-=info.bytes;
   }
-  if(size>MAX_BYTES)return;
+  if(size>limit)return;
   entries.set(key,surface);lru.set(surface,{entries,key,bytes:size});bytes+=size;
 }
 const levels = [0, 18, 42, 76, 118, 168, 216, 255];
@@ -67,7 +71,7 @@ function celTone(v: number): number {
 /** Transforma RGB exclusivamente. Mantiene el alfa exacto, incluso en
  * reflejos, capas, pelo y bordes antialias. El cálculo usa el original,
  * nunca un vecino ya modificado, para que no dependa del orden de lectura. */
-export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: string): Uint8ClampedArray {
+export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: string, quality:Quality=getQuality()): Uint8ClampedArray {
   const out = new Uint8ClampedArray(src);
   const n = w*h;
   const identity=ELEMENT_COLORS[presentationOf(id).element];
@@ -83,7 +87,7 @@ export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: s
     const r=src[k], g=src[k+1], b=src[k+2], y=luma[i];
     const x=i%w;
     let acc=y*4, weights=4, minAlpha=255, maxLum=y;
-    let upperAlpha=255,frontAlpha=255;
+    let upperAlpha=255,frontAlpha=255,upperLum=y,lowerLum=y;
     // Filtro de vecindad conservador: sólo comprime variaciones pequeñas;
     // el brillo de la espada, bordes de pelo y contraste de metal se retienen.
     for(let d=0;d<4;d++){
@@ -93,6 +97,7 @@ export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: s
       if(d===1)frontAlpha=ja;if(d===2)upperAlpha=ja;
       minAlpha=Math.min(minAlpha,ja);
       if(ja<100)continue;
+      if(d===2)upperLum=luma[j];if(d===3)lowerLum=luma[j];
       maxLum=Math.max(maxLum,luma[j]);
       if(Math.abs(luma[j]-y)<24&&Math.abs(src[j*4]-r)+Math.abs(src[j*4+1]-g)+Math.abs(src[j*4+2]-b)<65){
         acc+=luma[j];weights++;
@@ -133,6 +138,25 @@ export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: s
       const color=id==="f1"?(warm?[255,219,139]:[146,215,255]):id==="f2"?(warm?[255,125,111]:[200,186,255]):warm?[255,221,169]:identity.rim;
       rr=rr*(1-rim)+color[0]*rim;gg=gg*(1-rim)+color[1]*rim;bb=bb*(1-rim)+color[2]*rim;
     }
+    // F121: separación de planos iluminados y sombras en el propio dibujo.
+    // Sólo colores existentes: conserva el detalle fino de ojos y accesorios.
+    // La luz direccional toma señales de la textura original, no inventa bordes.
+    if(quality!=="low"&&a>100){
+      const strength=quality==="high"?1:.64;
+      const transition=Math.max(-1,Math.min(1,(y-mean)/13));
+      const plane=Math.max(-1,Math.min(1,(lowerLum-upperLum)/54));
+      const richness=Math.max(0,Math.min(1,chroma/70));
+      const shadow=Math.max(0,1-y/105)*(.65+.35*richness);
+      const light=Math.min(1,Math.max(0,(y-88)/105))*(.75+.25*Math.max(0,plane));
+      const detailGain=transition*(4.5+2*richness)+plane*2.5;
+      const tone=detailGain+light*6-shadow*5;
+      // Un poco de rebote elemental, controlado por luminancia. Neutraliza
+      // el tinte en colores muy oscuros y no agrega líneas al exterior.
+      const reflected=light*(.045+.024*Math.max(0,plane))*(1-.45*richness);
+      rr+=strength*(tone+(identity.rim[0]-y)*reflected+identity.shadow[0]*shadow*.24);
+      gg+=strength*(tone+(identity.rim[1]-y)*reflected+identity.shadow[1]*shadow*.32);
+      bb+=strength*(tone+(identity.rim[2]-y)*reflected+identity.shadow[2]*shadow*.42);
+    }
     out[k]=clamp(rr);out[k+1]=clamp(gg);out[k+2]=clamp(bb);
   }
   return out;
@@ -143,6 +167,7 @@ export function celInkPixels(src: Uint8ClampedArray, w: number, h: number, id: s
 export function fighterArt(id: string, region: Region): Surface {
   const original = {image:region.image,x:region.x,y:region.y};
   if(!fighterArtEnabled(id)||typeof document==="undefined")return original;
+  cacheBudget();
   let entries=cache.get(region.image);
   if(!entries){entries=new Map();cache.set(region.image,entries);}
   const key=[id,region.x,region.y,region.w,region.h].join(":");
@@ -160,6 +185,6 @@ export function fighterArt(id: string, region: Region): Surface {
     const result={image:c,x:0,y:0};
     remember(result,entries,key,region.w*region.h*4);return result;
   }catch{
-    entries.set(key,original);return original;
+    return original;
   }
 }

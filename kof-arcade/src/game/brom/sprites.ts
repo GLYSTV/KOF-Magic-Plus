@@ -1,3 +1,4 @@
+import { gaitFrame } from "../locomotionArt";
 import { ceremonyShear, type RoundActing } from "../roundActing";
 import { attackActing } from "../actionMotion";
 import { reducedEffects } from "../comfort";
@@ -174,6 +175,7 @@ export function bromPose(f:Fighter,time:number,lost=false,acting?:RoundActing):P
   if(!f.grounded)return {frame:f.vy< -200?"salto_01":f.vy<130?"salto_02":"salto_03"};
   if(f.crouching)return {frame:"reposo_01",rest:true,crouch:true};
   if(f.dash>0||Math.abs(f.vx)>18){
+    if(cinematicEnabled()&&!reducedEffects())return {frame:walk[gaitFrame(f,4)],angle:f.dash>0?.07:0};
     const i=tick(time,f.dash>0?15:9,4);
     return {frame:walk[f.vx*f.facing<0?3-i:i],angle:f.dash>0?.07:0};
   }

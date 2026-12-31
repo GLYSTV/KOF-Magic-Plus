@@ -1,3 +1,4 @@
+import { gaitFrame, gaitPhase } from "./locomotionArt";
 import { releaseBossPartCache } from "./bossArtCache";
 import { ceremonyFrame, ceremonyShear, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
@@ -69,13 +70,14 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
         const img = load(atlas.url);
         try { await img.decode(); } catch { continue; }
         // Prioritize frequent poses; less common poses are cached on demand.
-        const hot = getQuality()==="low" ? [...new Set([sheet.idle??0,1,3,6,12,20,23,26,27,28,30,32,33,34])] : atlas.frames.map((_,i)=>i);
+        const hot = getQuality()==="low" ? [...new Set([sheet.idle??0,1,3,6,12,13,14,15,16,17,18,19,20,23,26,27,28,30,32,33,34])] : atlas.frames.map((_,i)=>i);
         for (const i of hot) {
           if(i>=atlas.frames.length)continue;
           if(token!==preparation)return;
           const [x, y, w, h] = atlas.frames[i];
           const cut = cleanFrame(img, x, y, w, h);
-          if (id === ALDRIC_ID || (!isRosterArtId(id)?false:atlas===sheet&&[sheet.idle??0,1,3,6,12,26,27,30].includes(i))) fighterArt(id, cut);
+          const common=atlas===sheet&&[sheet.idle??0,1,3,6,12,13,14,15,16,17,18,19,26,27,30].includes(i);
+          if ((id===ALDRIC_ID&&getQuality()!=="low")||common&&(id===ALDRIC_ID||isRosterArtId(id))) fighterArt(id, cut);
           if (i % 3 === 2) await pausa();
         }
       }
@@ -189,6 +191,7 @@ export function slashFrame(f: Fighter, time: number, acting?:RoundActing): numbe
   if (f.dash > 0 || Math.abs(f.vx) > 18) {
     // Al retroceder, el ciclo de pasos se reproduce al revés.
     const upgraded=cinematicEnabled()&&isRosterArtId(f.char.id);
+    if(cinematicEnabled()&&!reducedEffects())return 12+gaitFrame(f,8);
     const speed=upgraded?motionProfile(f.char.id).cadence:1;
     const hz=(f.dash>0?18:upgraded&&f.running?16:11)*speed;
     const i = Math.floor(time * hz) % 8;
@@ -253,7 +256,7 @@ export function drawSprite(
   const lying = f.ko || f.downTimer > 0;
   const moving = f.grounded && !f.move && !lying && Math.abs(f.vx) > 18;
   const forward = Math.sign(f.vx) * f.facing;
-  const step = Math.sin(time * (f.dash > 0 ? 24 : 15));
+  const step = Math.sin(cinematicEnabled()&&!reducedEffects()?gaitPhase(f)*Math.PI*2:time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
   if(acting){rot=0;}
   else if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
