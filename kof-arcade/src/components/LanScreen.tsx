@@ -27,6 +27,7 @@ export default function LanScreen({ onExit, championshipStats }: { onExit: () =>
   const last = useRef<{ teams: [string[], string[]]; stage: string } | null>(null);
 
   const begin = (match: number, teams: [string[], string[]], stageId: string, delay: number) => {
+    if(match<=matchNumber.current||teams.some(t=>teamOf(t).length!==TEAM_SIZE)||!STAGES.some(s=>s.id===stageId))return;
     matchNumber.current = match;
     last.current = { teams, stage: stageId };
     session.startMatch(match, delay);
@@ -72,8 +73,8 @@ export default function LanScreen({ onExit, championshipStats }: { onExit: () =>
   }, [session]);
 
   session.onMessage = (msg) => {
-    if (msg.t === "pick") setRival(msg.team);
-    else if (msg.t === "start") begin(msg.match, msg.teams, msg.stage, msg.delay);
+    if (msg.t === "pick" && (msg.team.length===0||teamOf(msg.team).length===TEAM_SIZE)) setRival(msg.team);
+    else if (msg.t === "start" && session.role===1) begin(msg.match, msg.teams, msg.stage, msg.delay);
     else if (msg.t === "rematch") setRematch((r) => ({ ...r, peer: true }));
     else if (msg.t === "lobby") toLobby();
   };

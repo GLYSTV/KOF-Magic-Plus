@@ -1,0 +1,48 @@
+MAGIC BATTLE ARENA — FASES 90–103
+Bloque de evolución y preparación de lanzamiento, base F89 verificada.
+
+FASES 90–92 · ELENCO, MOVIMIENTOS Y BALANCE
+- Auditoría de 26 luchadores seleccionables y 3 formas de jefe, 236 técnicas especiales/súper/desesperadas; se conservan las definiciones de daño y estatura.
+- Anticipación/extensión/recuperación por peso de estilo en el renderer, sin agregar colisiones ni ampliar verticalmente en Anime durante salto.
+- Entrenamiento: cinco comportamientos del oponente (inmóvil, guardia alta, guardia baja, bloqueo por altura y contraataque), libre elección del personaje rival, récord por luchador persistente.
+- Duelo CPU en formatos de 1, 2 o 3 luchadores y selección de espejo de personajes en versus local corregida.
+
+FASE 93 · CPU
+- Cuarta dificultad Extremo; decisiones generales con demora de reacción, selección de especiales por coste/alcance/altura, respuesta a ataques bajos/altos, menos decisiones repetidas, retirada corregida en esquinas.
+- Se conserva la IA dedicada de Brom. No se modifican porcentajes base de daño.
+
+FASE 94 · TRANSFORMACIONES Y PODERES
+- Cola del dragón con una segunda onda de movimiento visual y cabeza fija respecto al atlas, más rugido sintetizado al confirmar la captura.
+- El dragón de Aldric conserva EXACTAMENTE 20 contactos reales (12 ascenso, 8 descenso incluyendo remate). Corona: 25. Brom: 26. No se agregan impactos por estética.
+
+FASE 95 · ARTE (PARCIAL)
+- Conserva el arte original y las hojas existentes, con movimiento visual más natural y liberación de cachés de atlas/tinta/retratos al terminar una pelea.
+- El generador de ilustraciones respondió HTTP 403. No se redibujaron sprites ni se fabricaron nuevas texturas nativas 4K.
+
+FASES 96–97 · CAMPOS Y AUDIO
+- Se mantienen los 20 escenarios; nuevas capas de luz ambiental móvil, niebla y relámpagos lejanos de baja intensidad según clima y calidad. Sin alterar peligros ni física.
+- Los 20 escenarios usan siete temas musicales originales sintetizados por ambiente (distintos ritmos, motivos, timbres y tempo); conserva volumen y silencio de música. Rugido sintético en el dragón. Voces heredadas conservadas, no se grabaron voces nuevas.
+
+FASES 98–99 · INTERFAZ, PROGRESO Y MODOS
+- Galería con búsqueda por nombre/título/elemento, retrato, estadísticas básicas, poderes y comandos. Jefes secretos respetan los desbloqueos.
+- Historia "Crónicas de la Arena": 6 capítulos, rivales y arenas definidos, introducción narrativa, guardar/continuar entre capítulos y cierre final. El progreso de historia no altera el campeonato.
+- Repetición local instantánea de combates terminados (no entrenamiento, supervivencia ni LAN): graba comandos ya resueltos, reconstruye simulación, permite pausar, reiniciar, 1×/2×. Sin audio ni persistencia ni alterar estadísticas; limitada a 48.000 pasos de comandos.
+- Menú scrollable en pantallas pequeñas, carga diferida de rutas de pelea/LAN/galería/historia.
+
+FASE 100 · MULTIJUGADOR
+- Protocolo 13. Validación de mensajes, máscaras, equipos, frames y retrasos, límites de buffers, detección de contradicción, rechazo de inicio desde invitado, timeout de conexión.
+- Hash ampliado con más variables de estado. Mantiene intercambio lockstep de comandos.
+- Flujo Android instala el plugin LAN que no se instalaba en el workflow anterior. Requiere probar en dos teléfonos.
+
+FASE 101 · RENDIMIENTO
+- Atlas y superficies de procesado se liberan al salir de un combate, cancela precarga vieja. Simulación offline pausa al ocultar la página, limita acumulación y limpia pulsaciones al perder foco.
+- Más botones de mando estándar para evasión/parry/asistencia/relevo/agarre/especial 1.
+- La escala interna elegida sigue disponible hasta 3840×2160. No se midieron FPS de dispositivo físico.
+
+FASES 102–103 · PRUEBAS, CI Y PUBLICACIÓN (PREPARACIÓN)
+- Scripts reproducibles de sistemas, render, SSR, HTTP y registro nativo simulado.
+- Los workflows usan npm ci y check:release antes del build, e incluyen ruta de APK/AAB firmados bajo secretos privados de GitHub. Java TCP loopback programado en CI. No se generaron APK/AAB aquí.
+- Guía de publicación y borrador de privacidad. No se publicó en ningún repositorio ni tienda.
+- Ver FASES-90-103-PRUEBAS.txt para resultados reales.
+
+INSTALACIÓN: extraer a la raíz de la Fase 89. Si se usa la acción Descomprimir vieja, copiar manualmente los dos YAML de .github/workflows, porque ese flujo descarta cambios de workflows antes de confirmar. Leer docs/PUBLICACION.md.

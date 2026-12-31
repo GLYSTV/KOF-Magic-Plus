@@ -1,18 +1,22 @@
 import { AudioPanel } from "./components/AudioPanel";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { BOSS, CHARACTERS, SECRET_BOSSES } from "./game/characters";
 import type { CharacterDef } from "./game/characters";
 import type { MatchConfig } from "./game/engine";
 import { DIFFICULTIES, STAGES, TEAM_SIZE } from "./game/types";
 import type { Mode } from "./game/types";
 import MenuScreen from "./components/MenuScreen";
-import LanScreen from "./components/LanScreen";
 import SelectScreen from "./components/SelectScreen";
 import type { Setup } from "./components/SelectScreen";
 import VersusScreen from "./components/VersusScreen";
-import FightScreen from "./components/FightScreen";
+import { CHAPTERS, loadCampaign, saveCampaign, campaignTeam, campaignOpponents, campaignConfig, completeChapter, type CampaignSave } from "./game/campaign";
 import { loadChampionshipStats, recordChampionshipMatch, getUnlockedSecretBosses } from "./game/championship";
 import type { ChampionshipStats } from "./game/championship";
+
+const FightScreen = lazy(()=>import("./components/FightScreen"));
+const LanScreen = lazy(()=>import("./components/LanScreen"));
+const CodexScreen = lazy(()=>import("./components/CodexScreen"));
+const CampaignScreen = lazy(()=>import("./components/CampaignScreen"));
 
 type FightState = {
   name: "fight";
@@ -23,15 +27,15 @@ type FightState = {
   opponents: CharacterDef[][];
 };
 
-type Screen = { name: "menu" } | { name: "lan" } | { name: "select"; mode: Mode } | FightState;
+type Screen = { name: "menu" } | { name: "campaign" } | { name:"codex" } | { name: "lan" } | { name: "select"; mode: Mode } | FightState;
 
 const TOURNAMENT_TOTAL = 4;
 
 /** Random team of distinct characters for the CPU. */
 function randomTeam(): CharacterDef[] {
-  return CHARACTERS.slice()
-    .sort(() => Math.random() - 0.5)
-    .slice(0, TEAM_SIZE);
+  const pool = CHARACTERS.slice();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  return pool.slice(0,TEAM_SIZE);
 }
 
 /** The n-th tournament match: harder rivals and a new stage each time. The last one is the boss. */
@@ -80,6 +84,9 @@ function useLandscapeOnly() {
 
 function AppInner() {
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
+  const [campaign, setCampaign] = useState(loadCampaign);
+  const campaignRef = useRef(campaign);
+  const updateCampaign = (save:CampaignSave) => {campaignRef.current=save;setCampaign(save);saveCampaign(save);};
   const [run, setRun] = useState(0);
   const [intro, setIntro] = useState(false);
   const [championshipStats, setChampionshipStats] = useState<ChampionshipStats>(() => loadChampionshipStats());
@@ -92,8 +99,15 @@ function AppInner() {
     setScreen(state);
   };
 
+  const beginCampaign = (save: CampaignSave) => {
+    if(save.chapter>=CHAPTERS.length)return;
+    const team=campaignTeam(save);
+    launch({name:"fight",mode:"historia",config:campaignConfig(team,save.chapter),tourIndex:save.chapter,playerTeam:team,opponents:campaignOpponents()});
+  };
   const handleStart = (setup: Setup) => {
-    if (setup.mode === "torneo") {
+    if (setup.mode === "historia") {
+      const save:CampaignSave={version:1,team:setup.team1.map(c=>c.id),chapter:0};updateCampaign(save);beginCampaign(save);
+    } else if (setup.mode === "torneo") {
       setRunWins(0);
       setRunLosses(0);
       const opponents = [randomTeam(), randomTeam(), randomTeam(), [BOSS]];
@@ -135,7 +149,7 @@ function AppInner() {
       });
     } else if (setup.mode === "entrenamiento") {
       const me = setup.team1[0];
-      const dummy = CHARACTERS.find((c) => c !== me) ?? me;
+      const dummy = setup.team2[0] ?? CHARACTERS.find((c) => c !== me) ?? me;
       launch({
         name: "fight",
         mode: "entrenamiento",
@@ -151,12 +165,13 @@ function AppInner() {
         opponents: [],
       });
     } else if (setup.mode === "duelo") {
+      const size=setup.duelSize??2;
       launch({
         name: "fight",
         mode: "duelo",
         config: {
-          teams: [setup.team1.slice(0, 2), randomTeam().slice(0, 2)],
-          teamSize: 2,
+          teams: [setup.team1.slice(0, size), randomTeam().slice(0, size)],
+          teamSize: size,
           stage: setup.stage,
           difficulty: setup.difficulty,
           player2: "cpu",
@@ -183,16 +198,20 @@ function AppInner() {
   };
 
   if (screen.name === "menu") {
-    return <MenuScreen championshipStats={championshipStats} onSelect={(mode) => setScreen({ name: "select", mode })} onLan={() => setScreen({ name: "lan" })} />;
+    return <MenuScreen championshipStats={championshipStats} onSelect={(mode) => mode==="historia"?setScreen({name:"campaign"}):setScreen({ name: "select", mode })} onLan={() => setScreen({ name: "lan" })} onCodex={()=>setScreen({name:"codex"})} />;
   }
 
+  if (screen.name === "codex") return <CodexScreen stats={championshipStats} onBack={()=>setScreen({name:"menu"})}/>;
+  if (screen.name === "campaign") {
+    return <CampaignScreen save={campaign} onBack={()=>setScreen({name:"menu"})} onNew={()=>setScreen({name:"select",mode:"historia"})} onContinue={beginCampaign}/>;
+  }
   if (screen.name === "lan") {
     return <LanScreen championshipStats={championshipStats} onExit={() => setScreen({ name: "menu" })} />;
   }
 
   if (screen.name === "select") {
     return (
-      <SelectScreen mode={screen.mode} unlockedSecretBosses={getUnlockedSecretBosses(championshipStats)} onBack={() => setScreen({ name: "menu" })} onStart={handleStart} />
+      <SelectScreen mode={screen.mode} unlockedSecretBosses={getUnlockedSecretBosses(championshipStats)} onBack={() => setScreen(screen.mode==="historia"?{name:"campaign"}:{name:"menu"})} onStart={handleStart} />
     );
   }
 
@@ -204,6 +223,7 @@ function AppInner() {
         team2={s.config.teams[1]}
         rivalLabel={s.config.player2 === "human" ? "JUGADOR 2" : "CPU RIVAL"}
         stage={s.config.stage}
+        chapter={s.mode==="historia"?CHAPTERS[s.tourIndex]:undefined}
         onFight={() => setIntro(false)}
         onBack={() => setScreen({ name: "menu" })}
       />
@@ -215,23 +235,25 @@ function AppInner() {
       config={s.config}
       mode={s.mode}
       tourIndex={s.tourIndex}
-      tourTotal={s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : s.mode === "torneo" ? TOURNAMENT_TOTAL : 1}
+      tourTotal={s.mode === "historia" ? CHAPTERS.length : s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : s.mode === "torneo" ? TOURNAMENT_TOTAL : 1}
       championshipStats={championshipStats}
       runWins={runWins}
       runLosses={runLosses}
+      onCampaignWin={() => {const save=campaignRef.current;if(save&&s.mode==="historia")updateCampaign(completeChapter(save,s.tourIndex));}}
       onTournamentResult={(playerWon, isFinalBoss, playerTeam, rivalTeam) => {
         setChampionshipStats((current) => recordChampionshipMatch(current, playerWon, isFinalBoss, playerTeam, rivalTeam));
         if (playerWon) setRunWins((n) => n + 1); else setRunLosses((n) => n + 1);
       }}
       onRestart={() => { launch({ ...s }); setIntro(false); }}
       onNext={() => {
+        if(s.mode==="historia"){const save=campaignRef.current;if(save)beginCampaign(save);return;}
         const nextIndex = s.tourIndex + 1;
         const total = s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : TOURNAMENT_TOTAL;
         const opponent = s.mode === "eliminatorias" ? s.opponents[nextIndex] : s.opponents[nextIndex];
         launch({ ...s, config: { ...s.config, teams: [s.playerTeam, opponent ?? [BOSS]], stage: s.mode === "eliminatorias" ? STAGES[nextIndex % STAGES.length] : tournamentConfig(s.playerTeam, s.opponents, nextIndex).stage, difficulty: DIFFICULTIES[Math.min(nextIndex, DIFFICULTIES.length - 1)] }, tourIndex: nextIndex });
         void total;
       }}
-      onMenu={() => setScreen({ name: "menu" })}
+      onMenu={() => setScreen(s.mode==="historia"?{name:"campaign"}:{name:"menu"})}
     />
   );
 }
@@ -240,7 +262,7 @@ export default function App() {
   const portrait = useLandscapeOnly();
   return (
     <>
-      <AppInner />
+      <Suspense fallback={<div role="status" className="grid min-h-dvh place-items-center bg-slate-950 text-amber-100">Cargando arena…</div>}><AppInner /></Suspense>
       <AudioPanel />
       {portrait && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">

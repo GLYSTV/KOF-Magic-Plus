@@ -61,7 +61,7 @@ export type Clip = keyof typeof CLIPS;
 // Luchadoras (ids del elenco): Lyra, Glacia, Carmesí, Sombra Letal, Reina del Hielo, Cyra, Hechicera, Serena, Ángel, Psíquica y Nayra.
 const FEMALE = new Set(["f5", "f7", "f9", "f11", "f13", "f17", "f19", "f22", "f26", "f28", "f31"]);
 
-type SoundKind = "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade";
+type SoundKind = "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar";
 
 /** Tiny synthesized arcade SFX: no external files, network or Android permissions. */
 export class ArcadeSound {
@@ -262,6 +262,10 @@ export class ArcadeSound {
   play(kind: SoundKind, characterId = "", strength = 0) {
     if (this.muted || typeof window === "undefined") return;
     if(kind==="bromBlast"||kind==="eclipseBlast"){this.detonation(kind==="eclipseBlast");return;}
+    if(kind==="aldricRoar"){
+      this.fx(142,54,.66,"sawtooth",.11);this.fx(218,92,.42,"triangle",.07);this.fx(340,68,.32,"sawtooth",.065);
+      return;
+    }
     if(kind==="aldricTick"){this.fx(strength?620:420,86,.085,"triangle",.085);return;}
     if(kind==="aldricBlade"){this.fx(strength?1150:830,280,.085,"triangle",.075);return;}
     if(kind==="aldricSlam"){this.detonation(false);this.fx(720,64,.28,"sawtooth",.11);return;}

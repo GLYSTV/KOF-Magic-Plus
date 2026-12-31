@@ -77,6 +77,7 @@ export class InputManager {
   private touchPressed = new Set<Action>();
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLElement && (e.target.matches("input, select, textarea, button, [contenteditable=true]")) && (e.code === "Space" || e.code.startsWith("Arrow") || e.target.matches("input, select, textarea, [contenteditable=true]"))) return;
     if (GAME_CODES.has(e.code)) e.preventDefault();
     if (!this.held.has(e.code)) this.pressed.add(e.code);
     this.held.add(e.code);
@@ -89,18 +90,26 @@ export class InputManager {
   private onBlur = () => {
     this.held.clear();
     this.touchHeld.clear();
+    this.pressed.clear();
+    this.touchPressed.clear();
+    this.padHeld.forEach(s=>s.clear());
+    this.padPressed.forEach(s=>s.clear());
   };
+
+  private onVisibility = () => { if (document.hidden) this.onBlur(); };
 
   attach() {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
+    document.addEventListener("visibilitychange", this.onVisibility);
   }
 
   detach() {
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
+    document.removeEventListener("visibilitychange", this.onVisibility);
     this.held.clear();
     this.pressed.clear();
     this.touchHeld.clear();
@@ -112,12 +121,12 @@ export class InputManager {
 
   /** Mando (disposición estándar): A B C D, LB = transformación, RB = súper. */
   poll() {
-    const pads = navigator.getGamepads?.() ?? [];
+    const pads = globalThis.navigator?.getGamepads?.() ?? [];
     for (const p of [0, 1] as const) {
       const pad = pads[p];
       const now = new Set<Action>();
       if (pad) {
-        const map: Array<[number, Action]> = [[0, "a"], [1, "b"], [2, "c"], [3, "d"], [4, "trans"], [5, "sup"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]];
+        const map: Array<[number, Action]> = [[0, "a"], [1, "b"], [2, "c"], [3, "d"], [4, "trans"], [5, "sup"], [6, "evade"], [7, "parry"], [8, "assist"], [9, "team"], [10, "grab"], [11, "s1"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]];
         for (const [i, a] of map) if (pad.buttons[i]?.pressed) now.add(a);
         if (pad.axes[0] < -0.5) now.add("left");
         if (pad.axes[0] > 0.5) now.add("right");

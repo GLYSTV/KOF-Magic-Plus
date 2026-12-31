@@ -17,7 +17,7 @@ export const MAX_MODE_TIME = 8;
 export const TEAM_SIZE = 3;
 
 export type Action = "left" | "right" | "up" | "down" | "a" | "b" | "c" | "d" | "s1" | "s2" | "s3" | "s4" | "s5" | "s6" | "d1" | "d2" | "d3" | "d4" | "sup" | "trans" | "taunt" | "grab" | "evade" | "parry" | "assist" | "team";
-export type Mode = "torneo" | "eliminatorias" | "jefes" | "duelo" | "versus" | "supervivencia" | "entrenamiento";
+export type Mode = "historia" | "torneo" | "eliminatorias" | "jefes" | "duelo" | "versus" | "supervivencia" | "entrenamiento";
 
 export interface Command {
   moveX: -1 | 0 | 1;
@@ -153,4 +153,5 @@ export const DIFFICULTIES: Difficulty[] = [
   { id: "facil", name: "Fácil", reaction: 0.25, aggression: 0.35, damageScale: 0.75 },
   { id: "normal", name: "Normal", reaction: 0.5, aggression: 0.6, damageScale: 1 },
   { id: "dificil", name: "Difícil", reaction: 0.8, aggression: 0.85, damageScale: 1.25 },
+  { id: "extremo", name: "Extremo", reaction: 0.90, aggression: 0.94, damageScale: 1 },
 ];

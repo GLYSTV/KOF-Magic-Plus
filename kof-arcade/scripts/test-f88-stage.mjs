@@ -27,7 +27,8 @@ export {Fighter} from "./src/game/fighter.ts";
 export {FightEngine} from "./src/game/engine.ts";
 export {CHARACTERS,BOSS,SECRET_BOSSES,NORMALS} from "./src/game/characters.ts";
 export {STAGES,WIDTH,HEIGHT,GROUND_Y,DIFFICULTIES} from "./src/game/types.ts";
-export {preloadSprites} from "./src/game/sprite.ts";
+export {preloadSprites, releaseSprites, spriteCacheEntries} from "./src/game/sprite.ts";
+export {artCacheStats} from "./src/game/animeFighterArt.ts";
 export {stateHash} from "./src/net/lockstep.ts";
 export {setQuality} from "./src/game/quality.ts";`,resolveDir:root},bundle:true,write:false,format:"esm",platform:"node",plugins:[{name:"assets",setup(b){b.onResolve({filter:/\.(webp|png|jpg|jpeg|mp3|ogg|wav)(\?inline)?$/},a=>({path:path.resolve(a.resolveDir,a.path.split("?")[0]),namespace:"f88"}));b.onLoad({filter:/.*/,namespace:"f88"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));}}]});
 const m=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
@@ -150,3 +151,5 @@ if(process.env.F88_FRAMES){
 }
 releaseStageResources();assert.equal(stageImageStats().entries,0);assert.equal(stageMotionStats().bytes,0);assert.equal(stagePresentationBytes(),0);
 console.log("OK liberación de un fondo, máscaras y gradación al cerrar combate.");
+
+assert(m.spriteCacheEntries()>0);m.releaseSprites();assert.equal(m.spriteCacheEntries(),0);assert.equal(m.artCacheStats().bytes,0);console.log("OK liberación de atlas y caché de tinta al salir; memoria de escena no retenida por esas cachés.");

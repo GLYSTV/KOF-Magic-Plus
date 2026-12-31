@@ -93,6 +93,33 @@ export function drawStageAtmosphere(ctx:Ctx,stage:StageDef,t:number,pan:number,m
     glow(ctx,245+Math.sin(t*.19)*55-pan*.06,dy,260,28,color,.085);
     glow(ctx,745+Math.cos(t*.17)*53-pan*.06,dy-12,230,30,color,.07);
   }
+  // F96: animated distant light and midground weather, independent of gameplay.
+  // Budgeted to keep phones in low quality at the original particle count.
+  if(q!=="low"){
+    const storm=a.climate==="sea"||a.climate==="arcane";
+    if(storm){
+      const cycle=fract(t/8.4+noise(stage.id.length*11));
+      const envelope=Math.max(0,1-Math.abs(cycle-.32)/.075);
+      if(envelope>0){
+        const x=180+noise(Math.floor(t/8.4)+stage.id.length)*600;
+        ctx.save();ctx.strokeStyle=rgba(a.light,.22*envelope);ctx.lineWidth=1.1;
+        ctx.beginPath();ctx.moveTo(x,112);
+        for(let j=1;j<=7;j++)ctx.lineTo(x+(noise(j*13+stage.id.length)-.5)*54,j*19+112);
+        ctx.stroke();ctx.restore();
+        glow(ctx,x,157,150,58,a.light,.08*envelope);
+      }
+    }
+    if(a.climate==="city"||a.climate==="arena"||a.climate==="arcane"){
+      const sweep=fract(t*.07+noise(stage.id.length))*WIDTH;
+      glow(ctx,sweep,210,125,117,a.light,.064);
+    }
+    if(a.climate==="ice"||a.climate==="mist"||a.climate==="petals"){
+      for(let j=0;j<3;j++){
+        const x=fract(j*.37+t*.009-pan*.00018)*WIDTH;
+        glow(ctx,x,178+j*37,162,12,color,.06);
+      }
+    }
+  }
   // No parpadeos rápidos: envolvente suave. Semillas deterministas.
   for(let i=0;i<count;i++){
     const d=i%3===0?1:.55,phase=fract(t*(.035+.012*(i%4))+noise(i+17));

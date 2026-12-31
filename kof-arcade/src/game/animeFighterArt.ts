@@ -35,6 +35,7 @@ const cache = new WeakMap<object, Map<string, Surface>>();
 const MAX_BYTES=48*1024*1024;
 let bytes=0;
 const lru=new Map<Surface,{entries:Map<string,Surface>;key:string;bytes:number}>();
+export function releaseFighterArt(){for(const info of lru.values())info.entries.delete(info.key);lru.clear();bytes=0;}
 export function artCacheStats(){return {bytes,limit:MAX_BYTES,entries:lru.size};}
 function touch(surface:Surface){
   const entry=lru.get(surface);if(!entry)return;

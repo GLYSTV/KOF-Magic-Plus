@@ -168,6 +168,7 @@ export function prepareCinematicPortraits(ids:string[]=["f1","f2"]){
     if(!portraits.has(id)){const im=new Image();im.src=url;portraits.set(id,im);}
   }
 }
+export function releaseCinematicPortraits(){portraits.clear();}
 prepareCinematicPortraits();
 /** Brief side portrait, exactly the actual initial transformation window.
  * Does not enlarge the fighter, reposition the camera, or block the HUD. */
@@ -201,7 +202,7 @@ export function drawTransformationPortraits(ctx: Ctx, fighters: readonly Fighter
 export function dragonOffset(u:number,t:number){
   if(u>=.68) return 0;
   const weight=clamp((.68-u)/.68);
-  return Math.sin(t*4-u*10)*10*weight*weight;
+  return (Math.sin(t*5.1-u*11)*12 + Math.sin(t*2.7-u*17)*3.5)*weight*weight;
 }
 export function drawBendingDragon(ctx:Ctx,img:HTMLImageElement,t:number){
   if(!cinematicEnabled()){

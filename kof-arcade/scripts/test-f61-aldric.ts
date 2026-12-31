@@ -175,6 +175,6 @@ test("Fase 89: LAN lockstep con dragón de 20 golpes y protocolo 12",()=>{
      if(captured&&!z.e.aldricDragon&&z.e.comboHits[0]===20)break;
    }
  }
- assert(captured);assert.equal(z.e.comboHits[0],20);assert.equal(w.e.comboHits[0],20);assert.equal(PROTOCOL,12);
+ assert(captured);assert.equal(z.e.comboHits[0],20);assert.equal(w.e.comboHits[0],20);assert.equal(PROTOCOL,13);
 });
 console.log(n+" pruebas específicas de Aldric (actualizadas Fase 89) correctas.");

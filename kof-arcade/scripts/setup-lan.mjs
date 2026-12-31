@@ -43,7 +43,11 @@ if (!manifest.includes("android.permission.VIBRATE")) {
   manifest = manifest.replace("</manifest>", '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
   fs.writeFileSync(manifestFile, manifest);
 }
-console.log("Permiso de vibración listo.");
+if (!manifest.includes("android.permission.INTERNET")) {
+  manifest = manifest.replace("</manifest>", '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>');
+  fs.writeFileSync(manifestFile, manifest);
+}
+console.log("Permisos LAN y vibración listos.");
 
 // Icono de la aplicación.
 fs.cpSync(path.join(root, "native/android/res"), path.join(root, "android/app/src/main/res"), { recursive: true });

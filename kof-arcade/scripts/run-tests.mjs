@@ -15,7 +15,7 @@ const names = realCanvas
   ? ["test-f57-visual.mjs", "test-f58-render.mjs", "test-f59-render.mjs", "test-f61-render.mjs", "test-f63-render.mjs", "test-f64-art.mjs", "test-f72-cinematic.mjs", "test-f80-roster.mjs", "test-f88-stage.mjs"]
   : [
       ...files.filter(n => /^(test|verify)-.*\.ts$/.test(n) && n !== "test-f60-aldric.ts").sort(),
-      "test-brom-render.mjs", "test-f54-layout.mjs", "test-f56-render.mjs",
+      "test-brom-render.mjs", "test-f54-layout.mjs", "test-f56-render.mjs", "test-f103-native.mjs", "test-f103-ui.mjs",
     ];
 const failures = [];
 const assets = {

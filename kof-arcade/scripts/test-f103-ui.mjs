@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { spawnSync } from "node:child_process";
+const temp=await mkdtemp(join(tmpdir(),"mba-ui-"));
+try{
+ const entry=join(temp,"smoke.tsx");
+ const root=resolve("src");
+ await writeFile(entry,`
+ import React from 'react';
+ import assert from 'node:assert/strict';
+ import {renderToStaticMarkup} from 'react-dom/server';
+ import Menu from '${root}/components/MenuScreen';
+ import Campaign from '${root}/components/CampaignScreen';
+ import Codex from '${root}/components/CodexScreen';
+ import Select from '${root}/components/SelectScreen';
+ import Versus from '${root}/components/VersusScreen';
+ import {CHARACTERS} from '${root}/game/characters';
+ import {CHAPTERS,campaignConfig} from '${root}/game/campaign';
+ import {EMPTY_CHAMPIONSHIP_STATS as stats} from '${root}/game/championship';
+ const noop=()=>{};
+ const team=CHARACTERS.slice(0,3);
+ const save={version:1 as const,team:team.map(c=>c.id),chapter:2};
+ const menu=renderToStaticMarkup(<Menu championshipStats={stats} onSelect={noop} onLan={noop} onCodex={noop}/>);
+ assert(menu.includes("Crónicas de la Arena")&&menu.includes("Galería y movimientos"));
+ const campaign=renderToStaticMarkup(<Campaign save={save} onBack={noop} onNew={noop} onContinue={noop}/>);
+ assert(campaign.includes("Continuar capítulo 3"));for(const ch of CHAPTERS)assert(campaign.includes(ch.title));
+ const codex=renderToStaticMarkup(<Codex stats={stats} onBack={noop}/>);assert(codex.includes("Dragón de la Última Tormenta"));assert(codex.includes("20 impactos: 12 al subir + 8 al caer"));
+ const duel=renderToStaticMarkup(<Select mode="duelo" onBack={noop} onStart={noop}/>);assert(duel.includes("elige 2"));
+ const story=renderToStaticMarkup(<Select mode="historia" onBack={noop} onStart={noop}/>);assert(story.includes("Crónicas de la Arena"));
+ const cfg=campaignConfig(team,2);
+ const versus=renderToStaticMarkup(<Versus team1={cfg.teams[0]} team2={cfg.teams[1]} rivalLabel="CPU" stage={cfg.stage} chapter={CHAPTERS[2]} onFight={noop} onBack={noop}/>);assert(versus.includes(CHAPTERS[2].title));
+ console.log("OK 6 pantallas React renderizadas a HTML, contenido y entradas de menú verificados.");
+ `);
+ const out=join(temp,"smoke.cjs");
+ await build({entryPoints:[entry],bundle:true,platform:"node",format:"cjs",outfile:out,jsx:"automatic",banner:{js:"globalThis.Image=class {src='';complete=false;naturalWidth=0;};"},nodePaths:[resolve("node_modules")],loader:{".webp":"dataurl",".png":"dataurl",".gif":"dataurl",".mp3":"dataurl",".css":"empty",".jpg":"dataurl"}});
+ const result=spawnSync(process.execPath,[out],{encoding:"utf8",maxBuffer:1024*1024});assert.equal(result.status,0,result.stderr);console.log(result.stdout.trim());
+}finally{await rm(temp,{recursive:true,force:true});}

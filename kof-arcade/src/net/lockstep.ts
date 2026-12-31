@@ -6,7 +6,7 @@
 import type { FightEngine } from "../game/engine";
 import type { InputManager, InputSource } from "../game/input";
 import type { Action } from "../game/types";
-import type { NetMessage } from "./protocol";
+import { MAX_FRAME_AHEAD, MAX_INPUT_MASK, type NetMessage } from "./protocol";
 
 export const ACTIONS: Action[] = ["left", "right", "up", "down", "a", "b", "c", "d", "s1", "s2", "s3", "s4", "s5", "s6", "d1", "d2", "d3", "d4", "sup", "trans", "taunt", "grab", "evade", "parry", "assist", "team"];
 
@@ -40,12 +40,12 @@ class SyncedInput implements InputSource {
 }
 
 export function stateHash(engine: FightEngine): string {
-  const fighters = engine.teams.flat().map((f) => [f.x, f.y, f.hp, f.power, f.trans, f.stun, f.guard, f.maxTime, f.armor, f.running?1:0, f.wirePending?1:0, f.move?.id ?? "", f.move?.tier??"", f.bromEclipseX??"", f.eliminated ? 1 : 0].join(","));
+  const fighters = engine.teams.flat().map((f) => [f.x, f.y, f.hp, f.power, f.trans, f.transTime, f.novaReady?1:0, f.vx, f.vy, f.facing, f.stun, f.blockStun, f.blocking?1:0, f.guard, f.guardDelay, f.maxTime, f.armor, f.downTimer, f.downPending?1:0, f.invuln, f.roll, f.dash, f.iceLock, f.parryWindow, f.defTime, ...f.defCd, f.moveTime, f.hitsDone, f.connected?1:0, f.moveSerial, f.running?1:0, f.wirePending?1:0, f.move?.id ?? "", f.move?.tier??"", f.bromEclipseX??"", f.eliminated ? 1 : 0].join(","));
   const shots = engine.projectiles.map((p) => `${p.owner}:${p.x}:${p.move.id}:${p.age}`);
   const b = engine.bromDesperation;
   const a=engine.aldricSequence;
   const cinematic = a ? `aldric:${a.kind}:${a.attacker}:${a.time}:${a.x}:${a.y}:${a.landingX}:${a.swing}:${a.hits}:${a.fullDamage}:${a.remainingDamage}:${a.slammed}:${a.move.tier??""}` : b ? `brom:${b.attacker}:${b.time}:${b.hits}:${b.move.tier??""}` : "";
-  return [engine.phase, engine.battle, engine.timeLeft, engine.fighters[0].char.id, engine.fighters[1].char.id, cinematic, ...fighters, ...shots].join("|");
+  return [engine.phase, engine.phaseTime, engine.battle, engine.timeLeft, engine.hitstop, ...engine.comboHits, ...engine.comboDamage, engine.fighters[0].char.id, engine.fighters[1].char.id, cinematic, ...fighters, ...shots].join("|");
 }
 
 export class Lockstep {
@@ -75,8 +75,15 @@ export class Lockstep {
   }
 
   receive(msg: NetMessage) {
-    if (msg.t === "in" && msg.m === this.match) this.frames[1 - this.me].set(msg.f, { h: msg.h, p: msg.p });
-    else if (msg.t === "hash" && msg.m === this.match) {
+    if (msg.t === "in" && msg.m === this.match) {
+      if(!Number.isSafeInteger(msg.f)||msg.f<this.frame||msg.f>this.frame+MAX_FRAME_AHEAD||
+        ![msg.h,msg.p].every(v=>Number.isInteger(v)&&v>=0&&v<=MAX_INPUT_MASK))return;
+      const peer=this.frames[1 - this.me], old=peer.get(msg.f);
+      if(old){if(old.h!==msg.h||old.p!==msg.p)this.desync=true;return;}
+      peer.set(msg.f,{h:msg.h,p:msg.p});
+    } else if (msg.t === "hash" && msg.m === this.match) {
+      if(!Number.isSafeInteger(msg.f)||msg.f%HASH_EVERY||msg.f<this.frame-MAX_FRAME_AHEAD||msg.f>this.frame+MAX_FRAME_AHEAD||
+        typeof msg.x!=="string"||msg.x.length>16000)return;
       this.peerHashes.set(msg.f, msg.x);
       this.compare(msg.f);
     }
@@ -102,6 +109,7 @@ export class Lockstep {
 
   /** Avanza un paso. Devuelve false si todavía falta el paso del rival. */
   tick(engine: FightEngine, local: InputManager, dt: number): boolean {
+    if(this.desync)return false;
     this.sample(local);
     const a = this.frames[0].get(this.frame);
     const b = this.frames[1].get(this.frame);
@@ -117,6 +125,8 @@ export class Lockstep {
       this.myHashes.set(this.frame, x);
       this.send({ t: "hash", m: this.match, f: this.frame, x });
       this.compare(this.frame);
+      for(const f of this.myHashes.keys())if(f<this.frame-MAX_FRAME_AHEAD)this.myHashes.delete(f);
+      for(const f of this.peerHashes.keys())if(f<this.frame-MAX_FRAME_AHEAD)this.peerHashes.delete(f);
     }
     return true;
   }

@@ -1,8 +1,8 @@
 import { getQuality } from "./quality";
 import { motionProfile, isRosterArtId } from "./rosterPresentation";
-import { cinematicEnabled, applyPoseLean, prepareCinematicPortraits } from "./cinematicVisual";
+import { cinematicEnabled, applyPoseLean, prepareCinematicPortraits, releaseCinematicPortraits } from "./cinematicVisual";
 import { spriteSampling } from "./animeVisual";
-import { fighterArt } from "./animeFighterArt";
+import { fighterArt, releaseFighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
 import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
@@ -14,6 +14,13 @@ import type { Fighter } from "./fighter";
 import { GROUND_Y } from "./types";
 
 const cache: Record<string, HTMLImageElement> = {};
+let preparation = 0;
+export function releaseSprites(){
+  preparation++;
+  for(const url of Object.keys(cache))delete cache[url];
+  releaseCinematicPortraits();releaseFighterArt();
+}
+export function spriteCacheEntries(){return Object.keys(cache).length;}
 
 function load(url: string): HTMLImageElement {
   let img = cache[url];
@@ -44,10 +51,12 @@ const pausa = () => new Promise<void>((ok) => setTimeout(ok, 0));
 /** Descarga, decodifica y recorta las hojas antes de pelear: así nadie aparece
  *  pequeño mientras carga ni hay tirones al usar una pose por primera vez. */
 export async function prepareSprites(ids: string[], onProgress: (p: number) => void) {
+  const token=++preparation;
   preloadSprites(ids);
   const list = [...new Set(ids)];
   let done = 0;
   for (const id of list) {
+    if(token!==preparation)return;
     const sheet = SHEETS[id];
     if (id === BROM_ID) await prepareBromArt();
     if (sheet && id !== BROM_ID) {
@@ -56,6 +65,7 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
         const img = load(atlas.url);
         try { await img.decode(); } catch { continue; }
         for (let i = 0; i < atlas.frames.length; i++) {
+          if(token!==preparation)return;
           const [x, y, w, h] = atlas.frames[i];
           const cut = cleanFrame(img, x, y, w, h);
           if (id === ALDRIC_ID || (!isRosterArtId(id)?false:atlas===sheet&&[sheet.idle??0,1,3,6,12,26,27,30].includes(i))) fighterArt(id, cut);
@@ -63,6 +73,7 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
         }
       }
     }
+    if(token!==preparation)return;
     onProgress(++done / list.length);
   }
 }
@@ -250,21 +261,24 @@ export function drawSprite(
     const t = Math.max(0, f.moveTime);
     // Anticipación, extensión y retirada en cada golpe (también en combos).
     // Solo desplazamiento/inclinación: jamás aumentar la talla.
+    const identity=cinematicEnabled()?motionProfile(f.char.id):null;
+    const weight=identity?.lean??1;
     if(t<m.startup){
-      const k=t/Math.max(.01,m.startup);dx=-5*k;rot=-.045*k;
+      const k=t/Math.max(.01,m.startup);dx=-5*Math.sin(k*Math.PI/2)*weight;rot=-.045*k*weight;
     }else if(t<m.startup+m.active){
       const k=(t-m.startup)/Math.max(.01,m.active);
       const phase=(k*(m.hits??1))%1;
       const pulse=Math.sin(Math.PI*Math.min(1,phase/.78));
-      dx=(m.button==="kick"?11:8)*pulse;
-      rot=(m.button==="kick"?-.05:.065)*pulse;
+      // Each physical style contributes only to position and rotation, not stature.
+      dx=(-5*(1-k)+(m.button==="kick"?11:8)*pulse)*weight;
+      rot=(-.045*(1-k)+(m.button==="kick"?-.05:.065)*pulse)*weight;
     }else{
       const k=Math.max(0,1-(t-m.startup-m.active)/Math.max(.01,m.recovery));
-      dx=4*k;rot=.02*k;
+      const ease=k*k*(3-2*k);dx=4*ease*weight;rot=.02*ease*(identity?.recovery??1);
     }
   } else if (!f.grounded && chosen < 0) {
     rot = Math.max(-0.16, Math.min(0.16, f.vy * 0.00018 + forward * 0.08));
-    sy2 = 1 + Math.min(0.08, Math.abs(f.vy) * 0.00008);
+    sy2 = cinematicEnabled()?1:1 + Math.min(0.08, Math.abs(f.vy) * 0.00008);
     sx2 = 2 - sy2;
   } else if (moving && (chosen < 0 || sheet.bob)) {
     dy = -Math.abs(step) * 6;

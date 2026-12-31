@@ -19,6 +19,7 @@ export interface Setup {
   stage: StageDef;
   difficulty: Difficulty;
   bracketSize?: 8 | 16;
+  duelSize?: 1 | 2 | 3;
   secretBossId?: string;
 }
 
@@ -30,6 +31,7 @@ interface SelectScreenProps {
 }
 
 const MODE_TITLES: Record<Mode, string> = {
+  historia: "Crónicas de la Arena",
   torneo: "Torneo",
   eliminatorias: "Eliminatorias",
   jefes: "Jefes secretos",
@@ -171,19 +173,22 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
   const [stage, setStage] = useState(0);
   const [classicStages, setClassicStages] = useState(false);
   const [diff, setDiff] = useState(1);
+  const [duelSize,setDuelSize]=useState<1|2|3>(2);
+  const [dummyId,setDummyId]=useState("");
   const [bracketSize, setBracketSize] = useState<8 | 16>(8);
   const [secretBossId, setSecretBossId] = useState("");
   const boss = SECRET_BOSSES.find((b) => b.id === secretBossId);
 
   const isVersus = mode === "versus";
   const isDuel = mode === "duelo";
+  const isStory = mode === "historia";
   const isTorneo = mode === "torneo";
   const isBracket = mode === "eliminatorias";
   const isSecretBoss = mode === "jefes";
   const availableBosses = SECRET_BOSSES.filter((b) => unlockedSecretBosses.includes(b.name));
   const isSurvival = mode === "supervivencia";
   const isTraining = mode === "entrenamiento";
-  const teamMax = isTraining ? 1 : TEAM_SIZE;
+  const teamMax = isTraining ? 1 : isDuel ? duelSize : TEAM_SIZE;
   const ready = team1.length === teamMax && (!isVersus || team2.length === TEAM_SIZE) && (!isSecretBoss || availableBosses.some((b) => b.id === secretBossId));
   const startLabel = isTorneo
     ? "Empezar torneo"
@@ -204,7 +209,8 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
     onStart({
       mode,
       team1: team1.map((i) => CHARACTERS[i]),
-      team2: isVersus ? team2.map((i) => CHARACTERS[i]) : [],
+      team2: isVersus ? team2.map((i) => CHARACTERS[i]) : isTraining ? CHARACTERS.filter(c=>c.id===dummyId) : [],
+      duelSize: isDuel ? duelSize : undefined,
       stage: STAGES[stage],
       difficulty: DIFFICULTIES[diff],
       bracketSize: isBracket ? bracketSize : undefined,
@@ -213,8 +219,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
   };
 
   const pick = (i: number) => {
-    if (isVersus && team2.includes(i)) setTeam2((l) => l.filter((x) => x !== i));
-    else if (isVersus && team1.length >= teamMax && !team1.includes(i)) setTeam2((l) => toggleIn(l, i));
+    if (isVersus && team1.length >= teamMax) setTeam2((l) => toggleIn(l, i));
     else setTeam1((l) => toggleIn(l, i, teamMax));
   };
 
@@ -232,8 +237,8 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
 
   const rivalCards = (names = true) => {
     if (isVersus) return teamCards(team2, 2, names);
-    const label = isSecretBoss ? (boss?.name ?? "?") : "?";
-    const count = isTraining || isSurvival || isSecretBoss ? 1 : isDuel ? 2 : 3;
+    const label = isSecretBoss ? (boss?.name ?? "?") : isTraining ? (CHARACTERS.find(c=>c.id===dummyId)?.name??"?") : "?";
+    const count = isTraining || isSurvival || isSecretBoss ? 1 : isDuel ? duelSize : 3;
     return Array.from({ length: count }, (_, k) => <div key={k} className="sel-card p2 empty" style={isSecretBoss && boss ? { fontSize: "1em" } : undefined}>{label}</div>);
   };
   const rivalCount = isTraining || isSurvival || isSecretBoss ? " one" : "";
@@ -261,6 +266,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
             </>
           ) : isDuel || isSurvival ? (
             <>
+              {isDuel&&<><h2>Formato de duelo</h2><div className="sel-fill">{([1,2,3] as const).map(n=><button key={n} type="button" className={`sel-opt ${duelSize===n?"on":""}`} onClick={()=>{setDuelSize(n);setTeam1(t=>t.slice(0,n));}}>{n} vs {n}</button>)}</div></>}
               <h2>Dificultad de la CPU</h2>
               <div className="sel-fill">
                 {DIFFICULTIES.map((d, i) => <button key={d.id} type="button" className={`sel-opt ${diff === i ? "on" : ""}`} onClick={() => setDiff(i)}>{d.name}</button>)}
@@ -270,7 +276,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
             <>
               <h2>{MODE_TITLES[mode]}</h2>
               <p className="sel-note">
-                {isTorneo ? "3 equipos CPU y el jefe final Abaddón." : isSecretBoss ? "Elige el jefe abajo." : isVersus ? "Primero elige J1 y luego J2." : "Practica con vida infinita."}
+                {isStory ? "Seis capítulos, con guardado entre combates." : isTorneo ? "3 equipos CPU y el jefe final Abaddón." : isSecretBoss ? "Elige el jefe abajo." : isVersus ? "Primero elige J1 y luego J2." : "Practica con vida infinita."}
               </p>
             </>
           )}
@@ -282,6 +288,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
         <div className="vs">VS</div>
         <section className="sel-panel">
           <h2>{isVersus ? "Jugador 2" : "CPU rival"}</h2>
+          {isTraining&&<select aria-label="Luchador de práctica" value={dummyId} onChange={e=>setDummyId(e.target.value)} className="w-full rounded bg-slate-950 p-2 text-xs"><option value="">Rival automático</option>{CHARACTERS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
           <div className={`sel-team${rivalCount}`}>{rivalCards()}</div>
         </section>
       </div>
@@ -297,7 +304,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
                 className={`sel-card ${o1 >= 0 ? "p1" : o2 >= 0 ? "p2" : ""}`}
                 style={{ ...thumbStyle(i), ...(art ? { backgroundSize: "175%", backgroundPosition: c.id === "f31" ? "90% 9%" : "center 9%" } : {}) }}>
                 <span className="sel-name">{c.name}</span>
-                {(o1 >= 0 || o2 >= 0) && <span className="tag">{o1 >= 0 ? `1P·${o1 + 1}` : `2P·${o2 + 1}`}</span>}
+                {(o1 >= 0 || o2 >= 0) && <span className="tag">{[o1>=0?`1P·${o1+1}`:"",o2>=0?`2P·${o2+1}`:""].filter(Boolean).join(" / ")}</span>}
               </button>
             );
           })}
@@ -306,7 +313,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
 
       <div className="sel-bottom">
         <section className="sel-panel">
-          <h2>{isTorneo ? "Recorrido del torneo" : (
+          <h2>{isTorneo || isStory ? "Recorrido" : (
             <span className="sel-stage-head">Escenarios
               <button type="button" className="sel-stage-switch" onClick={() => {
                 setClassicStages(!classicStages);
@@ -314,7 +321,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
               }}>{classicStages ? "Clásicos ▸" : "Modernos ▸"}</button>
             </span>
           )}</h2>
-          {isTorneo ? (
+          {isTorneo || isStory ? (
             <p className="sel-note">Cada rival es más difícil y el escenario cambia en cada combate.</p>
           ) : (
             <>

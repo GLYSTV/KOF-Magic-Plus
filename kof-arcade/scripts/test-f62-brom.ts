@@ -165,6 +165,6 @@ test("Lockstep con dos motores: entradas Atrás+F y hashes coinciden, protocolo 
    if(l0.frame===l1.frame){assert.equal(stateHash(e0),stateHash(e1));if(e0.bromDesperation)captured=true;if(captured&&!e0.bromDesperation&&e0.comboHits[0]===26)break;}
    assert(!l0.desync&&!l1.desync);
  }
- assert(captured);assert.equal(e0.comboHits[0],26);assert.equal(e1.comboHits[0],26);assert(!l0.desync&&!l1.desync);assert.equal(PROTOCOL,12);assert.equal(ACTIONS.filter(x=>x==="sup").length,1);
+ assert(captured);assert.equal(e0.comboHits[0],26);assert.equal(e1.comboHits[0],26);assert(!l0.desync&&!l1.desync);assert.equal(PROTOCOL,13);assert.equal(ACTIONS.filter(x=>x==="sup").length,1);
 });
 console.log(n+" pruebas específicas Fase 62 correctas (incluyen matrices de comandos, CPU y LAN simulado).");

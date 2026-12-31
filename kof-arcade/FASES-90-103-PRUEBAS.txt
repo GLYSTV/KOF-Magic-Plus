@@ -1,0 +1,27 @@
+MAGIC BATTLE ARENA — EVIDENCIA DE PRUEBAS F90–103
+
+Base F89 reconstruida y comprobada:
+- npm run check:release: completado.
+- 16/16 suites generales; 9/9 gráficas; HTTP correcto.
+
+Versión modificada:
+- npm run check:release: completado con código 0.
+- Validación JSON y estructura: correcta.
+- npm run typecheck: sin errores.
+- npm test: 19/19 suites aprobadas, incluido test-f103-systems (10 grupos de pruebas), test-f103-native (registro/permisos sobre estructura simulada), test-f103-ui (6 pantallas React renderizadas a HTML).
+- Auditoría: 26 luchadores + 3 formas de jefe; 236 técnicas revisadas; 116 enfrentamientos CPU (4 dificultades por 29 formas); 610 acciones CPU iniciadas en esa simulación reproducible.
+- Campaña: seis capítulos, rivales, escenarios, progresión, fin y validación de guardado. La prueba de interfaz es SSR, no interacción de navegador.
+- Repetición: grabación de comandos de un combate CPU completo, reproducción con resultado/hash idénticos; sin duplicar estadísticas.
+- Entrenamiento: 5 conductas del rival, guardia alta/baja en ambos lados, récord persistente.
+- Dragón real: 20 impactos, ascenso 12 y descenso 8; ambos lados; mantuvo 20% máximo de daño del poder y 25 impactos de espadas. Brom conserva 26.
+- Vite: compilación completada; carga diferida, cinco paquetes JS (422.19, 194.65, 17.07, 3.25 y 2.09 kB antes de gzip); desaparece advertencia previa de >500 kB.
+- npm run test:render: 9/9 suites aprobadas, Canvas real; 20 escenarios, 384 combinaciones de poses y rostros del test F80, transformación y arte, 4K, hash inalterado, memoria de atlas/tinta liberada al salir.
+- npm run test:http: HTML, JS, CSS, manifiesto, sprites públicos, 20 arenas entregadas correctamente; texturas coinciden byte a byte con las originales.
+- Prueba de YAML de dos workflows: parseo correcto.
+- npm advierte que una configuración de entorno http-proxy dejará de funcionar en futuras versiones; no afecta los resultados de las pruebas.
+
+No comprobado:
+- El generador de ilustraciones retornó HTTP 403; no se redibujó arte, no se generaron voces nuevas, no hay grabaciones musicales nuevas (el motor sintetiza los temas nuevos).
+- Chromium instalado como lanzador pero sin ejecutable funcional; las pruebas HTML son SSR y no prueban interacción en dispositivo.
+- No se dispone de SDK Android ni javac: no se ejecutó Gradle ni el loopback TCP Java en este entorno. El test Java se incluye en el workflow para CI; el test JS del protocolo y Lockstep sí se ejecutó.
+- No se verificó en teléfono, ni Wi-Fi de dos dispositivos, ni FPS reales. No se compiló ni firmó APK/AAB y no se publicó directamente en GitHub.

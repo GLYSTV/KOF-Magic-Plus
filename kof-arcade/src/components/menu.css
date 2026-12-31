@@ -19,3 +19,7 @@
 .mn-btn.gold{background:linear-gradient(#c78a0a,#6e4700);border-color:#ffd75a}
 /* la columna izquierda tiene 4 botones y la derecha 6 */
 .mn-col:first-child{padding-bottom:7vh!important}
+
+/* F98: six items per column, safe scroll on small landscape displays. */
+.mn-head img{height:32vh;height:32dvh}.mn-cols{flex:1 0 auto;min-height:0}.mn-col:first-child{padding-bottom:0!important}.mn-btn{min-height:42px;flex:1 0 42px}.mn-btn:focus-visible{outline:3px solid #fff3ad;outline-offset:2px}
+@media(max-height:480px){.mn-head img{height:27dvh}.mn-btn{gap:6px;padding:0 8px!important}.mn-btn b{font-size:clamp(11px,3.2vh,15px)}.mn-btn small{font-size:clamp(8px,2.2vh,11px)}}

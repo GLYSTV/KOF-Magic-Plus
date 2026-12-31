@@ -11,11 +11,12 @@ import { getCinematicEnabled, setCinematicEnabled } from "../game/cinematicVisua
 import { getQuality, setQuality, type Quality } from "../game/quality";
 import { getKingArtEnabled, setKingArtEnabled, getRosterArtEnabled, setRosterArtEnabled } from "../game/animeFighterArt";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
-import { prepareSprites } from "../game/sprite";
+import { prepareSprites, releaseSprites } from "../game/sprite";
 import { prepareStage, releaseStageResources } from "../game/stage";
 import { createStageAmbience, getStageAudioEnabled, setStageAudioEnabled } from "../game/stageAudio";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
+import { DUMMY_MODES, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode } from "../game/training";
 import { createCombatAudio } from "../game/combatAudio";
 import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
@@ -24,6 +25,8 @@ import { TouchControls } from "./TouchControls";
 import ControlsEditor from "./ControlsEditor";
 import { loadLayout, saveLayout, type ControlsLayout } from "../game/controlsLayout";
 import EndScreen from "./EndScreen";
+import InstantReplay from "./InstantReplay";
+import { ReplayRecorder, type ReplayData } from "../game/replay";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
 
@@ -35,6 +38,7 @@ interface FightScreenProps {
   championshipStats: ChampionshipStats;
   runWins: number;
   runLosses: number;
+  onCampaignWin?: () => void;
   onTournamentResult: (playerWon: boolean, isFinalBoss: boolean, playerTeam: Array<{id:string;name:string}>, rivalTeam: Array<{id:string;name:string}>) => void;
   onRestart: () => void;
   onNext: () => void;
@@ -97,6 +101,7 @@ export default function FightScreen({
   runWins,
   runLosses,
   onTournamentResult,
+  onCampaignWin,
   onRestart,
   onNext,
   onMenu,
@@ -108,6 +113,9 @@ export default function FightScreen({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FightEngine | null>(null);
   const inputRef = useRef<InputManager | null>(null);
+  const [replay,setReplay]=useState<ReplayData|null>(null);
+  const [showReplay,setShowReplay]=useState(false);
+  const replayingRef=useRef(false);
   const [paused, setPaused] = useState(false);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [stageMotion, setStageMotion] = useState(stageMotionEnabled);
@@ -117,6 +125,9 @@ export default function FightScreen({
   const tournamentRecorded = useRef(false);
   const [wins, setWins] = useState(0);
   const [showMoves, setShowMoves] = useState(false);
+  const [dummyMode, setDummyMode] = useState<DummyMode>("idle");
+  const [drillRecord, setDrillRecord] = useState(() => loadDrillRecord(config.teams[0][0].id));
+  const drillRef = useRef(drillRecord);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
   const [guide, setGuide] = useState(0);
   const [ownCombo, setOwnCombo] = useState<Combo | null>(null);
@@ -161,6 +172,8 @@ export default function FightScreen({
       prepareStage(config.stage.id).finally(()=>{stageReady=true;})]).then(start);
     const input = new InputManager();
     const engine = new FightEngine(config, lockstep ? lockstep.input : input);
+    const tape=!lockstep&&!config.training&&!config.survival?new ReplayRecorder():null;
+    if(tape)engine.onCommands=cmd=>tape.record(cmd);
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
@@ -171,6 +184,8 @@ export default function FightScreen({
     engine.onEvent = (ev) => {
       setWins(ev.wins);
       setWinner(ev.winner);
+
+      if(mode==="historia" && ev.winner===0 && !tournamentRecorded.current){tournamentRecorded.current=true;onCampaignWin?.();}
       if ((mode === "torneo" || mode === "eliminatorias" || mode === "jefes") && !tournamentRecorded.current) {
         tournamentRecorded.current = true;
         onTournamentResult(ev.winner === 0, mode === "torneo" && tourIndex === tourTotal - 1, config.teams[0], config.teams[1]);
@@ -184,18 +199,20 @@ export default function FightScreen({
     let raf = 0;
     let last = performance.now();
     let acc = 0;
-    const music = new ArcadeMusic();
+    const music = new ArcadeMusic(config.stage.id);
     musicRef.current = music;
     if (musicEnabled()) music.start();
     let announced = "";
     let presented = "";
     let lastAdvance = performance.now();
+    let replayFinalized=false;
     const combat = createCombatAudio(sound);
     const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
-      const rawDt = Math.min(0.1, (now - last) / 1000);
-      acc += rawDt * 1.45;
+      const rawDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      acc = Math.min(STEP * 8, acc + rawDt * 1.45);
       last = now;
+      if(replayingRef.current){acc=0;raf=requestAnimationFrame(frame);return;}
       // En red no se espera aquí, para no desincronizar a los dos jugadores.
       if (!ready && !lockstep) {
         acc = 0;
@@ -227,6 +244,7 @@ export default function FightScreen({
           acc -= STEP;
         }
       }
+      if(tape&&!replayFinalized&&engine.phase==="end"&&engine.matchWinner!==null){replayFinalized=true;setReplay(tape.finish(engine,engine.matchWinner));}
       const speech = engine.speech();
       const talking = speech && !speech.win ? `${engine.battle}-${speech.side}` : "";
       if (talking && talking !== presented) {
@@ -278,6 +296,7 @@ export default function FightScreen({
       sound.dispose();
       ambience.dispose();
       releaseStageResources();
+      releaseSprites();
       music.dispose();
       musicRef.current = null;
       engineRef.current = null;
@@ -302,6 +321,10 @@ export default function FightScreen({
       const engine = engineRef.current;
       if (!engine) return;
       setComboMoves([...engine.comboMoves[0]]);
+      const next = improveDrillRecord(drillRef.current, engine.comboHits[0], engine.comboDamage[0]);
+      if (next.hits !== drillRef.current.hits || next.damage !== drillRef.current.damage) {
+        drillRef.current = next; setDrillRecord(next); saveDrillRecord(engine.fighters[0].char.id, next);
+      }
       const sig = engine.fighters[0].char.signature;
       setOwnCombo(sig ? {
         name: "Propio",
@@ -320,7 +343,7 @@ export default function FightScreen({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (net || (e.code !== "Escape" && e.code !== "KeyP")) return;
+      if (net || e.repeat || (e.code !== "Escape" && e.code !== "KeyP")) return;
       if (!engineRef.current || engineRef.current.phase === "end") return;
       setShowMoves(false);
       setPaused((p) => !p);
@@ -329,9 +352,12 @@ export default function FightScreen({
       if (!net && engineRef.current && engineRef.current.phase !== "end") setPaused(true);
     };
     window.addEventListener("keydown", onKey);
+    const onVisibility = () => { if (document.hidden) onBlur(); };
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
     };
   }, []);
@@ -366,6 +392,10 @@ export default function FightScreen({
         { label: "Jugar de nuevo", onClick: onRestart, primary: true },
         { label: "Menú", onClick: onMenu },
       ];
+    } else if (mode === "historia") {
+      title=winner===0?(isLast?"¡CRÓNICAS COMPLETADAS!":"¡CAPÍTULO SUPERADO!"):"Derrota";
+      subtitle=winner===0?(isLast?"El último sello ha sido restaurado.":"La historia continúa. Progreso registrado si el almacenamiento está disponible."):"Vuelve a intentarlo; tu progreso anterior se conserva.";
+      buttons=winner===0?(isLast?[{label:"Ver historia",onClick:onMenu,primary:true}]:[{label:"Siguiente capítulo",onClick:onNext,primary:true},{label:"Historia",onClick:onMenu}]):[{label:"Reintentar",onClick:onRestart,primary:true},{label:"Historia",onClick:onMenu}];
     } else if (mode === "torneo" || mode === "eliminatorias") {
       if (winner === 0) {
         title = isLast ? (mode === "eliminatorias" ? "¡CAMPEÓN DE LAS ELIMINATORIAS!" : "¡Campeón del torneo!") : "¡Ronda superada!";
@@ -412,6 +442,8 @@ export default function FightScreen({
       ];
     }
   }
+
+  if(winner!==null&&replay)buttons=[...buttons.slice(0,-1),{label:"Ver repetición",onClick:()=>{replayingRef.current=true;setShowReplay(true)}},...buttons.slice(-1)];
 
   const hint =
     mode === "versus"
@@ -566,9 +598,11 @@ export default function FightScreen({
             <span><b className="text-amber-300">DAÑO</b> {trainingStats.damage}</span>
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
+            <span><b className="text-yellow-300">RÉCORD</b> {drillRecord.hits} golpes · {drillRecord.damage} daño</span>
           </div>
           <ComboGuide combos={ownCombo ? [ownCombo, ...COMBO_GUIDES] : COMBO_GUIDES} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} />
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <label className="flex items-center gap-1 text-cyan-100">Rival <select aria-label="Comportamiento del rival de entrenamiento" className="rounded-lg bg-zinc-900 p-2" value={dummyMode} onChange={e=>{const value=e.target.value as DummyMode;setDummyMode(value);engineRef.current?.setTrainingDummy(value);}}>{DUMMY_MODES.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
             <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
               onClick={() => { const e = engineRef.current; if (e) e.setTrainingLowHealth(!e.trainingLowHealth); }}>Vida MAX2</button>
             <button
@@ -586,6 +620,8 @@ export default function FightScreen({
           </div>
         </div>
       )}
+
+      {showReplay&&replay&&<InstantReplay data={replay} onClose={()=>{replayingRef.current=false;setShowReplay(false)}}/>}
 
       {editingControls && winner === null && <ControlsEditor layout={layout} onChange={changeLayout} onClose={() => setEditingControls(false)} />}
 

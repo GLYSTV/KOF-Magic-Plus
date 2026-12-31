@@ -8,6 +8,7 @@ import { BROM_SEQUENCE, BROM_STRIKES, bromStrikeIndex, bromStrikeGap, bromSequen
 import type { DefSpec } from "./defenses";
 import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
+import { dummyCommand, type DummyMode } from "./training";
 import { BOSS, CHARACTERS } from "./characters";
 import { Fighter, Projectile, overlaps } from "./fighter";
 import type { InputSource } from "./input";
@@ -25,7 +26,7 @@ export interface MatchConfig {
   /** Entrenamiento: vida infinita, sin tiempo, rival inmóvil. */
   training?: boolean;
   /** Formato de equipos: 2v2 o 3v3 con relevos. */
-  teamSize?: 2 | 3;
+  teamSize?: 1 | 2 | 3;
 }
 
 export type Phase = "intro" | "fight" | "ko" | "end";
@@ -94,6 +95,7 @@ export class FightEngine {
   aldricSwords: AldricSequence | null = null;
   get aldricSequence(){return this.aldricDragon??this.aldricSwords;}
   trainingLowHealth = false;
+  trainingDummy: DummyMode = "idle";
   effects: Effect[] = [];
   popups: Popup[] = [];
   /** Hits and damage of the combo each side is currently landing. */
@@ -118,6 +120,9 @@ export class FightEngine {
   flashTime = 0;
   flashColor = "#ffffff";
   matchWinner: 0 | 1 | null = null;
+  /** Local instant replay records resolved commands; override never reads live buttons or CPU. */
+  onCommands: ((commands:[Command,Command])=>void)|null=null;
+  replayCommands: (()=>[Command,Command])|null=null;
   onEvent: ((e: EngineEvent) => void) | null = null;
   private brain: CpuBrain | null;
   private difficulty: Difficulty;
@@ -139,7 +144,7 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade", characterId?: string, strength?: number) => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar", characterId?: string, strength?: number) => void) | null = null;
   onMagic: ((kind: "transform" | "power") => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
@@ -312,7 +317,8 @@ export class FightEngine {
     } else {
       if (this.config.training) this.refillTraining(dt);
       else this.timeLeft = Math.max(0, this.timeLeft - dt / 1.3); // el reloj sigue en segundos reales
-      const [c1, c2] = this.readCommands(dt);
+      const [c1, c2] = this.replayCommands?this.replayCommands():this.readCommands(dt);
+      this.onCommands?.([c1,c2]);
       this.clock += dt;
       this.handleSwap(0, dt, c1);
       this.handleAssist(0, dt, c1);
@@ -376,7 +382,7 @@ export class FightEngine {
     const c2 = this.brain
       ? this.brain.decide(dt, this.fighters[1], this.fighters[0])
       : this.config.player2 === "dummy"
-        ? noCommand()
+        ? (this.config.training ? dummyCommand(this.trainingDummy, this.fighters[1], this.fighters[0], this.clock, dt) : noCommand())
         : this.humanCommand(1);
     if (this.brain && this.fighters[1].char.id !== BROM_ID && this.fighters[1].trans >= 100) c2.trans = true;
     const cpu = this.fighters[1];
@@ -387,6 +393,10 @@ export class FightEngine {
   private updateFighters(dt: number, c1: Command, c2: Command) {
     this.fighters[0].update(dt, c1, this.fighters[1]);
     this.fighters[1].update(dt, c2, this.fighters[0]);
+  }
+
+  setTrainingDummy(value: DummyMode) {
+    if (this.config.training) this.trainingDummy = value;
   }
 
   setTrainingLowHealth(value: boolean) {
@@ -748,6 +758,7 @@ export class FightEngine {
     att.move=move;att.moveTime=move.startup;att.vx=att.vy=0;att.facing=dir;att.dash=att.roll=0;
     def.aldricCaught=true;def.aldricRecoil=-1;def.move=null;def.vx=def.vy=0;def.blocking=false;def.crouching=false;def.downPending=false;def.downTimer=0;def.iceLock=0;def.wirePending=false;def.armor=0;def.defense=null;def.defTime=0;def.stun=1;def.dash=def.roll=0;
     this.aldricContact(seq,def,0);
+    if(kind==="dragon")this.onSound?.("aldricRoar",att.char.id);
     this.hitstop=.055;
   }
 
@@ -1355,7 +1366,7 @@ export class FightEngine {
         this.phase = "end";
         this.message = "DERROTA";
         this.messageSub = `Racha: ${this.wins}`;
-        if (this.config.player2 === "cpu") recordCpuMatch(this.fighters[1].char.id, true);
+        if (this.config.player2 === "cpu" && !this.replayCommands) recordCpuMatch(this.fighters[1].char.id, true);
         this.onEvent?.({ type: "matchEnd", winner: 1, wins: this.wins });
         return;
       }
@@ -1386,7 +1397,7 @@ export class FightEngine {
       this.message = winner === 0 ? "¡VICTORIA!" : "DERROTA";
       const victor = winner === 0 ? this.teams[0].find((f) => !f.eliminated) : this.teams[1].find((f) => !f.eliminated);
       this.messageSub = victor ? `${victor.char.name}: ${winLine(victor.char.id)}` : "El combate ha terminado.";
-      if (this.config.player2 === "cpu") {
+      if (this.config.player2 === "cpu" && !this.replayCommands) {
         recordCpuMatch(this.fighters[1].char.id, winner === 1);
       }
       this.onEvent?.({ type: "matchEnd", winner, wins: this.wins });

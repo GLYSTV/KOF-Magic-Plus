@@ -1,13 +1,27 @@
 import { defensesOf } from "./defenses";
 import { BromBrain } from "./brom/ai";
 import { BROM_ID } from "./brom/config";
-import { POWER_STOCK, noCommand } from "./types";
+import { LEFT_WALL, RIGHT_WALL, POWER_STOCK, noCommand } from "./types";
 import type { Command, Difficulty } from "./types";
 import type { Fighter } from "./fighter";
+import type { MoveDef } from "./characters";
+import { isNormal } from "./damage";
 
 type Intent = "approach" | "retreat" | "attack" | "sweep" | "block" | "jump" | "shoot" | "super" | "grab" | "idle" | "evade" | "parry";
 
-const NORMAL_MOVE_IDS = new Set(["jab", "hook", "kick", "heavyKick", "crouchJab", "sweep", "airPunch", "airKick", "overhead", "grab"]);
+/** Quick actions are selected only if their cost, stance and range permit them. */
+export function tacticalSpecials(self:Fighter, opp:Fighter, distance=Math.abs(opp.x-self.x), cancel=false){
+  return self.char.specials.map((move,index)=>({move,index})).filter(({move:m})=>{
+    if(m.cost>self.power || (m.grab && !opp.grounded) || (!self.grounded && m.stance!=="air") || (self.grounded&&m.stance==="air"))return false;
+    if(m.charge||m.rotation)return false; // directional charge commands are not simulated by the quick AI
+    if(m.kind==="projectile")return distance>=(m.grab?0:62);
+    const reach=(m.box?.xo??12)+(m.box?.w??65)+Math.max(0,m.lunge??0)*Math.min(.25,m.startup+m.active)+40;
+    return m.kind==="warp" ? distance<285 : distance<=reach+(cancel?15:0);
+  });
+}
+export function cpuReactionDelay(reaction:number){return .055+(1-Math.min(1,Math.max(0,reaction)))*.14;}
+function activeThreat(m:MoveDef|null, time:number){return !!m && time<m.startup+m.active;}
+
 
 type Style = "rushdown" | "zoner" | "grappler" | "counter" | "agile" | "balanced" | "boss";
 interface CombatProfile {
@@ -117,6 +131,10 @@ export class CpuBrain {
   private historicalWins = 0;
   private historicalLosses = 0;
   private lastBossStage = 0;
+  private observedSerial = -1;
+  private reactionWait = 0;
+  private threatPending = false;
+  private cancelSerial = -1;
 
   constructor(difficulty: Difficulty) {
     this.difficulty = difficulty;
@@ -142,6 +160,7 @@ export class CpuBrain {
     this.historicalWins = 0;
     this.historicalLosses = 0;
     this.lastBossStage = 0;
+    this.observedSerial=-1;this.reactionWait=0;this.threatPending=false;this.cancelSerial=-1;
   }
 
   decide(dt: number, self: Fighter, opp: Fighter): Command {
@@ -155,6 +174,7 @@ export class CpuBrain {
     if (this.loadedCharacter !== self.char.id) {
       const record = readRecord(self.char.id);
       this.loadedCharacter = self.char.id;
+      this.lastBossStage=0;this.observedSerial=-1;this.threatPending=false;this.cancelSerial=-1;
       this.historicalWins = record.wins;
       this.historicalLosses = record.losses;
     }
@@ -167,8 +187,9 @@ export class CpuBrain {
 
     // Learn a punish route: after a clean normal hit, sometimes cancel directly
     // into a character-specific special. This uses the engine's real cancel window.
-    if (self.connected && self.move && NORMAL_MOVE_IDS.has(self.move.id) && self.char.specials.length > 0 && self.power >= 20) {
-      const affordable = self.char.specials.map((move, index) => ({ move, index })).filter((entry) => entry.move.cost <= self.power);
+    if (self.connected && self.move && isNormal(self.move) && self.moveSerial !== this.cancelSerial && self.char.specials.length > 0 && self.power >= 20) {
+      this.cancelSerial=self.moveSerial;
+      const affordable = tacticalSpecials(self,opp,dist,true);
       if (affordable.length && Math.random() < 0.22 + profile.adaptation * 0.18) {
         const preferred = affordable.filter((entry) => dist > 150 ? entry.move.kind === "projectile" : entry.move.kind !== "projectile");
         const choices = preferred.length ? preferred : affordable;
@@ -183,10 +204,13 @@ export class CpuBrain {
     this.timer -= dt;
 
     const opponentMove = opp.move?.id ?? null;
-    const opponentStartedMove = opponentMove !== null && opponentMove !== this.lastOpponentMove;
+    const opponentStartedMove = opponentMove !== null && (opponentMove !== this.lastOpponentMove || opp.moveSerial!==this.observedSerial);
+    if(opponentStartedMove){this.observedSerial=opp.moveSerial;this.reacted=false;this.threatPending=true;this.reactionWait=cpuReactionDelay(diff.reaction);}
+    else this.reactionWait=Math.max(0,this.reactionWait-dt);
     if (opponentMove === null) {
       this.reacted = false;
       this.lastOpponentMove = null;
+      this.threatPending=false;
     } else if (opponentStartedMove) {
       this.opponentMoveRepeats = this.lastPatternMove === opponentMove
         ? this.opponentMoveRepeats + 1
@@ -201,8 +225,10 @@ export class CpuBrain {
     }
 
     // React to close attacks. Harder CPUs react more often, but never perfectly.
-    if (opponentStartedMove && dist < 205 && this.defensiveCooldown <= 0) {
-      const danger = opp.move !== null && opp.moveTime < opp.move.startup + opp.move.active;
+    if (this.threatPending && this.reactionWait<=0) {
+      this.threatPending=false;
+      const danger = activeThreat(opp.move,opp.moveTime);
+      if(dist<205 && this.defensiveCooldown<=0 && danger){
       // Repeated opponent habits become easier to read, but the CPU still makes mistakes.
       const patternBonus = Math.min(0.18, Math.max(0, this.opponentMoveRepeats - 1) * 0.06);
       const habitBonus = this.adaptationCooldown <= 0
@@ -218,10 +244,14 @@ export class CpuBrain {
         else if (dist < 105 && Math.random() < 0.48) this.set("evade", 0.32);
         else {
           this.set("block", 0.38 + Math.random() * 0.18);
-          if (this.opponentLowCount > this.opponentOverheadCount + 1) this.low = true;
+          if(opp.move?.level==="low")this.low=Math.random()<diff.reaction;
+          else if(opp.move?.level==="overhead")this.low=Math.random()>diff.reaction;
+          else if (this.opponentLowCount > this.opponentOverheadCount + 1) this.low = true;
           else if (this.opponentOverheadCount > this.opponentLowCount + 1) this.low = false;
         }
       }
+    }
+
     }
 
     // Punish recovery: an opponent who has just finished an attack is vulnerable.
@@ -242,7 +272,7 @@ export class CpuBrain {
         cmd.moveX = dist > 76 ? toward : 0;
         break;
       case "retreat":
-        cmd.moveX = away;
+        cmd.moveX = (self.x<LEFT_WALL+80&&away===-1)||(self.x>RIGHT_WALL-80&&away===1)?toward:away;
         break;
       case "block":
         cmd.moveX = away;
@@ -292,7 +322,12 @@ export class CpuBrain {
       case "shoot":
         if (!this.fired) {
           this.fired = true;
-          cmd.special = Math.floor(Math.random() * Math.max(1, self.char.specials.length));
+          const choices=tacticalSpecials(self,opp,dist);
+          if(choices.length){
+            const ranged=choices.filter(c=>c.move.kind==="projectile");
+            const pool=dist>155&&ranged.length?ranged:choices;
+            cmd.special=pool[Math.floor(Math.random()*pool.length)].index;
+          }else cmd.moveX=toward;
         }
         break;
       case "grab":

@@ -1,9 +1,7 @@
 import { audioContext, bus as channel } from "./audio";
+import { arenaScore } from "./stageMusic";
 /** Música y fanfarrias originales, sintetizadas en el momento: sin archivos ni descargas. */
 const KEY = "kof_music";
-const STEP = 60 / 108 / 4; // semicorchea a 108 BPM
-const BASS = [45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 44];
-const LEAD = [69, 0, 72, 0, 76, 74, 72, 0, 69, 0, 67, 0, 71, 0, 68, 0];
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 export function musicEnabled(): boolean {
@@ -22,6 +20,8 @@ export class ArcadeMusic {
   private shift = 0;
   private bus: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private readonly score;
+  constructor(stageId = "torneo") { this.score = arenaScore(stageId); }
 
   start() {
     if (this.timer || typeof window === "undefined") return;
@@ -65,14 +65,15 @@ export class ArcadeMusic {
   /** Música de victoria o de derrota. */
   ending(won: boolean) {
     this.stop();
-    const ctx = audioContext();
+    if (!musicEnabled() || !this.ctx) return;
+    const ctx = this.ctx;
     (won ? [60, 64, 67, 72, 67, 72, 76] : [57, 56, 53, 52, 45]).forEach((n, i) => this.tone(n, ctx.currentTime + i * (won ? 0.18 : 0.34), 0.5, "triangle", 0.2, channel("music")));
   }
 
   /** Fanfarria corta para "¡PELEA!" y "¡K.O.!". */
   stinger(ko: boolean) {
     const ctx = this.ctx;
-    if (!ctx) return;
+    if (!ctx || !musicEnabled()) return;
     const now = ctx.currentTime;
     (ko ? [57, 53, 45] : [57, 64, 69]).forEach((n, i) => this.tone(n, now + i * 0.11, i === 2 ? 0.55 : 0.12, "sawtooth", 0.16, channel("music")));
   }
@@ -85,6 +86,8 @@ export class ArcadeMusic {
   private schedule() {
     const ctx = this.ctx;
     const bus = this.bus;
+    const step = 60 / this.score.bpm / 4;
+    if (globalThis.document?.hidden) return;
     if (!ctx || !bus) return;
     // Si la pestaña estuvo dormida, no se acumulan notas atrasadas.
     if (this.next < ctx.currentTime) this.next = ctx.currentTime + 0.05;
@@ -92,12 +95,12 @@ export class ArcadeMusic {
       const i = this.step % 16;
       const bar = Math.floor(this.step / 16) % 8;
       const t = this.next;
-      if (i % 2 === 0) this.tone(BASS[i] + this.shift, t, STEP * 1.6, "triangle", 0.11, bus);
-      if (i % 4 === 0) this.kick(t, bus);
+      if (this.score.bass[i]) this.tone(this.score.bass[i] + this.shift, t, step * 1.6, "triangle", 0.11, bus);
+      if (this.score.rhythm.includes(i)) this.kick(t, bus);
       if (i === 4 || i === 12) this.noise(t, 0.12, 1800, 0.05, bus);
       if (i % 2 === 1) this.noise(t, 0.03, 7000, 0.02, bus);
-      if (bar >= 4 && LEAD[i]) this.tone(LEAD[i] + this.shift, t, STEP * 1.8, "sine", 0.06, bus);
-      this.next += STEP * this.tempo;
+      if (bar >= 2 && this.score.lead[i]) this.tone(this.score.lead[i] + this.shift, t, step * 1.8, this.score.voice, 0.05, bus);
+      this.next += step * this.tempo;
       this.step++;
     }
   }

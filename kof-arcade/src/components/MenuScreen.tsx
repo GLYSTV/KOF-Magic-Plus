@@ -9,6 +9,7 @@ import { getFighterStandings, getUnlockedSecretBosses } from "../game/championsh
 interface MenuScreenProps {
   onSelect: (mode: Mode) => void;
   onLan: () => void;
+  onCodex: () => void;
   championshipStats: ChampionshipStats;
 }
 
@@ -47,7 +48,7 @@ const OPTIONS: Array<{ mode: Mode; title: string; subtitle: string; primary?: bo
     primary: true,
   },
   { mode: "supervivencia", title: "Supervivencia", subtitle: "Rivales sin fin, cada uno más duro. ¿Hasta dónde llegas?" },
-  { mode: "duelo", title: "Duelo 2 contra 2", subtitle: "Dos luchadores por equipo con relevos tácticos" },
+  { mode: "duelo", title: "Duelo contra CPU", subtitle: "1 vs 1, 2 vs 2 o 3 vs 3" },
   { mode: "versus", title: "2 jugadores", subtitle: "Dos equipos de 3 en el mismo teclado" },
   { mode: "entrenamiento", title: "Entrenamiento", subtitle: "Practica combos y especiales con vida infinita" },
 ];
@@ -137,7 +138,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuScreenProps) {
+export default function MenuScreen({ onSelect, onLan, onCodex, championshipStats }: MenuScreenProps) {
   const [showHelp, setShowHelp] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
   const standings = getFighterStandings(championshipStats);
@@ -151,6 +152,7 @@ export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuS
       </header>
       <div className="mn-cols">
         <div className="mn-col">
+          <Item icon="rank" tone="gold" title="Crónicas de la Arena" subtitle="Historia · 6 capítulos con progreso local" onClick={()=>onSelect("historia")} />
           <Item icon="lan" tone="cyan" title="Multijugador Wi-Fi" subtitle="Dos teléfonos en la misma red · sin Internet" onClick={onLan} />
           {OPTIONS.slice(0, 3).map((o) => (
             <Item key={o.mode} icon={o.mode} tone={o.primary ? "red" : "blue"} title={o.title} subtitle={o.subtitle} onClick={() => onSelect(o.mode)} />
@@ -161,6 +163,7 @@ export default function MenuScreen({ onSelect, onLan, championshipStats }: MenuS
             <Item key={o.mode} icon={o.mode} tone="blue" title={o.title} subtitle={o.subtitle} onClick={() => onSelect(o.mode)} />
           ))}
           <Item icon="rank" tone="gold" title="Clasificación, récords y campeones" subtitle="Tabla de los 27 luchadores · títulos · jefes secretos" onClick={() => setShowRankings(true)} />
+          <Item icon="help" tone="gold" title="Galería y movimientos" subtitle="Retratos, poderes, comandos y perfiles" onClick={onCodex} />
           <Item icon="help" tone="blue" title="Cómo jugar" onClick={() => setShowHelp(true)} />
         </div>
       </div>

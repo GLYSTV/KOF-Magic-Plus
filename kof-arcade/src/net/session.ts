@@ -1,6 +1,6 @@
 /** Una sala: saludo, latido, ping y reparto de mensajes. El anfitrión es el jugador 1. */
 import { Lockstep } from "./lockstep";
-import { PROTOCOL, type NetMessage } from "./protocol";
+import { PROTOCOL, parseNetMessage, type NetMessage } from "./protocol";
 import { createTransport, type Transport } from "./transport";
 
 export type LinkStatus = "idle" | "waiting" | "connecting" | "connected" | "closed";
@@ -18,6 +18,7 @@ export class LanSession {
   private beat: ReturnType<typeof setInterval> | null = null;
   /** Pasos que llegan antes de que este teléfono termine de abrir el combate. */
   private early: NetMessage[] = [];
+  private lastPacket = 0;
 
   async host() {
     this.role = 0;
@@ -47,8 +48,12 @@ export class LanSession {
     this.ips = [];
     this.transport = createTransport({
       onOpen: () => {
+        this.lastPacket=Date.now();
         this.send({ t: "hello", v: PROTOCOL });
-        this.beat = setInterval(() => this.send({ t: "ping", at: Date.now() }), 1000);
+        this.beat = setInterval(() => {
+          if(Date.now()-this.lastPacket>30000){this.end("Sin respuesta del otro dispositivo. Vuelve a conectar.");return;}
+          this.send({ t: "ping", at: Date.now() });
+        }, 1000);
       },
       onData: (data) => this.receive(data),
       onClose: (reason) => this.end(reason),
@@ -57,24 +62,24 @@ export class LanSession {
   }
 
   private receive(data: string) {
-    let msg: NetMessage;
-    try {
-      msg = JSON.parse(data) as NetMessage;
-    } catch {
-      return;
-    }
+    const msg=parseNetMessage(data);
+    if(!msg)return;
+    if(this.status!=="connected"&&msg.t!=="hello"&&msg.t!=="bye")return;
+    this.lastPacket=Date.now();
     if (msg.t === "hello") {
       if (msg.v !== PROTOCOL) return this.end("Los dos teléfonos deben tener la misma versión de la APK");
       this.status = "connected";
       this.onChange();
     } else if (msg.t === "ping") this.send({ t: "pong", at: msg.at });
     else if (msg.t === "pong") {
-      this.pingMs = Date.now() - msg.at;
+      this.pingMs = Math.max(0, Math.min(30000, Date.now() - msg.at));
       this.onChange();
     } else if (msg.t === "bye") this.end("El otro jugador salió de la sala");
     else if (msg.t === "in" || msg.t === "hash") {
       if (this.lockstep && this.lockstep.match === msg.m) this.lockstep.receive(msg);
-      else this.early.push(msg);
+      else if(!this.lockstep || msg.m>this.lockstep.match) {
+        if(this.early.length<256)this.early.push(msg);
+      }
     } else this.onMessage(msg);
   }
 

@@ -1,3 +1,9 @@
+## Fases 90–103 | evolución de sistemas y preparación de lanzamiento
+
+Base F89. Ahora incluye **Crónicas de la Arena** (6 capítulos con progreso local), galería de luchadores, duelos CPU 1/2/3, entrenamiento configurable, repetición local, dificultad Extremo, siete temas de batalla, mejoras de movimiento/ambiente y protocolo LAN 13. El dragón de Aldric conserva 20 golpes (12 + 8).
+
+Ejecutar `npm ci` y `npm run check:release`. Para actualizar GitHub y preparar APK/AAB, consultar [guía de publicación](docs/PUBLICACION.md). No se ha verificado Android físico, firma de lanzamiento ni arte nuevo nativo 4K.
+
 # MAGIC BATTLE ARENA — Fase 89 · Dragón de 20 golpes
 
 Parche incremental **sobre Fase 88**. El Dragón de la Última Tormenta
