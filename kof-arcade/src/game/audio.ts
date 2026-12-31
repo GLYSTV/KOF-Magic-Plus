@@ -4,7 +4,8 @@ let ctx: AudioContext | null = null;
 const gains: Partial<Record<Channel, GainNode>> = {};
 
 export function volume(ch: Channel): number {
-  try { return Number(localStorage.getItem("vol_" + ch) ?? (ch === "music" ? 0.5 : 1)); } catch { return 1; }
+  const fallback=ch === "music" ? 0.5 : 1;
+  try {const raw=localStorage.getItem("vol_" + ch);const v=raw===null?fallback:Number(raw);return Number.isFinite(v)?Math.max(0,Math.min(1,v)):fallback;} catch { return fallback; }
 }
 export function audioContext(): AudioContext {
   if (!ctx) {
@@ -26,6 +27,8 @@ export function bus(ch: Channel): GainNode {
   return gains[ch]!;
 }
 export function setVolume(ch: Channel, v: number) {
-  bus(ch).gain.value = v;
+  if(!Number.isFinite(v))return;
+  v=Math.max(0,Math.min(1,v));
+  try{bus(ch).gain.value = v;}catch{/* Settings still persist on unsupported devices. */}
   try { localStorage.setItem("vol_" + ch, String(v)); } catch {}
 }

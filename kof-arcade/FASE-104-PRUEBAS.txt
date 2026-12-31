@@ -1,0 +1,21 @@
+MAGIC BATTLE ARENA — FASE 104 · INFORME DE PRUEBAS
+Base F103; pruebas ejecutadas en el entorno local (31/12/2026).
+
+RESULTADOS REALES
+- Validación estática: correcta.
+- npm run typecheck: correcto, sin errores TypeScript.
+- npm test: 21/21 suites generales aprobadas, incluida la nueva síntesis de esfuerzos y el mock de WebAudio. La primera ejecución detectó -0 en un extremo; se corrigió y repitió.
+- npm run build: correcto. Chunk JS mayor ~434 kB. Sin npm install ni dependencias nuevas.
+- npm run test:render: 9/9 suites Canvas aprobadas. Se repitió test-f63-render.mjs con una comprobación nueva F104: destello a pantalla completa omitido en modo reducido, píxeles RGBA reales, estado del luchador idéntico.
+- npm run test:http: correcto. HTML, JS, CSS, manifest, 20 escenarios byte a byte y recursos públicos servidos por Vite.
+- npm run test:offline: correcto en la versión final. 250 recursos compilados, 95.794.567 bytes, todos con SHA-256 válido. Se ejecutó el worker generado en VM Node con CacheStorage simulado, con bytes REALES de dist. Verificó shell, aislamiento por ruta, rechazo de respuesta alterada, reintento, caché completa y acceso sin red. Primera prueba detectó una variable duplicada en el worker; se corrigió y reconstruyó, y se repitieron HTTP/offline satisfactoriamente.
+- Sintetizador: 29 perfiles, 116 muestras no verbales únicas, deterministas, limitada amplitud (pico 0,76), extremos sin salto; WAV de muestra con 58 esfuerzos (ataque + especial para cada uno), 34 segundos. Mock WebAudio: orden de locutor, primer grito no descartado, limitación de repeticiones y cancelación de voces y fuentes de muestras. No es prueba de calidad auditiva en dispositivo.
+- Dragón Aldric: 20 impactos reales ambos lados, 12+8 con remate. Espadas 25 y Brom 26; regresiones previas y LAN siguen aprobadas. Sin cambios de lógica, control, daño ni estatura.
+- 20 arenas y salida Canvas 3840×2160 aprobadas; no se afirma arte nativo 4K.
+- F103: SSR de 6 pantallas, instalador LAN nativo en directorio simulado, replay, historia y entrenamiento también aprobados.
+
+LIMITACIONES
+- No hay navegador Chromium ejecutable ni SDK Android/Javac en este entorno. No se ejecutó un juego interactivo en Chrome, Wi-Fi real, prueba física táctil, ni APK/AAB firmado. La validación offline con VM no reemplaza una prueba real de Service Worker, cuota, actualizaciones, almacenamiento o dispositivo.
+- Sin redibujo completo de sprites/escenarios ni grabaciones de diálogo. Los esfuerzos son síntesis original con carácter artificial, con opción de regresar a los clips anteriores.
+- El modo reducido no elimina todos los efectos locales de poder ni certifica seguridad frente a fotosensibilidad.
+- No se publicó en GitHub o tienda. Derechos de recursos heredados, voces habladas, rendimiento real y firma comercial siguen pendientes.

@@ -22,8 +22,9 @@ export {preloadSprites} from "./src/game/sprite.ts";
 export {FightEngine} from "./src/game/engine.ts";
 export {CHARACTERS} from "./src/game/characters.ts";
 export {STAGES,DIFFICULTIES,WIDTH,HEIGHT} from "./src/game/types.ts";
-export {setQuality} from "./src/game/quality.ts";`,resolveDir:root},bundle:true,write:false,format:"esm",platform:"node",plugins:[{name:"assets",setup(b){b.onResolve({filter:/\.(webp|png|jpg|jpeg|mp3|ogg|wav)(\?inline)?$/},a=>({path:path.resolve(a.resolveDir,a.path.split("?")[0]),namespace:"f63"}));b.onLoad({filter:/.*/,namespace:"f63"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));}}]});
-const {drawAnimeStageGrade,drawAnimeContact,drawScene,preloadSprites,FightEngine,CHARACTERS,STAGES,DIFFICULTIES,WIDTH,HEIGHT,setVisualProfile,visualScale,setQuality}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+export {setQuality} from "./src/game/quality.ts";
+export {setReducedEffects} from "./src/game/comfort.ts";`,resolveDir:root},bundle:true,write:false,format:"esm",platform:"node",plugins:[{name:"assets",setup(b){b.onResolve({filter:/\.(webp|png|jpg|jpeg|mp3|ogg|wav)(\?inline)?$/},a=>({path:path.resolve(a.resolveDir,a.path.split("?")[0]),namespace:"f63"}));b.onLoad({filter:/.*/,namespace:"f63"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));}}]});
+const {drawAnimeStageGrade,drawAnimeContact,drawScene,preloadSprites,FightEngine,CHARACTERS,STAGES,DIFFICULTIES,WIDTH,HEIGHT,setVisualProfile,visualScale,setQuality,setReducedEffects}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 const data=(c)=>Buffer.from(c.getContext("2d").getImageData(0,0,c.width,c.height).data);
 const matrix=(g)=>Array.from([g.getTransform().a,g.getTransform().b,g.getTransform().c,g.getTransform().d,g.getTransform().e,g.getTransform().f]);
 const c=createCanvas(WIDTH,HEIGHT),g=c.getContext("2d");
@@ -78,3 +79,11 @@ assert.deepEqual(snapshot(),before);
 const preview=process.env.F63_PREVIEW;
 if(preview){fs.mkdirSync(preview,{recursive:true});fs.writeFileSync(path.join(preview,"clasico.png"),classic.toBuffer("image/png"));fs.writeFileSync(path.join(preview,"anime.png"),anime.toBuffer("image/png"));fs.writeFileSync(path.join(preview,"anime-4k.png"),uhd.toBuffer("image/png"));fs.writeFileSync(path.join(preview,"impacto-clasico.png"),hitClassic.toBuffer("image/png"));fs.writeFileSync(path.join(preview,"impacto-anime.png"),hitAnime.toBuffer("image/png"));}
 console.log("OK render completo clásico/anime/UHD, estado de luchadores idéntico; Canvas 3840×2160.");
+
+// F104: actual Canvas comparison; reduced mode suppresses fullscreen flash, not combat.
+e.effects.length=0;e.shake=0;e.flashTime=0;setReducedEffects(true);
+const calmBaseline=data(frame("classic"));
+e.flashTime=.5;e.flashColor="#ffffff";
+const calmFlash=data(frame("classic"));assert(calmBaseline.equals(calmFlash));
+setReducedEffects(false);const normalFlash=data(frame("classic"));assert(!normalFlash.equals(calmFlash));
+assert.deepEqual(snapshot(),before);console.log("OK F104: modo reducido, destello de pantalla omitido en Canvas RGBA real sin mutar luchadores.");

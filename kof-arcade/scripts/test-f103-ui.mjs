@@ -35,6 +35,6 @@ try{
  console.log("OK 6 pantallas React renderizadas a HTML, contenido y entradas de menú verificados.");
  `);
  const out=join(temp,"smoke.cjs");
- await build({entryPoints:[entry],bundle:true,platform:"node",format:"cjs",outfile:out,jsx:"automatic",banner:{js:"globalThis.Image=class {src='';complete=false;naturalWidth=0;};"},nodePaths:[resolve("node_modules")],loader:{".webp":"dataurl",".png":"dataurl",".gif":"dataurl",".mp3":"dataurl",".css":"empty",".jpg":"dataurl"}});
+ await build({entryPoints:[entry],bundle:true,platform:"node",format:"cjs",outfile:out,jsx:"automatic",define:{"import.meta.env.PROD":"false"},banner:{js:"globalThis.Image=class {src='';complete=false;naturalWidth=0;};"},nodePaths:[resolve("node_modules")],loader:{".webp":"dataurl",".png":"dataurl",".gif":"dataurl",".mp3":"dataurl",".css":"empty",".jpg":"dataurl"}});
  const result=spawnSync(process.execPath,[out],{encoding:"utf8",maxBuffer:1024*1024});assert.equal(result.status,0,result.stderr);console.log(result.stdout.trim());
 }finally{await rm(temp,{recursive:true,force:true});}

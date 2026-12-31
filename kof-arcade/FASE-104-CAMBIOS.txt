@@ -1,0 +1,29 @@
+MAGIC BATTLE ARENA — FASE 104
+Audio individual, confort visual y modo web sin conexión (base F103).
+
+1. VOCES Y MEZCLA
+- 29 perfiles de voz de combate originales (26 seleccionables + 3 formas de jefe).
+- 116 gritos NO VERBALES sintetizados mediante armónicos, resonancias, aspiración y evolución de tono (ataque, daño, especial y KO).
+- La síntesis es local, no usa modelos externos, no clona voces y no añade grabaciones. Las frases de presentación/victoria y los anuncios siguen usando los clips existentes.
+- Los gritos nuevos están activados por defecto; se puede regresar a los gritos anteriores desde Pausa.
+- Anuncios en orden de solicitud incluso si los clips cargan en orden distinto. Se limita la cantidad de fuentes simultáneas. Se cancelan voces retrasadas y fuentes de muestras al pausar, ocultar la página, entrar en repetición o cerrar el combate. Se validan los valores de volumen persistidos.
+
+2. CONFORT VISUAL Y TÁCTIL
+- Opción para reducir sacudidas de cámara, destello a pantalla completa, rayos iniciales de súper, iluminación de impacto del fondo, atmósfera animada nueva y ráfagas de combo.
+- Usa la preferencia de movimiento del sistema si no hay una elección guardada. No elimina todos los efectos luminosos de poderes, ni es garantía médica.
+- Cámara vuelve a posición inicial al montar un motor de combate nuevo. Mantiene zoom, altura de personajes y escenario.
+- Opción de vibración; se desactiva en modo reducido.
+
+3. WEB OFFLINE
+- El build genera un service worker versionado que inventaría recursos reales y exige tamaño y SHA-256 correctos. No se añade una copia de los 92 MB al ZIP incremental.
+- En la versión web HTTPS, se instala una caché inicial del menú y código. En el menú se ofrece descarga completa voluntaria con progreso y reintento.
+- Caché aislada por ruta del sitio, no intercepta otros dominios. Versiones antiguas se limpian cuando la nueva se activa sin forzar intercambio en medio de una partida.
+- Se requiere una primera conexión, espacio disponible y navegador compatible. Para actualizar, cerrar todas las pestañas del juego y volver a abrir con conexión; volver a descargar la nueva versión. El navegador puede desalojar almacenamiento.
+- Android Capacitor conserva recursos empaquetados: no registra este service worker. El modo LAN aún requiere conectividad local y compatibilidad nativa.
+
+4. COMBATE
+- Sin modificar motor de combate, movimientos, reglas, daño, estaturas, colisiones ni protocolo LAN 13.
+- Dragón de Aldric: 20 impactos reales, 12 ascenso y 8 descenso con remate. Corona de espadas 25; ataque de Brom 26, igual que F103.
+- Corrección textual: 26 luchadores seleccionables, no 27.
+
+INSTALACIÓN: extraer este ZIP encima de la Fase 103 en la raíz del repositorio de GitHub. Contiene sólo archivos nuevos o cambiados; no incluye node_modules, dist, APK, claves ni proyecto completo.

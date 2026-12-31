@@ -1,3 +1,4 @@
+import { reducedEffects } from "./comfort";
 import { getQuality } from "./quality";
 // Animación ambiental 2D sobre las imágenes originales de MAGIC BATTLE ARENA.
 // Coordenadas en el espacio fijo de pantalla 960x540, independientes de la física.
@@ -344,6 +345,7 @@ export function stageMotionStats(){
   return {bytes:W*H*8+active.patches.reduce((sum,p)=>sum+p.zone.w*p.zone.h*8,0),patches:active.patches.length};
 }
 export function stageMotionOverlay(id:string,img:HTMLImageElement,seconds:number):HTMLCanvasElement|undefined{
+  if(reducedEffects())return;
   if(!enabled||!isAnimatedStage(id)) return;
   const budget=stageMotionBudget();
   if(!active||active.id!==id||active.img!==img||active.budget!==budget.patches) active=prepare(id,img);

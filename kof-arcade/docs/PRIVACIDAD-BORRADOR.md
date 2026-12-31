@@ -13,3 +13,5 @@ En la versión de código inspeccionada no se añadieron servicios de publicidad
 El usuario puede borrar las preferencias y datos guardados mediante las herramientas de almacenamiento de su dispositivo o navegador; esa acción puede eliminar también el progreso del juego.
 
 Fecha de actualización: [fecha final de publicación].
+
+F104: en la versión web HTTPS, se usa CacheStorage para guardar los recursos estáticos del juego. La descarga completa se inicia por decisión del usuario. No se envían preferencias, estadísticas ni voz a servicios externos por esta función. El audio nuevo de esfuerzos de combate se sintetiza localmente sin grabar el micrófono. Borrar datos del sitio puede eliminar los recursos descargados y el progreso. El APK empaquetado no registra el service worker.

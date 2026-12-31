@@ -1,3 +1,4 @@
+import OfflinePanel from "./OfflinePanel";
 import { useState } from "react";
 import banner from "../assets/menu_banner.webp";
 import floor from "../assets/menu_floor.webp";
@@ -162,12 +163,13 @@ export default function MenuScreen({ onSelect, onLan, onCodex, championshipStats
           {OPTIONS.slice(3).map((o) => (
             <Item key={o.mode} icon={o.mode} tone="blue" title={o.title} subtitle={o.subtitle} onClick={() => onSelect(o.mode)} />
           ))}
-          <Item icon="rank" tone="gold" title="Clasificación, récords y campeones" subtitle="Tabla de los 27 luchadores · títulos · jefes secretos" onClick={() => setShowRankings(true)} />
+          <Item icon="rank" tone="gold" title="Clasificación, récords y campeones" subtitle="Tabla de los 26 luchadores · títulos · jefes secretos" onClick={() => setShowRankings(true)} />
           <Item icon="help" tone="gold" title="Galería y movimientos" subtitle="Retratos, poderes, comandos y perfiles" onClick={onCodex} />
           <Item icon="help" tone="blue" title="Cómo jugar" onClick={() => setShowHelp(true)} />
         </div>
       </div>
 
+      <OfflinePanel/>
       {showRankings && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/90 p-3 backdrop-blur-sm sm:p-6">
           <div className="mx-auto my-4 max-w-3xl rounded-2xl border border-amber-300/25 bg-zinc-950 p-4 text-left sm:p-6">
@@ -175,7 +177,7 @@ export default function MenuScreen({ onSelect, onLan, onCodex, championshipStats
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[['Puntos',championshipStats.points],['Victorias',championshipStats.wins],['Derrotas',championshipStats.losses],['Títulos',championshipStats.titles]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-white/5 p-3"><div className="text-2xl font-black text-amber-200">{value}</div><div className="text-xs uppercase text-slate-400">{label}</div></div>)}
             </div>
-            <h3 className="mt-6 font-black text-white">Clasificación individual · 27 luchadores</h3>
+            <h3 className="mt-6 font-black text-white">Clasificación individual · 26 luchadores</h3>
             <div className="mt-2 max-h-72 overflow-auto rounded-xl border border-white/10">
               <table className="w-full text-sm"><thead className="sticky top-0 bg-zinc-900 text-xs uppercase text-slate-400"><tr><th className="p-2 text-left"># / Luchador</th><th className="p-2">V</th><th className="p-2">D</th><th className="p-2">Pts</th></tr></thead><tbody>{standings.map((f,i)=><tr key={f.id} className="border-t border-white/5"><td className="p-2"><b className="mr-2 text-amber-300">{i+1}.</b>{f.name}</td><td className="p-2 text-center text-emerald-300">{f.wins}</td><td className="p-2 text-center text-rose-300">{f.losses}</td><td className="p-2 text-center font-bold">{f.points}</td></tr>)}</tbody></table>
             </div>

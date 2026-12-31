@@ -1,3 +1,4 @@
+import { EFFORT_RATE, originalEffortsEnabled, synthEffort, type Effort } from "./fighterVoice";
 import { makeCombatCue, getEnhancedSfxEnabled, type CombatCue } from "./combatCues";
 import { presentationOf } from "./rosterPresentation";
 import { BOSS, CHARACTERS } from "./characters";
@@ -67,6 +68,36 @@ type SoundKind = "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" |
 export class ArcadeSound {
   private context: AudioContext | null = null;
   private muted = false;
+  private disposed = false;
+  private generation = 0;
+  private pendingTimers = new Set<number>();
+  private sampledSources = new Set<AudioBufferSourceNode>();
+  private voiceSources = new Set<AudioBufferSourceNode>();
+  private efforts = new Map<string,AudioBuffer>();
+  private narration:Promise<void> = Promise.resolve();
+
+  private stopSources(){
+    this.generation++;
+    for(const id of this.pendingTimers)window.clearTimeout(id);
+    this.pendingTimers.clear();
+    for(const group of [this.sampledSources,this.voiceSources,this.cueSources]){
+      for(const src of group){try{src.stop();}catch{}}
+      group.clear();
+    }
+    this.free=0;
+    this.narration=Promise.resolve();
+  }
+  private canPlay(){return !this.muted&&!this.disposed&&!globalThis.document?.hidden;}
+  private bufferSource(ctx:AudioContext,b:AudioBuffer,channel:"voice"|"sfx",vol:number,rate=1,when=ctx.currentTime){
+    const group=channel==="voice"?this.voiceSources:this.sampledSources;
+    if(!this.canPlay()||ctx.state!=="running"||group.size>=(channel==="voice"?5:16))return false;
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=b;src.playbackRate.value=rate;g.gain.value=vol;
+    src.connect(g).connect(bus(channel));group.add(src);
+    src.onended=()=>{group.delete(src);src.disconnect();g.disconnect();};
+    src.start(when);return true;
+  }
+
 
   private buffers = new Map<Clip, Promise<AudioBuffer>>();
   private cueBuffers=new Map<string,AudioBuffer>();
@@ -74,7 +105,7 @@ export class ArcadeSound {
   private cueSources=new Set<AudioBufferSourceNode>();
   /** Original Foley, mixed only on the existing SFX bus. Bounded polyphony. */
   cue(kind:CombatCue,id:string,side=0,volume=1){
-    if(this.muted||!getEnhancedSfxEnabled())return;
+    if(!this.canPlay()||!getEnhancedSfxEnabled())return;
     try{
       const ctx=this.context??audioContext();
       if(ctx.state!=="running"||this.cueSources.size>=8)return;
@@ -98,8 +129,11 @@ export class ArcadeSound {
 
   private unlock = () => { if (this.context?.state === "suspended") void this.context.resume().catch(() => {}); };
 
+  private visibility = () => {if(globalThis.document?.hidden)this.stopSources();};
   constructor() {
-    void this.preload().catch(()=>{}); window.addEventListener("pointerdown", this.unlock); }
+    void this.preload().catch(()=>{}); window.addEventListener("pointerdown", this.unlock);
+    globalThis.document?.addEventListener("visibilitychange",this.visibility);
+  }
 
   private async preload() {
     const ctx = (this.context ??= audioContext());
@@ -114,37 +148,53 @@ export class ArcadeSound {
   private free = 0;
   private last = new Map<string, number>();
 
-  /** Anuncios en fila, sin pisarse. */
+  /** Orden estable aunque los MP3 terminen de cargar en distinto orden. */
   narrate(...names: Clip[]) {
-    if (this.muted) return;
-    const ctx = (this.context ??= audioContext());
-    for (const name of names) {
-      void this.buffers.get(name)?.then((b) => {
-        if (this.context !== ctx || this.muted) return;
-        const src = ctx.createBufferSource();
-        src.buffer = b;
-        src.connect(bus("voice"));
-        this.free = Math.max(this.free, ctx.currentTime);
-        src.start(this.free);
-        this.free += b.duration + 0.05;
-      }).catch(() => {});
-    }
+    if(!this.canPlay())return;
+    const generation=this.generation;
+    this.narration=this.narration.then(async()=>{
+      const ctx=this.context??=audioContext();
+      for(const name of names){
+        const b=await this.buffers.get(name)?.catch(()=>undefined);
+        if(generation!==this.generation||!this.canPlay())return;
+        if(!b)continue;
+        const when=Math.max(this.free,ctx.currentTime);
+        if(when-ctx.currentTime>3)continue; // do not queue obsolete announcements
+        if(this.bufferSource(ctx,b,"voice",1,1,when))this.free=when+b.duration+.05;
+      }
+    }).catch(()=>{});
   }
 
-  /** Voz de personaje: timbre propio y sin repetirse de más. */
+  /** Unique original efforts for combat; supplied speech clips for dialogue. */
   shout(id: string, line: "atk" | "hurt" | "spec" | "ko" | "win" | "cheer" | "intro", delay = 0) {
-    let sum = 0;
-    for (const c of id) sum = (sum * 31 + c.charCodeAt(0)) >>> 0;
-    const base = FEMALE.has(id) ? "s" : sum % 2 ? "a" : "k";
-    const now = performance.now();
-    if (now - (this.last.get(id + line) ?? 0) < 900) return;
-    this.last.set(id + line, now);
-    window.setTimeout(() => this.voice(`${base}_${line}` as Clip, base === "s" ? 1 : 0.9, base === "s" ? 0.94 + (sum % 16) / 100 : 0.8 + (sum % 45) / 100), delay);
+    if(!this.canPlay())return;
+    let sum=0;for(const c of id)sum=(sum*31+c.charCodeAt(0))>>>0;
+    const base=FEMALE.has(id)?"s":sum%2?"a":"k";
+    const now=performance.now(),key=id+":"+line;
+    if(now-(this.last.get(key)??-10000)<(line==="hurt"?720:900))return;
+    this.last.set(key,now);
+    const timer=window.setTimeout(()=>{
+      this.pendingTimers.delete(timer);
+      if(!this.canPlay())return;
+      if(originalEffortsEnabled()&&(line==="atk"||line==="hurt"||line==="spec"||line==="ko")){
+        try{
+          const ctx=this.context??=audioContext();
+          if(ctx.state!=="running")return;
+          const cacheKey=id+":"+line;
+          let b=this.efforts.get(cacheKey);
+          if(!b){const pcm=synthEffort(id,line as Effort);b=ctx.createBuffer(1,pcm.length,EFFORT_RATE);b.getChannelData(0).set(pcm);this.efforts.set(cacheKey,b);}
+          this.bufferSource(ctx,b,"voice",line==="spec"?.75:.57);
+          return;
+        }catch{/* supplied clips remain a fallback */}
+      }
+      this.voice(`${base}_${line}` as Clip,base==="s"?1:.9,base==="s"?.94+(sum%16)/100:.8+(sum%45)/100);
+    },Math.max(0,delay));
+    this.pendingTimers.add(timer);
   }
 
   /** Efectos cortos: barrido de tono. */
   fx(from: number, to: number, len: number, type: OscillatorType = "triangle", vol = 0.2) {
-    if (this.muted) return;
+    if (!this.canPlay()) return;
     const ctx = (this.context ??= audioContext());
     const t = ctx.currentTime;
     const o = ctx.createOscillator();
@@ -159,54 +209,33 @@ export class ArcadeSound {
     o.stop(t + len);
   }
 
-  /** Efecto grabado; cada golpe usa su propia fuente, así no se cortan entre sí. */
+  /** Efecto grabado: bounded sources, canceled if the battle ends. */
   sample(name: Clip, vol = 1) {
-    if (this.muted) return;
-    const ctx = (this.context ??= audioContext());
-    void this.buffers.get(name)?.then((b) => {
-      if (this.context !== ctx || this.muted) return;
-      const src = ctx.createBufferSource();
-      const g = ctx.createGain();
-      src.buffer = b;
-      src.playbackRate.value = 0.95 + Math.random() * 0.1;
-      g.gain.value = vol;
-      src.connect(g).connect(bus("sfx"));
-      src.start();
-    }).catch(() => {});
+    if(!this.canPlay())return;
+    try{
+      const ctx=this.context??=audioContext(),generation=this.generation;
+      void this.buffers.get(name)?.then(b=>{
+        if(generation!==this.generation||this.context!==ctx)return;
+        this.bufferSource(ctx,b,"sfx",vol,.95+Math.random()*.1);
+      }).catch(()=>{});
+    }catch{}
   }
 
-  setMuted(value: boolean) { this.muted = value; }
+  setMuted(value: boolean) {if(value&&!this.muted)this.stopSources();this.muted=value;}
 
-  /** Voz del locutor o quejido; `rate` cambia el tono. */
   voice(name: Clip, volume = 1, rate = 1) {
-    if (this.muted) return;
-    try {
-      this.context ??= audioContext();
-      const ctx = this.context;
-      void ctx.resume();
-      let buffer = this.buffers.get(name);
-      if (!buffer) {
-        buffer = fetch(CLIPS[name]).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d));
-        this.buffers.set(name, buffer);
-      }
-      void buffer.then((b) => {
-        if (ctx !== this.context || this.muted) return;
-        const src = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        src.buffer = b;
-        src.playbackRate.value = rate;
-        gain.gain.value = volume;
-        src.connect(gain).connect(bus("voice"));
-        src.start();
-      }).catch(() => {});
-    } catch {
-      // El audio es opcional.
-    }
+    if(!this.canPlay())return;
+    try{
+      const ctx=this.context??=audioContext(),generation=this.generation;
+      let buffer=this.buffers.get(name);
+      if(!buffer){buffer=fetch(CLIPS[name]).then(r=>{if(!r.ok)throw Error("audio unavailable");return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d));this.buffers.set(name,buffer);}
+      void buffer.then(b=>{if(generation===this.generation&&this.context===ctx)this.bufferSource(ctx,b,"voice",volume,rate);}).catch(()=>{});
+    }catch{}
   }
 
   /** Transformación (tono que sube) o lanzamiento de un poder (ráfaga). */
   magic(kind: "transform" | "power") {
-    if (this.muted) return;
+    if (!this.canPlay()) return;
     try {
       this.context ??= audioContext();
       const ctx = this.context;
@@ -260,7 +289,7 @@ export class ArcadeSound {
   }
 
   play(kind: SoundKind, characterId = "", strength = 0) {
-    if (this.muted || typeof window === "undefined") return;
+    if (!this.canPlay() || typeof window === "undefined") return;
     if(kind==="bromBlast"||kind==="eclipseBlast"){this.detonation(kind==="eclipseBlast");return;}
     if(kind==="aldricRoar"){
       this.fx(142,54,.66,"sawtooth",.11);this.fx(218,92,.42,"triangle",.07);this.fx(340,68,.32,"sawtooth",.065);
@@ -370,6 +399,8 @@ export class ArcadeSound {
 
   dispose() {
     window.removeEventListener("pointerdown", this.unlock);
+    globalThis.document?.removeEventListener("visibilitychange",this.visibility);
+    this.disposed=true;this.stopSources();this.efforts.clear();
     // El contexto pertenece a audio.ts: también lo usan música y voces.
     // No cerrarlo al salir de un combate o al remontar el componente.
     this.muted = true;

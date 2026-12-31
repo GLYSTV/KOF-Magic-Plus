@@ -21,3 +21,8 @@ El workflow Build Android APK de este parche ejecuta el chequeo de lanzamiento, 
 - Los temas nuevos y el rugido se sintetizan de forma original en el motor WebAudio, sin agregar grabaciones musicales externas. Voces originales nuevas, mezcla de estudio y tráiler siguen pendientes.
 - Capturas generadas con Canvas del motor sirven como evidencia gráfica, no como prueba de rendimiento ni de interacción táctil.
 - Revisar y publicar una política de privacidad definitiva con la identidad real del responsable, contacto y comportamiento verificado de la aplicación/distribución. No publicar el borrador sin revisar.
+
+## F104 — continuación sobre F103
+- Extraer F104 encima de F103; no sustituye las fases anteriores. El nuevo `check:release` incluye la verificación del service worker compilado. No se modificaron los YAML de CI de F103.
+- Los 116 esfuerzos de combate originales sintetizados son no verbales; no equivalen a grabaciones de actores ni a nuevas líneas habladas.
+- Web HTTPS: el juego puede guardar sus recursos de versión en CacheStorage tras una descarga explícita desde el menú. Requiere conexión inicial y almacenamiento suficiente. Probar instalación, actualización, recarga sin red y limpieza de caché en Chrome/Android e iOS compatibles; el APK no usa el service worker.

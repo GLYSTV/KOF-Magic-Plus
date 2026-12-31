@@ -1,3 +1,6 @@
+import { reducedEffects, setReducedEffects } from "../game/comfort";
+import { originalEffortsEnabled, setOriginalEffortsEnabled } from "../game/fighterVoice";
+import { storage } from "../game/storage";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { moveList } from "../game/characters";
@@ -142,6 +145,9 @@ export default function FightScreen({
   const [rosterArt,setRosterArt]=useState(getRosterArtEnabled);
   const [enhancedSfx,setEnhancedSfx]=useState(getEnhancedSfxEnabled);
   const [cinematic, setCinematic] = useState(getCinematicEnabled);
+  const [calm,setCalm]=useState(reducedEffects);
+  const [effortVoices,setEffortVoices]=useState(originalEffortsEnabled);
+  const [vibration,setVibration]=useState(storage.vibration.get);
   const [effects, setEffects] = useState(getQuality);
   const scale = visualScale(visual, isTouchDevice());
   const changeVisual = (value: VisualProfile) => {
@@ -177,6 +183,7 @@ export default function FightScreen({
     const sound = new ArcadeSound();
     engine.onSound = (kind, characterId, strength = 0) => {
       sound.play(kind, characterId, strength);
+      if(!storage.vibration.get()||reducedEffects())return;
       if ((kind === "bromBlast" || kind === "eclipseBlast") && "vibrate" in navigator) navigator.vibrate(kind === "bromBlast" ? [95, 35, 110, 35, 70] : [50, 25, 85]);
       if ((kind === "aldricSlam" || kind === "aldricSwords") && "vibrate" in navigator) navigator.vibrate(kind === "aldricSlam" ? [115, 30, 85] : [30, 20, 45]);
       if ((kind === "hit" || kind === "super") && "vibrate" in navigator) navigator.vibrate(kind === "super" && strength > 1 ? [45, 30, 90] : [18, 35, 70][strength] ?? 18);
@@ -212,7 +219,8 @@ export default function FightScreen({
       const rawDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       acc = Math.min(STEP * 8, acc + rawDt * 1.45);
       last = now;
-      if(replayingRef.current){acc=0;raf=requestAnimationFrame(frame);return;}
+      if(replayingRef.current){sound.setMuted(true);acc=0;raf=requestAnimationFrame(frame);return;}
+      sound.setMuted(engine.paused || document.hidden);
       // En red no se espera aquí, para no desincronizar a los dos jugadores.
       if (!ready && !lockstep) {
         acc = 0;
@@ -510,6 +518,18 @@ export default function FightScreen({
             <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
               <input type="checkbox" checked={enhancedSfx} onChange={event=>{const v=event.target.checked;setEnhancedSfxEnabled(v);setEnhancedSfx(v);}} className="h-4 w-4 accent-amber-400" />
               Sonidos de combate ampliados
+            </label>
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={effortVoices} onChange={e=>{setOriginalEffortsEnabled(e.target.checked);setEffortVoices(e.target.checked);}} className="h-4 w-4 accent-amber-400" />
+              Gritos sintetizados propios de cada luchador
+            </label>
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={calm} onChange={e=>{setReducedEffects(e.target.checked);setCalm(e.target.checked);}} className="h-4 w-4 accent-amber-400" />
+              Reducir sacudidas y destellos de pantalla
+            </label>
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={vibration} onChange={e=>{storage.vibration.set(e.target.checked);setVibration(e.target.checked);}} className="h-4 w-4 accent-amber-400" />
+              Vibración (sin efecto en modo reducido)
             </label>
             <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
               Calidad de efectos

@@ -13,7 +13,8 @@
     "test:visual": "node scripts/test-f63-render.mjs",
     "check": "node scripts/validate-project.mjs && npm run typecheck && npm test && npm run build",
     "test:http": "node scripts/test-f88-http.mjs",
-    "check:release": "npm run check && npm run test:render && npm run test:http"
+    "check:release": "npm run check && npm run test:render && npm run test:http && npm run test:offline",
+    "test:offline": "node scripts/test-f104-offline.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",

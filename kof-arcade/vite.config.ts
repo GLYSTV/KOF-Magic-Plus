@@ -1,3 +1,4 @@
+import { offlineBuild } from "./build/offline-build";
 import path from "path";
 import { fileURLToPath } from "url";
 import tailwindcss from "@tailwindcss/vite";
@@ -13,7 +14,7 @@ export default defineConfig({
   base: "./",
   // Las imágenes van como archivos aparte y se cargan cuando hacen falta.
   build: { assetsInlineLimit: 0 },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), offlineBuild()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

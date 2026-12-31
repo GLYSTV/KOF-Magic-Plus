@@ -1,3 +1,4 @@
+import { reducedEffects } from "./comfort";
 import { aldricPhaseLabel } from "./aldric/sequence";
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
@@ -17,6 +18,7 @@ type Ctx = CanvasRenderingContext2D;
 
 const lagHp = new WeakMap<Fighter, number>();
 let lastTime = 0;
+const seenEngines=new WeakSet<FightEngine>();
 
 const DISPLAY = "Impact, 'Arial Narrow Bold', 'Arial Black', sans-serif";
 const UI = "'Segoe UI', Roboto, Arial, sans-serif";
@@ -61,7 +63,7 @@ function postFX(ctx: Ctx, e: FightEngine, time: number) {
   if (e.phase === "fight" && !e.config.training) {
     const low = Math.min(...e.fighters.map((f) => f.hp / f.maxHp));
     if (low < 0.22 && low > 0) {
-      const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+      const pulse = reducedEffects()?0:0.5 + 0.5 * Math.sin(time * 5);
       const g = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, HEIGHT * 0.4, WIDTH / 2, HEIGHT / 2, WIDTH * 0.62);
       g.addColorStop(0, "rgba(140,0,0,0)");
       g.addColorStop(1, `rgba(150,0,0,${0.18 + 0.2 * pulse})`);
@@ -116,6 +118,7 @@ function drawShadows(ctx: Ctx, e: FightEngine) {
 }
 
 export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
+  if(!seenEngines.has(e)){seenEngines.add(e);camX=WIDTH/2;camLift=0;lastTime=time;}
   const dt = Math.min(0.05, Math.max(0, time - lastTime));
   lastTime = time;
 
@@ -124,7 +127,8 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   updateCamera(e, dt);
 
   ctx.save();
-  if (e.shake > 0.5) {
+  const calm=reducedEffects();
+  if (!calm && e.shake > 0.5) {
     const s = Math.min(e.shake * 0.6, 8);
     ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
   }
@@ -133,21 +137,21 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
   drawStageLighting(ctx,e.config.stage);
-  drawStageAtmosphere(ctx,e.config.stage,time,(camX-WIDTH/2)*camZoom,stageMotionEnabled()&&cinematicEnabled());
+  drawStageAtmosphere(ctx,e.config.stage,time,(camX-WIDTH/2)*camZoom,!calm&&stageMotionEnabled()&&cinematicEnabled());
 
   // Piso mate: sin reflejo invertido de los luchadores.
 
   // Capa 1: escenario (atenuado como mucho un 20%) y destello, sin teñir a nadie.
   drawStageDim(ctx, e);
-  if(cinematicEnabled())drawStageImpactLight(ctx,e.config.stage,e.effects);
-  if (e.flashTime > 0) {
+  if(!calm&&cinematicEnabled())drawStageImpactLight(ctx,e.config.stage,e.effects);
+  if (!calm && e.flashTime > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(0.16, e.flashTime * 0.5);
     ctx.fillStyle = e.flashColor;
     ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     ctx.restore();
   }
-  drawPowerBurst(ctx, e, time);
+  if(!calm)drawPowerBurst(ctx, e, time);
   // Capa 2: auras, criaturas y explosiones DETRÁS.
   drawBackFx(ctx, e, time);
   ctx.save();
@@ -177,7 +181,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.restore();
 
   postFX(ctx, e, time);
-  drawComboRush(ctx, e, time);
+  if(!calm)drawComboRush(ctx, e, time);
   if(e.phase==="fight" && !e.aldricSequence && !e.bromDesperation && e.comboShow.every(x=>x<=0)) drawTransformationPortraits(ctx,e.fighters);
   drawHUD(ctx, e, dt);
   drawPowerTitle(ctx, e);
