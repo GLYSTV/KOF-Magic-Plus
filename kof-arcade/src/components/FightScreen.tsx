@@ -219,7 +219,7 @@ export default function FightScreen({
     const bossAudio=createBossPhaseAudio(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
-    const combat = createCombatAudio(sound,false);
+    const combat = createCombatAudio(sound);
     const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
       const rawMs=now-last;
