@@ -1,0 +1,46 @@
+MAGIC BATTLE ARENA F132 — pruebas reales, 31 dic 2026
+Linux y Node v24.24.0.
+Ejecución: npm run check:release. Revisión visual durante la ejecución
+detectó cuatro poses con escudos dibujados en las hojas; se corrigieron
+los cuadros. Se repitieron en fuente final las suites Canvas anteriores
+a esa corrección (F57,58,59,61,63,64,72), además de F132 y build de Vite.
+Las 26 suites generales pasaron; el cambio posterior es selección de
+cuadro exclusivamente de render. Las pruebas F61/F89 verifican 20 contactos
+del dragón (12+8) en ambos lados, 25 espadas y los 26 de Brom (F59/F62).
+No se modificó el contenido de estas secuencias.
+
+F132 Canvas real (@napi-rs/canvas):
+- 116 guardias de 29 identidades × 2 lados × 2 alturas. Pivote sin
+  cambio de Y; contexto gráfico y estado restaurados. Cuatro cuadros
+  corregidos verificados directamente. Clásico/reducido/capturas excluidos.
+- 99 defensas de catálogo (33 barreras/contraataques × 3 calidades).
+  Límites locales, estado y transparencia, caducidad y repetibilidad.
+- 180 colisiones del motor (29 × dos lados × 3 normales/bloqueos,
+  más 6 parry/barrera/contra). Centro exacto de intersección,
+  golpe bajo frente al alto, dirección, tipo, límite, fecha de expiración,
+  hash y contexto intactos; las tres calidades. Un proyectil adicional
+  confirmado y un fallo que no genera metadato.
+- Precarga de extremidades con calidad adecuada, invalidación de superficies
+  al cambiar calidad, liberación al cerrar combate.
+- Una entrada real A produjo un golpe, escena UHD Canvas 3840×2160,
+  estado intacto. Galería de guardias de los 29 y captura UHD inspeccionadas.
+  Capturas de prueba no incluidas dentro del ZIP incremental.
+
+Android: cap add android, configure-android-version 132 y cap sync android
+en directorio temporal COPIANDO la distribución final. 251 archivos de
+dist coinciden por SHA-256; dos archivos Cordova adicionales normales.
+com.glystv.kofarcade / 1.0.132 / versionCode 132 verificados.
+Sin SDK, APK/AAB, pruebas de pantalla táctil ni teléfono físico.
+No se midió FPS de Android ni se evaluó audio en dispositivo.
+La salida de render UHD no significa que el atlas sea nativo 4K.
+Aura, riesgos/choques de disparos, escenas reales de captura y otros
+efectos preexistentes siguen su ruta anterior si no tienen metadatos F130.
+
+Resultado final: npm run check:release terminó con código 0.
+26/26 suites generales + 16/16 de Canvas = 42/42.
+Validación estática, TypeScript, compilaciones Vite inicial y final:
+correctas. Regresiones Canvas F57–F72 repetidas sobre el cuadro corregido.
+HTTP final: HTML, JS/CSS, 20 escenarios, sprites y poderes, correctos.
+Offline VM: 250 recursos, 95.841.554 bytes, SHA-256, rechazo del recurso
+corrupto, reanudación de descarga, activación y acceso sin conexión.
+La prueba de Service Worker en VM no sustituye un navegador/dispositivo.

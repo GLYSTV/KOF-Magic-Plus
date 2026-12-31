@@ -1,0 +1,45 @@
+MAGIC BATTLE ARENA — F129–132 / versión 1.0.132
+Aplicar sobre F128 (commit 602d9b3); extraer las rutas kof-arcade/... en
+la raíz del repositorio. No reemplazar todo el proyecto.
+
+F129 — Guardia con apoyo anclado. Inclinación horizontal (x'=x+s*y,
+y'=y) desde el punto de apoyo, sin rotación ni traslación de todo el cuerpo
+en las guardias admitidas. Diferencia bloqueo alto/bajo, retroceso según
+blockStun real, barrera, contra y ventana de parry. 26 luchadores y 3 jefes.
+Se mantienen fotogramas, arte, cajas, estatura y posturas compuestas.
+Excluye captura, caída, KO, aire, aturdimiento, hielo y presentación.
+Ryn, Titán Esmeralda, Caballero de la Luz y Ángel de Luz usan cuadros
+de sus propias hojas sin el escudo mágico dibujado en la guardia física.
+
+F130 — Impactos de colisión: resolveHits conserva el centro de la
+intersección real hitbox/hurtbox como metadato de presentación. El motor
+no lee ese metadato para ninguna decisión. Funciona en ataques físicos
+y proyectiles, simultáneos y desde ambas direcciones. El golpe bajo
+aparece abajo, no a altura fija de pecho. Tinta, núcleo cel, aros abiertos,
+chispas direccionales y acento elemental; distinguimos impacto, bloqueo,
+barrera, parry y contraataque. El nuevo efecto sustituye las capas
+genéricas correspondientes en modo cinemático (no genera un segundo
+impacto). La explosión de fondo de los especiales y efectos dedicados
+de Aldric/Brom se mantienen. Las colisiones no etiquetadas (peligros,
+choques de disparos, daño de rebote, etc.) usan su ruta anterior.
+
+F131 — Protección especial: borde frontal segmentado en color propio,
+distinción de barrera y parada; sin cubrir el cuerpo con otra burbuja.
+La altura baja acompaña la guardia agachada, el estado viene de defTime
+o parryWindow. 3/5/7 segmentos de detalle según calidad. Aura posterior
+más discreta; las técnicas conservan sus propiedades reales.
+No se agrega efecto que simule defensa activa cuando no existe.
+
+F132 — Coherencia de poses compuestas: precarga las superficies de piernas
+y guardias que usan la articulación del propio atlas; invalida las
+superficies previamente coloreadas al cambiar la calidad para evitar
+tonos discordantes. Libera las superficies al liberar sprites. Mantiene
+el acabado elegido, sin duplicar atlas completos. Android 1.0.132/code 132.
+
+El modo clásico y efectos reducidos omiten las nuevas deformaciones y
+efectos, conservando la ruta gráfica anterior salvo la corrección de los
+cuatro fotogramas físicos. Sin cambios a controles, IA, red, catálogos,
+reglas de ataque, fórmulas de daño, física, alturas ni recursos sonoros.
+Dragón 20 (12+8), Espadas 25, Juicio Brom 26. Las secuencias no se tocaron.
+No es redibujo nativo 4K: los atlas originales tienen resoluciones distintas;
+Ultra HD es el tamaño de render. Se mantienen las ilustraciones originales.

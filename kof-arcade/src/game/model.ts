@@ -1,3 +1,4 @@
+import { defenseShear } from "./defenseArt";
 import { bossCombatActing, bossActingPose, type BossActing } from "./bossCombatActing";
 import { bossArtProfile, drawBossHelm, drawBossSegment, drawBossJoint, drawBossCuirass, drawBossShoulder, drawBossSword, drawBossPresence, drawBossCapeEmblem, drawBossBoot, drawBossGauntlet, drawBossBelt } from "./bossArt";
 import { ceremonyShear, ceremonialRigPose, type RoundActing } from "./roundActing";
@@ -1047,8 +1048,9 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   const stature=statureFactor(f.char);
   ctx.scale(f.facing*stature, stature);
   if(!reflection&&f.char.boss){
-    if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,t);
-    if(!acting&&cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
+    const brace=acting?null:defenseShear(f);
+    if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else applyPoseLean(ctx,f,t);
+    if(brace===null&&!acting&&cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
       const a=attackActing(f.char.id,f.move,f.moveTime);ctx.translate(a.offset*.7,0);
     }
   }

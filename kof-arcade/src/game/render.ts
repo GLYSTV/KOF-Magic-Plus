@@ -1,3 +1,4 @@
+import { drawContactArt } from "./contactArt";
 import { drawProjectileArt, drawProjectileCore } from "./projectileArt";
 import { drawStageDepth } from "./stageDepth";
 import { roundActing, type RoundActing } from "./roundActing";
@@ -185,11 +186,11 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     if(drawProjectileCore(ctx,p,e.fighters[p.owner]))continue;
     if(p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake"))drawProjectile(ctx,p,time);
   }
-  for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
+  for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") {if(!drawContactArt(ctx,fx))drawEffect(ctx,fx);}
   drawStageForeground(ctx, e.config.stage, time);
   drawFrontFx(ctx, e, time);
   // Destello localizado DELANTE de cada contacto, sin cubrir los cuerpos.
-  for (const fx of e.effects) if (fx.kind === "hit" && fx.t < .16) drawContact(ctx, fx);
+  for (const fx of e.effects) if (fx.kind === "hit" && !drawContactArt(ctx,fx) && fx.t < .16) drawContact(ctx, fx);
   for (const p of e.popups) drawPopup(ctx, p);
   ctx.restore();
 

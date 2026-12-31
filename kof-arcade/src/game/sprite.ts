@@ -1,3 +1,5 @@
+import { defenseShear } from "./defenseArt";
+import { anchoredStrike, strikeShear } from "./strikeArt";
 import { gaitFrame, gaitPhase } from "./locomotionArt";
 import { releaseBossPartCache } from "./bossArtCache";
 import { ceremonyFrame, ceremonyShear, type RoundActing } from "./roundActing";
@@ -10,7 +12,7 @@ import { spriteSampling } from "./animeVisual";
 import { fighterArt, releaseFighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
-import { drawArticulatedKick, hasArticulatedKick, guardArtwork, releaseLimbPoses } from "./limbPose";
+import { drawArticulatedKick, hasArticulatedKick, guardArtwork, releaseLimbPoses, prepareLimbPoses } from "./limbPose";
 import { cleanFrame, releaseCleanFrames } from "./frameCleanup";
 import { statureFactor } from "./stature";
 import { preloadBromAssets, prepareBromArt, drawBromSprite, releaseBromAssets } from "./brom/sprites";
@@ -80,6 +82,8 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
           if ((id===ALDRIC_ID&&getQuality()!=="low")||common&&(id===ALDRIC_ID||isRosterArtId(id))) fighterArt(id, cut);
           if (i % 3 === 2) await pausa();
         }
+        if(token!==preparation)return;
+        if(atlas===sheet)prepareLimbPoses(id,img,sheet.frames[sheet.idle??0]);
       }
     }
     if(token!==preparation)return;
@@ -94,9 +98,9 @@ const downAt = new WeakMap<Fighter, number>();
 // Poses de preparación/guardia física de las hojas originales. Los cuadros
 // 30 y 31 de varios personajes son escudos mágicos, NO una guardia normal.
 const PHYSICAL_GUARD: Record<string,number> = {
-  f1:30,f3:31,f4:30,f5:30,f6:30,f8:30,f9:1,f11:30,f12:30,
-  f13:30,f14:1,f15:30,f16:30,f17:30,f18:30,f19:1,f20:1,
-  f21:30,f22:1,f23:1,f24:1,f25:1,f26:30,f30:30,f31:30
+  f1:30,f3:31,f4:30,f5:30,f6:1,f8:1,f9:1,f11:30,f12:30,
+  f13:30,f14:1,f15:30,f16:30,f17:30,f18:1,f19:1,f20:1,
+  f21:30,f22:1,f23:1,f24:1,f25:1,f26:40,f30:30,f31:30
 };
 // Estas hojas usan un salto, un ataque o una rodilla alzada en el slot 20.
 // Para agacharse sin atacar se usa la pose neutral y una cadera más baja.
@@ -246,6 +250,8 @@ export function drawSprite(
   // en vez de usar el multiplicador de la transformación antigua.
   const scale=isEx?standingH/bh:(acting&&acting.kind!=="defeat"||f.move?.button==="super"?Math.min(nominal,standingH/bh):nominal);
   const drawW=bw*scale, drawH=bh*scale;
+  const planted=!acting&&!reflection&&anchoredStrike(f);
+  const brace=!acting&&!reflection?defenseShear(f):null;
   const lowPose=!acting&&f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
   const syntheticLow=lowPose&&(guardPose(f)||NEUTRAL_CROUCH.has(f.char.id))&&!f.move;
   const lowAttack=cinematicEnabled()&&isRosterArtId(f.char.id)&&lowPose&&f.move?.stance==="crouch"&&f.move.button!=="super";
@@ -258,7 +264,7 @@ export function drawSprite(
   const forward = Math.sign(f.vx) * f.facing;
   const step = Math.sin(cinematicEnabled()&&!reducedEffects()?gaitPhase(f)*Math.PI*2:time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
-  if(acting){rot=0;}
+  if(acting||brace!==null){rot=0;}
   else if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
   else if(f.aldricCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.105);dx=f.aldricRecoil*8*recoil;rot=(f.grounded?0:-.15)+f.aldricRecoil*.16*recoil;}
   else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
@@ -276,7 +282,7 @@ export function drawSprite(
     // Solo desplazamiento/inclinación: jamás aumentar la talla.
     const identity=cinematicEnabled()?motionProfile(f.char.id):null;
     if(identity&&!f.bromCaught&&!f.aldricCaught&&!f.bromCinematicPose&&!reducedEffects()){
-      dx=attackActing(f.char.id,m,t).offset;rot=0;
+      dx=planted?0:attackActing(f.char.id,m,t).offset;rot=0;
     }else if(identity){dx=0;rot=0;}else {
     const weight=1;
     if(t<m.startup){
@@ -322,7 +328,7 @@ export function drawSprite(
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
   ctx.translate(dx, dy);
-  if (!reflection) {if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,time);}
+  if (!reflection) {if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,drawH),1,0,0);else applyPoseLean(ctx,f,time);}
   if (!acting&&f.roll > 0) {
     ctx.translate(0, -drawH * 0.45);
     ctx.rotate(rot);

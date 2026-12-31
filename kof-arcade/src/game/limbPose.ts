@@ -1,3 +1,4 @@
+import { getQuality, type Quality } from "./quality";
 import type { Fighter } from "./fighter";
 import { cinematicEnabled } from "./cinematicVisual";
 import { fighterArt, fighterArtEnabled } from "./animeFighterArt";
@@ -18,12 +19,18 @@ const LEGS:Record<string,Leg>={
 };
 type Rig={body:HTMLCanvasElement;leg:HTMLCanvasElement;hip:[number,number]};
 const rigs=new Map<string,Rig>();
+let rigQuality:Quality|undefined;
+function rigKey(id:string){
+  const q=getQuality();
+  if(q!==rigQuality){releaseLimbPoses();rigQuality=q;}
+  return id+":"+Number(fighterArtEnabled(id));
+}
 function trace(g:CanvasRenderingContext2D,p:number[]){
   g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();
 }
 function getRig(id:string,img:HTMLImageElement,rect:[number,number,number,number]):Rig|undefined{
   const data=LEGS[id];if(!data||typeof document==="undefined")return;
-  const key=id+":"+Number(fighterArtEnabled(id));const previous=rigs.get(key);if(previous)return previous;
+  const key=rigKey(id);const previous=rigs.get(key);if(previous)return previous;
   try{
     const [x,y,w,h]=rect,cut=cleanFrame(img,x,y,w,h);
     const body=document.createElement("canvas"),leg=document.createElement("canvas");
@@ -84,7 +91,7 @@ const ARMS:Record<string,Arm[]>={
 const guardRigs=new Map<string,HTMLCanvasElement>();
 export function guardArtwork(id:string,img:HTMLImageElement,rect:[number,number,number,number]):HTMLCanvasElement|undefined{
   const arms=ARMS[id];if(!arms||typeof document==="undefined")return;
-  const key=id+":"+Number(fighterArtEnabled(id));const previous=guardRigs.get(key);if(previous)return previous;
+  const key=rigKey(id);const previous=guardRigs.get(key);if(previous)return previous;
   try{
     const [x,y,w,h]=rect,cut=cleanFrame(img,x,y,w,h),body=document.createElement("canvas");
     body.width=w;body.height=h;const g=body.getContext("2d");if(!g)return;
@@ -103,5 +110,10 @@ export function guardArtwork(id:string,img:HTMLImageElement,rect:[number,number,
   }catch{return;}
 }
 
-export function releaseLimbPoses(){rigs.clear();guardRigs.clear();}
+// Warm the original limb surfaces before the first physical guard or kick.
+export function prepareLimbPoses(id:string,img:HTMLImageElement,rect:[number,number,number,number]){
+  if(LEGS[id])getRig(id,img,rect);
+  if(ARMS[id])guardArtwork(id,img,rect);
+}
+export function releaseLimbPoses(){rigs.clear();guardRigs.clear();rigQuality=undefined;}
 export function limbPoseStats(){return {legs:rigs.size,guards:guardRigs.size};}

@@ -1,3 +1,6 @@
+import { contactArtActive, drawContactArt } from "./contactArt";
+import { drawDefenseArt, activeDefenseArt } from "./defenseArt";
+import { drawTransformationSeal } from "./transformationArt";
 import { projectileArtActive } from "./projectileArt";
 import { reducedEffects } from "./comfort";
 import { cinematicEnabled, visualBudget } from "./cinematicVisual";
@@ -346,13 +349,14 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     const [c, core] = colors(style, f.char.palette.glow);
     const rival = e.fighters[1 - idx];
     const ult = ultimatePhase(f);
+    const seal=drawTransformationSeal(ctx,f);
 
     if (f.char.id === BROM_ID) {
       const m=f.move;
       if (f.transTime>0) {
         aura(ctx,f,"sombra",.58,reducedEffects()?0:t,.62);
         groundRing(ctx,f.x,49+(reducedEffects()?0:Math.sin(t*8)*5),"#c12afa",3,.63);
-        if(!reducedEffects()&&f.transTime>11.3) drawBromFx(ctx,"rayo",f.x,f.y-72,130,164,.5);
+        if(!seal&&!reducedEffects()&&f.transTime>11.3) drawBromFx(ctx,"rayo",f.x,f.y-72,130,164,.5);
       }
       if(m?.id===BROM_MOVES.rupture && f.bromRuptureX!==null && f.moveTime<m.startup) {
         groundRing(ctx,f.bromRuptureX,37+10*clamp(f.moveTime/m.startup),"#d946ef",2,.8);
@@ -377,7 +381,7 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
 
     if (f.transTime > 0) {
       const age = 12 - f.transTime; // segundos desde la transformación
-      if (!reducedEffects()&&age < 1.2) {
+      if (!seal&&!reducedEffects()&&age < 1.2) {
         const k = age / 1.2;
         backdrop(ctx, style, f.x, f.char.palette.glow, k * 1.6, clamp((1 - k) * 2), t, 0.9);
         for (let i = 0; i < 3; i++) groundRing(ctx, f.x, 30 + clamp(k * 1.5 - i * 0.2) * 260, core, 6, 0.9 - k);
@@ -1046,7 +1050,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
           glowLine(ctx,pts,"#ff3159","#f5c7ff",3,.73);
         }
       }
-      if(f.defense?.type==="shield"||f.defense?.type==="counter"){
+      if(!drawDefenseArt(ctx,f)&&(f.defense?.type==="shield"||f.defense?.type==="counter")){
         const pts:number[]=[];
         for(let i=-5;i<=5;i++)pts.push(f.x+f.facing*(12+Math.cos(i*.25)*39),f.y-68+Math.sin(i*.25)*66);
         glowLine(ctx,pts,f.defense.color,"#ffd4fa",2.5,.66);
@@ -1097,7 +1101,7 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
 
     // Barrera: solo el borde delantero.
     const d = f.defense;
-    if (d && (d.type === "shield" || d.type === "counter")) {
+    if (!drawDefenseArt(ctx,f) && d && (d.type === "shield" || d.type === "counter")) {
       const pts: number[] = [];
       for (let s = -6; s <= 6; s++) pts.push(f.x + f.facing * (8 + Math.cos(s * 0.23) * 52), f.y - 78 + Math.sin(s * 0.23) * 82);
       glowLine(ctx, pts, d.color, "#ffffff", 3, 0.7);
@@ -1115,7 +1119,8 @@ export function drawFrontFx(ctx: Ctx, e: FightEngine, t: number) {
   }
   for (const fx of e.effects) {
     if(fx.kind==="aldricContact"){aldricContactFx(ctx,fx);continue;}
-    if (fx.kind === "hit" || fx.kind === "max") impact(ctx, fx);
+    if (fx.kind === "max" && drawContactArt(ctx,fx)) continue;
+    if ((fx.kind === "hit" || fx.kind === "max")&&!contactArtActive(fx)) impact(ctx, fx);
     if(fx.kind==="bromBlast"||fx.kind==="bromEclipse"){
       const k=clamp(fx.t/(fx.kind==="bromBlast"?1.45:1.18)),fade=1-k;
       for(let i=0;i<many(14);i++){
@@ -1157,7 +1162,7 @@ function defenseBack(ctx: Ctx, f: Fighter, t: number) {
   const d = f.defense;
   if (!d) return;
   const q = clamp(1 - f.defTime / Math.max(0.05, d.duration));
-  if (d.type === "shield" || d.type === "counter") halo(ctx, f.x + f.facing * 8, f.y - 78, 80, 120, d.color, 0.35 + 0.08 * Math.sin(t * 20));
+  if (d.type === "shield" || d.type === "counter") halo(ctx, f.x + f.facing * 8, f.y - 78, 80, 120, d.color, activeDefenseArt(f)?.20:0.35 + 0.08 * Math.sin(t * 20));
   else if (d.type === "repel") {
     for (let i = 0; i < 3; i++) {
       const k = clamp(q * 1.6 - i * 0.2);

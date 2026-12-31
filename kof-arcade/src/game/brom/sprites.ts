@@ -1,3 +1,5 @@
+import { defenseShear } from "../defenseArt";
+import { anchoredStrike, strikeShear } from "../strikeArt";
 import { gaitFrame } from "../locomotionArt";
 import { ceremonyShear, type RoundActing } from "../roundActing";
 import { attackActing } from "../actionMotion";
@@ -222,16 +224,18 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   const {im, sx, sy, sw, sh, frame} = selected;
   const scale=.305*(state.scale??1);
   const w=720*scale,h=600*scale;
+  const planted=!acting&&!reflection&&!state.guard&&anchoredStrike(f);
+  const brace=!acting&&!reflection&&state.guard?defenseShear(f):null;
   if(!reflection){
     const air=Math.max(0,GROUND_Y-f.y);
     ctx.save();ctx.fillStyle=`rgba(0,0,0,${Math.max(.12,.42-air*.002)})`;
     ctx.beginPath();ctx.ellipse(f.x,GROUND_Y+2,Math.max(19,42-air*.12),7,0,0,Math.PI*2);ctx.fill();ctx.restore();
   }
   ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
-  ctx.translate(state.dx??0,0);
-  if(!acting&&!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
-  if (!reflection){if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,time);}
-  if(state.angle){
+  ctx.translate(planted||brace!==null?0:state.dx??0,0);
+  if(!planted&&!acting&&!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
+  if (!reflection){if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,h),1,0,0);else applyPoseLean(ctx,f,time);}
+  if(state.angle&&!planted&&brace===null){
     // Mantiene el centro de una caída/rodada cerca del suelo.
     if(f.ko||f.downTimer>0||f.roll>0){ctx.translate(0,-25);ctx.rotate(state.angle);ctx.translate(0,25);}
     else ctx.rotate(state.angle);

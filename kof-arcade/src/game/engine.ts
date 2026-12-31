@@ -10,7 +10,7 @@ import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
 import { dummyCommand, type DummyMode } from "./training";
 import { BOSS, CHARACTERS } from "./characters";
-import { Fighter, Projectile, overlaps } from "./fighter";
+import { Fighter, Projectile, overlaps, type Rect } from "./fighter";
 import type { InputSource } from "./input";
 import { CAM_ZOOM, GROUND_Y, LEFT_WALL, RIGHT_WALL, ROUND_TIME, WIDTH, noCommand } from "./types";
 import type { Command, Difficulty, StageDef } from "./types";
@@ -31,7 +31,19 @@ export interface MatchConfig {
 
 export type Phase = "intro" | "fight" | "ko" | "end";
 
+/** Render-only metadata from the actual overlap, never consulted by gameplay. */
+export type ContactPoint = {x:number;y:number};
+export type ContactMark = ContactPoint & { type:"strike"|"guard"|"shield"|"parry"|"counter"; id:string; dir:1|-1 };
+function contactPoint(a:Rect,b:Rect):ContactPoint {
+  return {x:(Math.max(a.x,b.x)+Math.min(a.x+a.w,b.x+b.w))/2,y:(Math.max(a.y,b.y)+Math.min(a.y+a.h,b.y+b.h))/2};
+}
+function markContact(point:ContactPoint|undefined,type:ContactMark["type"],id:string,dir:1|-1,move:MoveDef):ContactMark|undefined {
+  // Royal capture cinematics retain their dedicated exact impact timelines.
+  if(!point||isAldricPower(move.id)||move.id===BROM_MOVES.ultimate)return;
+  return {...point,type,id,dir};
+}
 export interface Effect {
+  contact?: ContactMark;
   /** Tamaño del destello según la fuerza del golpe. */
   size?: number;
   /** Solo visual: quién lo produjo, su color y hacia dónde va. */
@@ -145,7 +157,7 @@ export class FightEngine {
   stageHazardTime = 0;
   stageHazardWarning = false;
   onSound: ((kind: "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar", characterId?: string, strength?: number) => void) | null = null;
-  onMagic: ((kind: "transform" | "power") => void) | null = null;
+  onMagic: ((kind: "transform" | "power", identity?:{id:string;side:0|1}) => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
     this.config = config;
@@ -452,7 +464,7 @@ export class FightEngine {
 
   private resolveHits() {
     // Collect every hit first so simultaneous attacks both land (fair trades).
-    const pending: Array<{ att: 0 | 1; dir: 1 | -1; move: MoveDef }> = [];
+    const pending: Array<{ att: 0 | 1; dir: 1 | -1; move: MoveDef; point:ContactPoint }> = [];
 
     for (const idx of [0, 1] as const) {
       const att = this.fighters[idx];
@@ -466,7 +478,7 @@ export class FightEngine {
       const hb = att.hitRect();
       if (!hb || !overlaps(hb, def.hurtbox)) continue;
       att.hitsDone = slice + 1;
-      pending.push({ att: idx, dir: att.facing, move: m });
+      pending.push({ att: idx, dir: att.facing, move: m, point:contactPoint(hb,def.hurtbox) });
     }
 
     // Techniques marked as reflector or neutralizer interact with projectiles
@@ -515,7 +527,7 @@ export class FightEngine {
           reflect(p,(1-p.owner) as 0|1,p.x); def.defense=null;def.defTime=0;def.gainPower(10);continue;
         }
         p.alive = false;
-        pending.push({ att: p.owner, dir: p.dir, move: p.move });
+        pending.push({ att: p.owner, dir: p.dir, move: p.move, point:contactPoint(p.box,def.hurtbox) });
       }
     }
 
@@ -524,12 +536,12 @@ export class FightEngine {
     for (const h of pending) {
       const traded = pending.some(other => other.att !== h.att);
       if(this.aldricSequence)break;
-      this.applyHit(h.att, h.dir, h.move, !traded);
+      this.applyHit(h.att, h.dir, h.move, !traded,h.point);
     }
     this.projectiles = [...this.projectiles.filter(p=>p.alive),...reflected];
   }
 
-  private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, allowCapture = true) {
+  private applyHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, allowCapture = true, point?:ContactPoint) {
     if (this.phase !== "fight") return;
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
@@ -549,11 +561,11 @@ export class FightEngine {
     const isProj = move.kind === "projectile";
     if (dd && def.facing === -dir && !move.grab && !move.unblockable) {
       if (dd.type === "counter") {
-        this.counterHit(attIdx, move, dd);
+        this.counterHit(attIdx, move, dd, point);
         return;
       }
       if (dd.type === "shield") {
-        this.guardHit(attIdx, dir, move, dd, isProj);
+        this.guardHit(attIdx, dir, move, dd, isProj, point);
         return;
       }
     }
@@ -584,7 +596,7 @@ export class FightEngine {
         att.move = null;
         att.vx = -dir * 95;
         this.popups.push({ x: def.x, y: def.y - 155, t: 0, text: "¡DEFENSA PERFECTA!", color: "#67e8f9" });
-        this.effects.push({ x: fx, y: fy, t: 0, kind: "max" });
+        this.effects.push({ x: fx, y: fy, t: 0, kind: "max", contact:markContact(point,"parry",def.char.id,def.facing,move) });
       } else {
         const chip = hitDamage(move, def.maxHp) * (move.id === BROM_MOVES.abyss ? .27 : .1) * buffMult;
         def.hp = Math.max(0, def.hp - chip);
@@ -597,7 +609,7 @@ export class FightEngine {
         def.vx = dir * move.knockback * 0.35;
         def.gainPower(4);
         att.gainPower(Math.round(move.energy / 2) + 2);
-        this.effects.push({ x: fx, y: fy, t: 0, kind: "block" });
+        this.effects.push({ x: fx, y: fy, t: 0, kind: "block", contact:markContact(point,"guard",def.char.id,def.facing,move) });
         this.hitstop = 0.04;
       }
     } else {
@@ -709,7 +721,7 @@ export class FightEngine {
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
       if(aldricPower)this.onSound?.(move.id===ALDRIC_MOVES.swords?"aldricBlade":"aldricTick",att.char.id,2);
       else if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,"strike",att.char.id,dir,move), moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -942,7 +954,7 @@ export class FightEngine {
   }
 
   /** Barrera activa: el golpe casi no hace daño ni empuja y el proyectil se absorbe. */
-  private guardHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, d: DefSpec, isProj: boolean) {
+  private guardHit(attIdx: 0 | 1, dir: 1 | -1, move: MoveDef, d: DefSpec, isProj: boolean, point?:ContactPoint) {
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
     const dmg = hitDamage(move, def.maxHp) * (1 - (d.reduction ?? 0.7));
@@ -953,13 +965,13 @@ export class FightEngine {
     att.gainPower(Math.round(move.energy / 2) + 2);
     if (att.move === move) att.connected = true;
     this.onSound?.("block", att.char.id);
-    this.effects.push({ x: def.x - dir * 30, y: def.y - 90, t: 0, kind: "block" });
+    this.effects.push({ x: def.x - dir * 30, y: def.y - 90, t: 0, kind: "block", contact:markContact(point,"shield",def.char.id,def.facing,move) });
     this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: isProj ? "¡ABSORBIDO!" : "¡BARRERA!", color: d.color });
     if (def.hp <= 0) this.beginRoundEnd(attIdx, "¡K.O.!", "");
   }
 
   /** Parada: anula el golpe y contraataca. */
-  private counterHit(attIdx: 0 | 1, move: MoveDef, d: DefSpec) {
+  private counterHit(attIdx: 0 | 1, move: MoveDef, d: DefSpec, point?:ContactPoint) {
     const att = this.fighters[attIdx];
     const def = this.fighters[1 - attIdx];
     const defIdx = (1 - attIdx) as 0 | 1;
@@ -971,7 +983,7 @@ export class FightEngine {
     if (def.char.id === BROM_ID) def.gainTrans(12);
     this.shake = Math.max(this.shake, 8);
     this.onSound?.("block", def.char.id);
-    this.effects.push({ x: def.x + def.facing * 30, y: def.y - 90, t: 0, kind: "max" });
+    this.effects.push({ x: def.x + def.facing * 30, y: def.y - 90, t: 0, kind: "max", contact:markContact(point,"counter",def.char.id,def.facing,move) });
     if (move.kind === "projectile") {
       this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡PARADA!", color: d.color });
       return;
@@ -1092,7 +1104,7 @@ export class FightEngine {
           this.flashColor = f.char.palette.glow;
           this.shake = 10;
           this.hitstop = 0.15;
-          this.onMagic?.("transform");
+          this.onMagic?.("transform",nova?undefined:{id:f.char.id,side:f.side});
           const target = this.fighters[f === this.fighters[0] ? 1 : 0];
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow, to: nova ? { x: target.x, y: target.y - 85 } : undefined });
           this.popups.push({ x: f.x, y: f.y - 170, t: 0, text: nova ? "¡ATAQUE DEFINITIVO!" : f.char.id === BROM_ID ? BROM_TRANSFORMATION.toUpperCase() : "¡TRANSFORMACIÓN!", color: "#fde047" });
