@@ -1,3 +1,20 @@
+# MAGIC BATTLE ARENA — Fase 64 · Acabado anime de Aldric y Brom
+
+Parche incremental **sobre Fase 63**. Rey Aldric (f1) y Brom (f2) reciben
+un tratamiento de color con bandas cel, tinta interior y borde de luz
+que conserva el canal alfa y la geometría de sus poses. No se reemplaza
+ningún atlas ni se crean ilustraciones nuevas.
+
+En Pausa, elegir un perfil Anime y **Sombreado cel y tinta · Aldric / Brom**
+(activado de inicio). Puede desmarcarse sin perder los perfiles ni la
+iluminación de Fase 63. En Clásico siempre se usa el dibujo original.
+La preferencia es local. En LAN ajustar previamente en una pelea local.
+
+Ver `FASE-64-CAMBIOS.txt` y `FASE-64-PRUEBAS.txt` para cambios, instalación,
+pruebas y límites. Esta fase no modifica comandos, poderes ni balance.
+
+---
+
 # MAGIC BATTLE ARENA — Fase 63 · Base anime cinematográfica
 
 Parche incremental sobre el ZIP recibido. La fase agrega cuatro perfiles en

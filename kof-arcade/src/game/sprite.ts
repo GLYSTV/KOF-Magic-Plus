@@ -1,10 +1,11 @@
 import { spriteSampling } from "./animeVisual";
+import { fighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
 import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
 import { cleanFrame } from "./frameCleanup";
 import { statureFactor } from "./stature";
-import { preloadBromAssets, drawBromSprite } from "./brom/sprites";
+import { preloadBromAssets, prepareBromArt, drawBromSprite } from "./brom/sprites";
 import { BROM_ID } from "./brom/config";
 import type { Fighter } from "./fighter";
 import { GROUND_Y } from "./types";
@@ -44,6 +45,7 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
   let done = 0;
   for (const id of list) {
     const sheet = SHEETS[id];
+    if (id === BROM_ID) await prepareBromArt();
     if (sheet && id !== BROM_ID) {
       for (const atlas of [sheet, sheet.ex]) {
         if (!atlas) continue;
@@ -51,7 +53,8 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
         try { await img.decode(); } catch { continue; }
         for (let i = 0; i < atlas.frames.length; i++) {
           const [x, y, w, h] = atlas.frames[i];
-          cleanFrame(img, x, y, w, h);
+          const cut = cleanFrame(img, x, y, w, h);
+          if (id === ALDRIC_ID) fighterArt(id, cut);
           if (i % 3 === 2) await pausa();
         }
       }
@@ -204,7 +207,8 @@ export function drawSprite(
   const base=cleanFrame(img,ix,iy,iw,ih);
   const idleH=base.bottom-base.top;
   const cut=cleanFrame(srcImg,rawX,rawY,bw,rawH);
-  const bx=cut.x,by=cut.y+cut.top,bh=cut.bottom-cut.top;
+  const art=fighterArt(f.char.id,cut);
+  const bx=art.x,by=art.y+cut.top,bh=cut.bottom-cut.top;
   const idleScale=.68*statureFactor(f.char)*(sheet.mult[idleIndex]??1);
   const standingH=idleH*idleScale;
   const nominal=.68*statureFactor(f.char)*(sheet.mult[fi]??sheet.mult[idleIndex]??1);
@@ -311,16 +315,16 @@ export function drawSprite(
       // Flexión progresiva a partir de la cintura, sin aplastar el torso.
       const split=Math.round(bh*.51),upper=split*scale;
       const lower=Math.max(4,crouchH-upper);
-      ctx.drawImage(cut.image,bx,by,bw,split,left+offset,-crouchH,drawW,upper);
+      ctx.drawImage(art.image,bx,by,bw,split,left+offset,-crouchH,drawW,upper);
       const strips=8;
       for(let i=0;i<strips;i++){
         const a=Math.round((bh-split)*i/strips),b=Math.round((bh-split)*(i+1)/strips);
         if(b<=a)continue;
         const u=a/(bh-split),v=b/(bh-split);
         const shift=4*Math.sin(u*Math.PI);
-        ctx.drawImage(cut.image,bx,by+split+a,bw,b-a,left+offset+shift,-lower+u*lower,drawW,(v-u)*lower+.2);
+        ctx.drawImage(art.image,bx,by+split+a,bw,b-a,left+offset+shift,-lower+u*lower,drawW,(v-u)*lower+.2);
       }
-    }else ctx.drawImage(cut.image,bx,by,bw,bh,left+offset,-drawH,drawW,drawH);
+    }else ctx.drawImage(art.image,bx,by,bw,bh,left+offset,-drawH,drawW,drawH);
   };
 
   // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.

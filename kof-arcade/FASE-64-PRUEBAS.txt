@@ -1,0 +1,47 @@
+MAGIC BATTLE ARENA · FASE 64 | PRUEBAS EJECUTADAS
+Base: Fase 63 de esta conversación. Linux, Node v24.24.0, npm 11.21.3.
+
+RESULTADOS FINALES
+- node scripts/validate-project.mjs: salida 0.
+- npm run typecheck: salida 0, sin errores TypeScript.
+- npm run build: salida 0. Vite mantiene la advertencia de tamaño del
+  bundle superior a 500 kB; no es un fallo de compilación.
+- npm test: 9/14 suites aprobadas. Exactamente las cinco suites fallidas
+  de Fase 63 (heredadas de la base recibida). No se cambiaron sus pruebas
+  ni se retocó el balance de daños.
+- npm run test:render: 6/6 suites aprobadas usando @napi-rs/canvas
+  0.1.100, instalado externamente durante Fase 63.
+
+PRUEBA NUEVA (scripts/test-f64-art.mjs)
+* Buffer RGBA: RGB cambia, matriz original no muta y canal alfa exacto.
+* Reutilización de caché: segundo render no crea otra superficie.
+* Clásico conserva el origen. Desactivar el nuevo acabado mientras está
+  seleccionado Anime también devuelve el dibujo sin tratamiento.
+* 52 combinaciones (13 poses × 2 personajes × 2 orientaciones):
+  reposo, caminar, saltar, guardia, guardia baja, agachado, puño, patada,
+  especial, súper transformado, daño, derrota y victoria.
+  Se comprueba igualdad exacta de máscara alfa rasterizada entre Clásico
+  y Anime, cambio RGB, posición/vida/energía/dirección/estado sin cambios
+  durante el dibujado y retorno exacto al perfil Clásico.
+* Reina de Hielo (f13) tiene render de sprite idéntico entre los perfiles.
+* Lámina comparativa de salida real del motor generada con F64_PREVIEW.
+
+OTRAS SUITES CON CANVAS REAL
+test-f57-visual: aprobada (26 luchadores, pose y transformación).
+test-f58-render: aprobada (poderes de Brom).
+test-f59-render: aprobada (Rayo del Abismo).
+test-f61-render: aprobada (dragón y espadas de Aldric).
+test-f63-render: aprobada (perfiles y buffer UHD de 3840 × 2160).
+test-f64-art: aprobada (acabado del cuerpo de ambos reyes).
+
+FALLOS HEREDADOS (NO NUEVOS)
+test-brom-desperation.ts, test-f55-combat.ts, test-f58-powers.ts,
+test-f61-aldric.ts, test-f62-brom.ts. Ver el informe de Fase 63. La
+lógica de daño, controles, comandos, redes y poderes no se modificó.
+
+LÍMITES
+No se generaron nuevas ilustraciones ni se recrearon animaciones: el
+servicio de generación no estuvo disponible. El acabado modifica sólo
+el color de los sprites existentes y no su detalle original. No se
+ejecutó APK, Android físico, WebView/navegador interactivo, medición de
+FPS, multitáctil físico ni LAN físico. No se publicó en GitHub.

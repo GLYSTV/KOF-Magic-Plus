@@ -7,6 +7,7 @@ import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene, drawTransBars } from "../game/render";
 import { getVisualProfile, setVisualProfile, visualScale, type VisualProfile } from "../game/animeVisual";
+import { getKingArtEnabled, setKingArtEnabled } from "../game/animeFighterArt";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites } from "../game/sprite";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
@@ -120,6 +121,7 @@ export default function FightScreen({
 
   // Cambia únicamente el buffer de Canvas; las coordenadas y los controles se mantienen.
   const [visual, setVisual] = useState(getVisualProfile);
+  const [kingArt, setKingArt] = useState(getKingArtEnabled);
   const scale = visualScale(visual, isTouchDevice());
   const changeVisual = (value: VisualProfile) => {
     setVisualProfile(value);
@@ -444,6 +446,13 @@ export default function FightScreen({
                 <option value="uhd">Anime Ultra 4K · 3840×2160 (alto consumo)</option>
               </select>
             </label>
+            {visual !== "classic" && config.teams.flat().some(c=>c.id==="f1"||c.id==="f2") &&
+              <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+                <input type="checkbox" checked={kingArt} onChange={(event)=>{
+                  const value=event.target.checked;setKingArtEnabled(value);setKingArt(value);
+                }} className="h-4 w-4 accent-amber-400" />
+                Sombreado cel y tinta · Aldric / Brom
+              </label>}
             {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Vuelve a Anime equilibrado si notas lentitud.</p>}
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
@@ -568,7 +577,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 63</span>}
+        {winner === null && <span className="mobile-build-label">Fase 64</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

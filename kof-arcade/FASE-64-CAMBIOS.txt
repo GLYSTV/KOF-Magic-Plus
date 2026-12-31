@@ -1,0 +1,68 @@
+MAGIC BATTLE ARENA · FASE 64 — ACABADO CEL + TINTA DE REY ALDRIC Y BROM
+
+BASE REQUERIDA
+Instalar primero el parche Fase 63 entregado en este mismo proyecto (sobre
+KOF-Magic-Plus-main (3).zip). No mezclar con revisiones ajenas a esta rama
+de evolución visual. Esta actualización es incremental sobre Fase 63.
+
+OBJETIVO
+Tratar la superficie de los dibujos de combate de Rey Aldric (f1) y Brom
+(f2) sin sustituir sus fotogramas, anclas, estaturas ni animaciones.
+No es un atlas nuevo ni un redibujo de las anatomías. El servicio de
+generación de ilustraciones no estuvo disponible; se conservan los
+recursos originales. El refinamiento se aplica a su RGB en Canvas.
+
+CAMBIOS
+1. Sombreado cel: cuantización de luminancia en bandas con transiciones
+   cortas; filtro de vecindad conservador para pequeños cambios de tono.
+2. Tinta interior localizada en contornos y detalles de mayor contraste.
+   Luz de borde interior en zonas claras: oro/azul eléctrico para Aldric,
+   rojo/violeta para Brom. Las máscaras alfa no se amplían ni reducen.
+   Se da una tonalidad fría diferente a las sombras de los dos reyes.
+3. Se usan las poses normales, extra (súper), guardia compuesta, agachado,
+   salto, golpe, daño, victoria y derrota existentes. Para Brom, se usa
+   además el acabado en su vista previa procedural de combate.
+4. Caché por imagen/rectángulo. Se precalcula al cargar los luchadores,
+   dejando pausas entre varios cuadros. Los resultados se reutilizan.
+   Si el entorno no permite leer Canvas, conserva el arte original.
+   No añade texturas descargables ni recarga el atlas en cada fotograma.
+5. En Pausa > Calidad visual > Sombreado cel y tinta · Aldric / Brom,
+   puede desactivarse el acabado independiente de la resolución. Es local
+   y queda guardado. Predeterminado activado en los perfiles Anime.
+   Clásico siempre dibuja el arte original. En combate LAN, configurar
+   antes en una partida local. No envía preferencias a la red.
+6. Identificador de combate actualizado a Fase 64.
+
+CONSERVACIÓN
+Se mantienen sprites originales, poses y coordenadas, duración, altura,
+hitboxes, movimiento de cámara, controles táctiles, combos, daños, poderes
+y multijugador. No se modificaron módulos del motor, ni estadísticas,
+ni lógica de poderes, ni recursos gráficos originales, ni dependencias,
+ni configuración de compilación Android. Sólo se agregaron/ajustaron
+la ruta de dibujo de los sprites, la precarga, un control visual de pausa,
+las pruebas y la documentación.
+
+INSTRUCCIONES
+1. Verificar que Fase 63 está aplicada y respaldar el repositorio.
+2. Descargar este parche y renombrarlo a KOF-Magic-Plus.zip.
+3. Subirlo a la raíz del repositorio. Actions > Descomprimir > Run workflow.
+   Alternativa: extraerlo y mezclar kof-arcade/ con la carpeta existente.
+   No borrar la carpeta ni reemplazar todos sus contenidos.
+4. Ejecutar Deploy to GitHub Pages o Build Android APK si corresponde.
+5. En la pelea local Aldric vs Brom, entrar en Pausa. Elegir Anime
+   equilibrado y activar Sombreado cel y tinta (está activo de inicio).
+   Desmarcar para comparar sin perder la iluminación de Fase 63.
+   Clásico mantiene la ruta de dibujo original.
+6. Si hay caídas de FPS en Android, mantener equilibrado o desactivar
+   el acabado. No se midieron FPS ni memoria en Android físico.
+   Ultra 4K es tamaño del buffer, no redibujo de los atlas.
+
+PRUEBAS
+Ejecutar npm run typecheck, npm run build, npm test y npm run test:render
+(con el extra Canvas instalado como en Fase 63).
+Para prueba sólo de Fase 64:
+NODE_PATH=/tmp/mba-canvas/node_modules node scripts/test-f64-art.mjs
+Con F64_PREVIEW=/tmp/f64-comparacion.png, genera la lámina de comparación
+mediante el dibujo del motor real, no a partir de imágenes de internet.
+La lámina se entrega por separado; no se copia al repositorio.
+Consultar FASE-64-PRUEBAS.txt.

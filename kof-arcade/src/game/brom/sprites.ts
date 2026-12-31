@@ -1,4 +1,5 @@
-import { spriteSampling } from "../animeVisual";
+import { animeEnabled, spriteSampling } from "../animeVisual";
+import { fighterArt, getKingArtEnabled } from "../animeFighterArt";
 import type { Fighter } from "../fighter";
 import { GROUND_Y } from "../types";
 import { cleanFrame } from "../frameCleanup";
@@ -48,6 +49,33 @@ function pose(frame: Frame): Cut | undefined {
 }
 export function preloadBromAssets() {
   image(reserveUrl); image(bodyAtlasUrl); image(transformUrl); image(effectAtlasUrl);
+}
+/** Precalcula el tratamiento del atlas al cargar el combate, no dentro del
+ * bucle por cada fotograma. Las pausas entregan el hilo al navegador. */
+export async function prepareBromArt() {
+  if(!animeEnabled()||!getKingArtEnabled()||typeof document==="undefined")return;
+  const atlas=image(bodyAtlasUrl),trans=image(transformUrl),reserve=image(reserveUrl);
+  for(const im of [atlas,trans,reserve]){
+    try{await im.decode();}catch{continue;}
+    if(!ready(im))continue;
+    const frames=im===atlas?FRAME_NAMES:["reposo_01" as Frame];
+    for(let i=0;i<frames.length;i++){
+      const selected=cell(im,frames[i],i);
+      const cut=cleanFrame(im,selected.sx,selected.sy,selected.sw,selected.sh);
+      fighterArt("f2",cut);
+      if(i%3===2)await new Promise<void>(ok=>setTimeout(ok,0));
+    }
+  }
+  // Guardias/quieto bajo tienen su composición original; también se prepara.
+  if(ready(atlas)){
+    const lower=cell(atlas,"puno_tirano",FRAME_NAMES.indexOf("puno_tirano"));
+    for(const guard of [true,false])for(const low of [true,false]){
+      const name=guard?"salto_03":"reposo_01";
+      const upper=cell(atlas,name,FRAME_NAMES.indexOf(name));
+      const stance=composedStance(upper,lower,guard,low);
+      if(stance)fighterArt("f2",{image:stance.canvas,x:0,y:0,w:420,h:stance.h});
+    }
+  }
 }
 // Iniciar decodificación del respaldo mientras se navega por el menú.
 if (typeof Image !== "undefined") image(reserveUrl);
@@ -199,7 +227,8 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
       if(lower&&lower.frame==="puno_tirano" && (frame==="salto_03"||frame==="reposo_01")){
         const composed=selected.im===lower.im?composedStance(selected,lower,!!state.guard,!!state.crouch):undefined;
         if(composed){
-          ctx.drawImage(composed.canvas,0,0,420,composed.h,-420*scale,-composed.h*2*scale,840*scale,composed.h*2*scale);
+          const art=fighterArt("f2",{image:composed.canvas,x:0,y:0,w:420,h:composed.h});
+          ctx.drawImage(art.image,art.x,art.y,420,composed.h,-420*scale,-composed.h*2*scale,840*scale,composed.h*2*scale);
           return;
         }
         const split=state.guard?145:170,foot=300,lowerScale=state.crouch?.72:1;
@@ -215,7 +244,8 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     }
     const cut=cleanFrame(im,sx,sy,sw,sh);
     // El recorte no altera el tamaño: se conserva el lienzo original.
-    ctx.drawImage(cut.image,cut.x,cut.y,sw,sh,-anchor,-h,w,h);
+    const art=fighterArt("f2",cut);
+    ctx.drawImage(art.image,art.x,art.y,sw,sh,-anchor,-h,w,h);
   };
   paint();
   if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
@@ -239,5 +269,6 @@ export function drawBromPreview(ctx: CanvasRenderingContext2D): void {
   if (!selected) return;
   const {im,sx,sy,sw,sh,frame}=selected;
   const scale=.305;
-  ctx.drawImage(im,sx,sy,sw,sh,-(ANCHOR[frame]??360)*scale,-600*scale,720*scale,600*scale);
+  const art=fighterArt("f2",{image:im,x:sx,y:sy,w:sw,h:sh});
+  ctx.drawImage(art.image,art.x,art.y,sw,sh,-(ANCHOR[frame]??360)*scale,-600*scale,720*scale,600*scale);
 }
