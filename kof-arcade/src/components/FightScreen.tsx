@@ -24,7 +24,7 @@ import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
 import { DUMMY_MODES, PRACTICE_POSITIONS, PRACTICE_RESULT_LABEL, type PracticeFeedback, comboGuides, comboGuideProgress, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode, type PracticePosition, type ComboGuideDef } from "../game/training";
 import { createCombatAudio } from "../game/combatAudio";
-import { ArcadeSound, type Clip } from "../game/sound";
+import { ArcadeSound } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
 import type { Action, Mode } from "../game/types";
 import { TouchControls } from "./TouchControls";
@@ -184,8 +184,8 @@ export default function FightScreen({
     const tape=!lockstep&&!config.training&&!config.survival?new ReplayRecorder():null;
     if(tape)engine.onCommands=cmd=>tape.record(cmd);
     const sound = new ArcadeSound();
-    engine.onSound = (kind, characterId, strength = 0) => {
-      sound.play(kind, characterId, strength);
+    engine.onSound = (kind, characterId, strength = 0, attack) => {
+      sound.play(kind, characterId, strength, attack);
       if(!storage.vibration.get()||reducedEffects())return;
       if ((kind === "bromBlast" || kind === "eclipseBlast") && "vibrate" in navigator) navigator.vibrate(kind === "bromBlast" ? [95, 35, 110, 35, 70] : [50, 25, 85]);
       if ((kind === "aldricSlam" || kind === "aldricSwords") && "vibrate" in navigator) navigator.vibrate(kind === "aldricSlam" ? [115, 30, 85] : [30, 20, 45]);
@@ -281,8 +281,7 @@ export default function FightScreen({
         const round = /^ROUND (\d+)/.exec(announced);
         const boss = announced === "¡JEFE FINAL!";
         if (round || boss) {
-          const last = engine.isFinalRound() && Number(round?.[1]) > 3;
-          sound.narrate(boss ? "finalfight" : last ? "finalround" : (`round${Math.min(7, Number(round![1]))}` as Clip));
+          if (boss) sound.narrate("finalfight"); // F153: no contar rounds en voz
         } else if (announced === "¡PELEA!") sound.narrate("fight");
         else if (announced === "¡PERFECTO!") sound.narrate("perfect");
         else if ((announced === "¡VICTORIA!" && me === 0) || (announced === "DERROTA" && me === 1 && engine.matchWinner === 1)) {
