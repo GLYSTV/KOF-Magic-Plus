@@ -152,7 +152,7 @@ test("Guía de Brom separa atajos y explica dirección relativa",()=>{
  assert(list.some(x=>x.name==="Juicio del Emperador"&&x.input.startsWith("Atrás + F")&&x.note.includes("opuesto al rival")));
  assert(list.some(x=>x.name==="Eclipse Carmesí"&&x.input.startsWith("↓ + F")));
 });
-test("Lockstep con dos motores: entradas Atrás+F y hashes coinciden, protocolo 12",()=>{
+test("Lockstep con dos motores: entradas Atrás+F y hashes coinciden, protocolo 14",()=>{
  const a0=new InputManager(),a1=new InputManager();const to0:NetMessage[]=[],to1:NetMessage[]=[];
  const l0=new Lockstep(0,1,4,m=>to1.push(m)),l1=new Lockstep(1,1,4,m=>to0.push(m));
  const mk=(input:InputSource)=>{const e=new FightEngine({teams:[[brom],[rival]],stage:STAGES[0],difficulty:DIFFICULTIES[0],player2:"human"},input);e.phase="fight";e.fighters.forEach(f=>f.presenting=false);e.fighters[0].x=430;e.fighters[1].x=515;e.fighters[0].facing=1;e.fighters[1].facing=-1;return e;};
@@ -165,6 +165,6 @@ test("Lockstep con dos motores: entradas Atrás+F y hashes coinciden, protocolo 
    if(l0.frame===l1.frame){assert.equal(stateHash(e0),stateHash(e1));if(e0.bromDesperation)captured=true;if(captured&&!e0.bromDesperation&&e0.comboHits[0]===26)break;}
    assert(!l0.desync&&!l1.desync);
  }
- assert(captured);assert.equal(e0.comboHits[0],26);assert.equal(e1.comboHits[0],26);assert(!l0.desync&&!l1.desync);assert.equal(PROTOCOL,13);assert.equal(ACTIONS.filter(x=>x==="sup").length,1);
+ assert(captured);assert.equal(e0.comboHits[0],26);assert.equal(e1.comboHits[0],26);assert(!l0.desync&&!l1.desync);assert.equal(PROTOCOL,14);assert.equal(ACTIONS.filter(x=>x==="sup").length,1);
 });
 console.log(n+" pruebas específicas Fase 62 correctas (incluyen matrices de comandos, CPU y LAN simulado).");

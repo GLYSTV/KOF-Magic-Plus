@@ -8,7 +8,7 @@ import { BROM_SEQUENCE, BROM_STRIKES, bromStrikeIndex, bromStrikeGap, bromSequen
 import type { DefSpec } from "./defenses";
 import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
-import { dummyCommand, type DummyMode } from "./training";
+import { dummyCommand, practiceSpawns, type PracticePosition, type DummyMode } from "./training";
 import { BOSS, CHARACTERS } from "./characters";
 import { Fighter, Projectile, overlaps, type Rect } from "./fighter";
 import type { InputSource } from "./input";
@@ -44,6 +44,8 @@ function markContact(point:ContactPoint|undefined,type:ContactMark["type"],id:st
 }
 export interface Effect {
   contact?: ContactMark;
+  /** Visual only: verified completion of the full personal route, or counter hit. */
+  contactAccent?: "signature"|"counter";
   /** Tamaño del destello según la fuerza del golpe. */
   size?: number;
   /** Solo visual: quién lo produjo, su color y hacia dónde va. */
@@ -108,6 +110,7 @@ export class FightEngine {
   get aldricSequence(){return this.aldricDragon??this.aldricSwords;}
   trainingLowHealth = false;
   trainingDummy: DummyMode = "idle";
+  trainingPosition: PracticePosition = "classic";
   effects: Effect[] = [];
   popups: Popup[] = [];
   /** Hits and damage of the combo each side is currently landing. */
@@ -183,9 +186,8 @@ export class FightEngine {
   resetTraining() {
     if (!this.config.training) return;
     const [a, b] = this.fighters;
-    const practiceBrom = a.char.id === BROM_ID;
-    a.enter(practiceBrom ? WIDTH / 2 - 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2-120 : LEFT_WALL + 180, 1);
-    b.enter(practiceBrom ? WIDTH / 2 + 55 : a.char.id===ALDRIC_ID && this.config.training ? WIDTH/2+120 : RIGHT_WALL - 180, -1);
+    const [ax,bx,face]=practiceSpawns(this.trainingPosition,a.char.id);
+    a.enter(ax,face); b.enter(bx,face===1?-1:1);
     a.trans = b.trans = 100;
     this.hitstop = 0;
     a.hp = a.maxHp;
@@ -206,6 +208,8 @@ export class FightEngine {
     this.comboMoves = [[], []];
     this.comboMoveKey = ["", ""];
     this.comboShow = [0, 0];
+    this.lastPowerHit=[null,null];
+    this.tapC=[-10,-10];this.tapD=[-10,-10];
     this.timeLeft = ROUND_TIME;
     this.phase = "fight";
     this.phaseTime = 0;
@@ -411,6 +415,12 @@ export class FightEngine {
     if (this.config.training) this.trainingDummy = value;
   }
 
+  setTrainingPosition(value: PracticePosition) {
+    if(!this.config.training)return;
+    this.trainingPosition=value;
+    this.resetTraining();
+  }
+
   setTrainingLowHealth(value: boolean) {
     if(!this.config.training || this.bromDesperation || this.aldricSequence) return;
     this.trainingLowHealth=value;
@@ -583,7 +593,7 @@ export class FightEngine {
     const armored = !blocked && def.armor>0 && def.move!==null && !move.grab && move.button!=="super";
     const fresh = def.stun <= 0 && def.blockStun <= 0;
 
-    if (att.move === move) att.connected = true;
+    att.confirmContact(move);
 
     if (blocked) {
       this.onSound?.("block", att.char.id);
@@ -654,17 +664,23 @@ export class FightEngine {
       this.comboDamage[attIdx] += dmg;
       // Un ataque de varios impactos cuenta como un solo paso.
       const stepKey = `${move.id}:${att.moveSerial}`;
+      let signatureFinish=false;
       if (stepKey !== this.comboMoveKey[attIdx]) {
         this.comboMoveKey[attIdx] = stepKey;
-        this.comboMoves[attIdx].push(move.button === "super" ? "super" : move.id);
+        this.comboMoves[attIdx].push(move.id);
         // Remate: patada fuerte o especial propio tras al menos dos golpes.
         const steps = this.comboMoves[attIdx].length;
-        const closes = move.id === "heavyKick" || move.id === "airHeavyKick" || move.id === att.char.signature?.finisher?.id;
+        const sig=att.char.signature;
+        const sequence=sig?(sig.finisher?[...sig.ids,sig.finisher.id]:sig.ids):[];
+        const followsOwn=sequence.length>0&&steps<=sequence.length&&this.comboMoves[attIdx].every((id,i)=>id===sequence[i]);
+        signatureFinish=followsOwn&&steps===sequence.length;
+        // A heavy kick inside the verified route is not yet its conclusion.
+        const closes=signatureFinish||(!followsOwn&&(move.id==="heavyKick"||move.id==="airHeavyKick"||move.id===sig?.finisher?.id));
         if (closes && steps >= 3) {
           this.shake = Math.max(this.shake, 16);
           this.flashTime = Math.max(this.flashTime, 0.3);
           this.flashColor = att.char.palette.glow;
-          this.popups.push({ x: def.x, y: def.y - 200, t: 0, text: "¡REMATE!", color: "#fbbf24" });
+          this.popups.push({ x: def.x, y: def.y - 200, t: 0, text: signatureFinish?"¡COMBO PROPIO!":"¡REMATE!", color: "#fbbf24" });
         }
       }
       this.comboShow[attIdx] = 1.6;
@@ -721,7 +737,7 @@ export class FightEngine {
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
       if(aldricPower)this.onSound?.(move.id===ALDRIC_MOVES.swords?"aldricBlade":"aldricTick",att.char.id,2);
       else if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,"strike",att.char.id,dir,move), moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,"strike",att.char.id,dir,move), contactAccent:signatureFinish?"signature":counter?"counter":undefined, moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (wrongGuard && def.blocking)
@@ -963,7 +979,7 @@ export class FightEngine {
     def.gainPower((isProj ? 10 : 4));
     if (def.char.id === BROM_ID) def.gainTrans(8);
     att.gainPower(Math.round(move.energy / 2) + 2);
-    if (att.move === move) att.connected = true;
+    att.confirmContact(move);
     this.onSound?.("block", att.char.id);
     this.effects.push({ x: def.x - dir * 30, y: def.y - 90, t: 0, kind: "block", contact:markContact(point,"shield",def.char.id,def.facing,move) });
     this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: isProj ? "¡ABSORBIDO!" : "¡BARRERA!", color: d.color });

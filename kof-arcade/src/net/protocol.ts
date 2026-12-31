@@ -1,5 +1,5 @@
 /** A protocol change must be installed on BOTH devices. */
-export const PROTOCOL = 13;
+export const PROTOCOL = 14;
 export const MAX_INPUT_MASK = (1 << 26) - 1;
 export const MAX_FRAME_AHEAD = 240;
 export const MIN_DELAY = 4;

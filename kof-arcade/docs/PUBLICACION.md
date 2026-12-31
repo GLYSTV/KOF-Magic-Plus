@@ -5,7 +5,7 @@
 - Extraer el ZIP incremental en la raíz del repositorio y conservar todas las rutas, incluyendo `.github/workflows/`.
 - **Importante:** el workflow Descomprimir anterior ejecuta `git reset -- .github/workflows`, por lo que no instalará los cambios nuevos de los workflows. Si se usa esa rutina, subir/confirmar manualmente los dos YAML nuevos a sus rutas originales desde GitHub (no hace falta sustituir Descomprimir).
 - Ejecutar en `kof-arcade`: `npm ci`, `npm run check:release`. Esto incluye TypeScript, pruebas generales, Vite, Canvas y entrega HTTP.
-- LAN protocolo 13: actualizar las dos APK; no mezclar con la Fase 89 (protocolo 12).
+- LAN protocolo 14 desde F140: actualizar las dos APK; no mezclar con versiones anteriores (protocolo 13 o 12).
 - El ZIP no incluye APK, AAB, dependencias, archivos de firma ni claves.
 
 ## Android y firma

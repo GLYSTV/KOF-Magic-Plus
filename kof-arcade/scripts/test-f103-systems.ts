@@ -132,10 +132,10 @@ test("20 escenarios tienen siete temas originales diferenciados de 16 pasos",()=
   }
   assert.equal(scores.size,7);
 });
-test("Protocolo 13: valida equipos, máscaras, delays, tipos y mensajes corruptos",()=>{
-  assert.equal(PROTOCOL,13);
+test("Protocolo 14: valida equipos, máscaras, delays, tipos y mensajes corruptos",()=>{
+  assert.equal(PROTOCOL,14);
   const valid:NetMessage[]=[
-    {t:"hello",v:13},{t:"start",match:1,teams:[team.map(c=>c.id),team.map(c=>c.id)],stage:STAGES[0].id,delay:4},
+    {t:"hello",v:14},{t:"start",match:1,teams:[team.map(c=>c.id),team.map(c=>c.id)],stage:STAGES[0].id,delay:4},
     {t:"in",m:1,f:4,h:0,p:2},{t:"hash",m:1,f:60,x:"digest"},{t:"pick",team:[]},{t:"pong",at:1},{t:"bye"}];
   for(const m of valid)assert.deepEqual(parseNetMessage(JSON.stringify(m)),m);
   for(const raw of ["null","[]","{}",'{"t":"in","m":1,"f":-1,"h":0,"p":0}','{"t":"in","m":1,"f":4,"h":1073741824,"p":0}','{"t":"start","match":1,"teams":[[],[]],"stage":"bad","delay":999}','{"t":"pick","team":["f1","f1","f2"]}','{"t":"hash","m":1,"f":61,"x":"a"}',"x".repeat(25000)])assert.equal(parseNetMessage(raw),null,raw.slice(0,100));

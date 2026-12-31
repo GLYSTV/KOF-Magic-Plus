@@ -22,7 +22,7 @@ import { prepareStage, releaseStageResources } from "../game/stage";
 import { createStageAmbience, getStageAudioEnabled, setStageAudioEnabled } from "../game/stageAudio";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
-import { DUMMY_MODES, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode } from "../game/training";
+import { DUMMY_MODES, PRACTICE_POSITIONS, comboGuides, comboGuideProgress, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode, type PracticePosition, type ComboGuideDef } from "../game/training";
 import { createCombatAudio } from "../game/combatAudio";
 import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
@@ -74,27 +74,20 @@ function Overlay({ children }: { children: ReactNode }) {
   );
 }
 
-type Combo = { name: string; ids: string[]; keys: string[] };
-
-const COMBO_GUIDES: Combo[] = [
-  { name: "Fácil", ids: ["jab", "hook", "heavyKick"], keys: ["A", "C", "D"] },
-  { name: "Completo", ids: ["jab", "kick", "hook", "heavyKick"], keys: ["A", "B", "C", "D"] },
-  { name: "Aéreo (salta)", ids: ["airPunch", "airKick", "airHeavyKick"], keys: ["A", "B", "D"] },
-  { name: "Con súper", ids: ["jab", "hook", "super"], keys: ["A", "C", "F"] },
-];
-
-function ComboGuide({ combos, index, done, onNext }: { combos: Combo[]; index: number; done: string[]; onNext: () => void }) {
+function ComboGuide({ combos, index, done, onNext, onRemate }: { combos: ComboGuideDef[]; index: number; done: string[]; onNext: () => void; onRemate:(action:Action)=>void }) {
   const combo = combos[index % combos.length];
-  let step = 0;
-  while (step < combo.ids.length && done[step] === combo.ids[step]) step++;
+  if(!combo)return null;
+  const step=comboGuideProgress(combo,done);
   return (
-    <button type="button" onClick={onNext} className="order-last flex w-full items-center gap-2 text-left font-bold text-slate-200">
-      <span className="text-cyan-300">{combo.name} ▸</span>
+    <div className="mobile-training-guide order-last flex w-full flex-wrap items-center gap-2 text-left font-bold text-slate-200">
+      <button type="button" onClick={onNext} className="rounded border border-cyan-700 px-2 py-1 text-cyan-300" aria-label="Cambiar ejercicio de combo">{combo.name} ▸</button>
       {combo.keys.map((k, i) => (
-        <span key={i} className={`rounded px-2 py-0.5 ${i < step ? "bg-emerald-500 text-black" : "bg-zinc-700"}`}>{k}</span>
+        <span key={i} className={`rounded px-2 py-0.5 ${i < step ? "bg-emerald-500 text-black" : i===step?"bg-cyan-950 ring-1 ring-cyan-300":"bg-zinc-700"}`}>{k}</span>
       ))}
-      {step === combo.ids.length && <span className="text-emerald-300">¡Logrado!</span>}
-    </button>
+      <span aria-live="polite" className="text-xs">{step === combo.ids.length ? "¡Logrado!" : `${step}/${combo.ids.length} confirmados`}</span>
+      {combo.finisher && <button type="button" onClick={()=>onRemate(combo.finisher!.action)} className="training-remate rounded border border-amber-400/60 bg-amber-950 px-2 py-1 text-amber-100" title={combo.finisher.input} aria-label={`Remate: ${combo.finisher.name}`}>Remate<span className="training-remate-name">: {combo.finisher.name}</span></button>}
+      <span className="training-guide-help w-full text-[11px] font-normal text-slate-300">Pulsa el siguiente golpe al conectar. El remate usa el comando rápido del teclado.</span>
+    </div>
   );
 }
 
@@ -136,7 +129,7 @@ export default function FightScreen({
   const drillRef = useRef(drillRecord);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
   const [guide, setGuide] = useState(0);
-  const [ownCombo, setOwnCombo] = useState<Combo | null>(null);
+  const [practicePosition, setPracticePosition] = useState<PracticePosition>("classic");
   const [comboMoves, setComboMoves] = useState<string[]>([]);
   const [layout, setLayout] = useState(loadLayout);
   const [editingControls, setEditingControls] = useState(false);
@@ -204,7 +197,7 @@ export default function FightScreen({
         onTournamentResult(ev.winner === 0, mode === "torneo" && tourIndex === tourTotal - 1, config.teams[0], config.teams[1]);
       }
     };
-    engine.onMagic = (kind) => sound.magic(kind);
+    engine.onMagic = (kind,identity) => sound.magic(kind,identity);
     engineRef.current = engine;
     inputRef.current = input;
     input.attach();
@@ -222,7 +215,7 @@ export default function FightScreen({
     const bossAudio=createBossPhaseAudio(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
-    const combat = createCombatAudio(sound);
+    const combat = createCombatAudio(sound,false);
     const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
       const rawMs=now-last;
@@ -348,12 +341,6 @@ export default function FightScreen({
       if (next.hits !== drillRef.current.hits || next.damage !== drillRef.current.damage) {
         drillRef.current = next; setDrillRecord(next); saveDrillRecord(engine.fighters[0].char.id, next);
       }
-      const sig = engine.fighters[0].char.signature;
-      setOwnCombo(sig ? {
-        name: "Propio",
-        ids: sig.finisher ? [...sig.ids, sig.finisher.id] : sig.ids,
-        keys: sig.finisher ? [...sig.keys, sig.finisher.input] : sig.keys,
-      } : null);
       setTrainingStats({
         hits: engine.comboHits[0],
         damage: Math.round(engine.comboDamage[0]),
@@ -633,16 +620,17 @@ export default function FightScreen({
 
       {mode === "entrenamiento" && winner === null && (
         <div className={`flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/20 bg-zinc-900/90 px-3 py-2 text-xs sm:text-sm ${full("mobile-training-bar")}`}>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-200">
+          <div className="mobile-training-stats flex flex-wrap gap-x-4 gap-y-1 text-slate-200">
             <span><b className="text-cyan-300">COMBO</b> {trainingStats.hits} golpes</span>
             <span><b className="text-amber-300">DAÑO</b> {trainingStats.damage}</span>
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
             <span><b className="text-yellow-300">RÉCORD</b> {drillRecord.hits} golpes · {drillRecord.damage} daño</span>
           </div>
-          <ComboGuide combos={ownCombo ? [ownCombo, ...COMBO_GUIDES] : COMBO_GUIDES} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} />
-          <div className="flex flex-wrap items-center gap-1">
+          <ComboGuide combos={comboGuides(currentChar)} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} onRemate={action=>{if(!paused&&winner===null){handleAction(action,true);handleAction(action,false);}}} />
+          <div className="mobile-training-options flex flex-wrap items-center gap-1">
             <label className="flex items-center gap-1 text-cyan-100">Rival <select aria-label="Comportamiento del rival de entrenamiento" className="rounded-lg bg-zinc-900 p-2" value={dummyMode} onChange={e=>{const value=e.target.value as DummyMode;setDummyMode(value);engineRef.current?.setTrainingDummy(value);}}>{DUMMY_MODES.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
+            <label className="flex items-center gap-1 text-cyan-100">Posición <select aria-label="Posición de práctica" className="rounded-lg bg-zinc-900 p-2" value={practicePosition} onChange={e=>{const value=e.target.value as PracticePosition;setPracticePosition(value);engineRef.current?.setTrainingPosition(value);setComboMoves([]);setTrainingStats({hits:0,damage:0,playerHp:100,dummyHp:100});setPaused(false);}}>{PRACTICE_POSITIONS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
               onClick={() => { const e = engineRef.current; if (e) e.setTrainingLowHealth(!e.trainingLowHealth); }}>Vida MAX2</button>
             <button

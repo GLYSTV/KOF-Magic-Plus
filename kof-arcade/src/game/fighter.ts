@@ -247,6 +247,14 @@ export class Fighter {
 
   get canHidden(): boolean { return hiddenReady(this.hp,this.maxHp,this.maxMode,this.power); }
   interruptJump(){ this.ownJump=false; this.jumpPending=-10; }
+  /** A confirmed strike consumes its initiating button tap. Adjacent new
+   * buttons still form deliberate chords before a hit or on the same step. */
+  confirmContact(move:MoveDef) {
+    if(this.move!==move||this.connected)return;
+    this.connected=true;
+    if(NORMAL_IDS.has(move.id))this.tapT={a:-10,b:-10,c:-10,d:-10};
+  }
+
   gainPower(v:number) { this.power = Math.max(0,Math.min(this.powerCapacity,this.power+v)); }
 
   /** Visual boss transformation tier, driven by remaining health. */
@@ -537,7 +545,7 @@ export class Fighter {
       this.moveTime <= this.move.startup + this.move.active + this.move.recovery;
     let useCmd = cmd;
     if (cancelling && !attacking && this.pressCmd && this.time - this.pressT < 0.22) {
-      useCmd = { ...this.pressCmd, moveX: cmd.moveX, down: cmd.down, jump: false };
+      useCmd = { ...this.pressCmd, jump: false };
       this.wantGrab = useCmd.grab;
     }
     const canStart =
@@ -639,6 +647,7 @@ export class Fighter {
     if(m.tier==="max" || m.tier==="hidden") this.maxTime=0;
     this.running=false; this.armor=m.armorHits??0; this.jumpPending=-10; this.pendingHidden=null;
     this.move = m;
+    if(NORMAL_IDS.has(m.id))this.crouching=this.grounded&&m.stance==="crouch";
     this.moveSerial++;
     if(m.id===BROM_MOVES.eclipse||isAldricPower(m.id))this.crouching=false;
     if (m.motion || m.rotation || m.tier) this.hist = [];
@@ -820,8 +829,8 @@ export class Fighter {
 
     let next: MoveDef | null = null;
     if (cmd.c && cmd.d) next = NORMALS.blowback;
-    else if (this.wantGrab && !this.crouching) next = NORMALS.grab;
-    else if (this.crouching) {
+    else if (this.wantGrab && !cmd.down) next = NORMALS.grab;
+    else if (cmd.down) {
       if (cmd.c) next = NORMALS.crouchHeavyPunch;
       else if(cmd.d) next=NORMALS.sweep;
       else if(cmd.a) next=NORMALS.crouchJab;

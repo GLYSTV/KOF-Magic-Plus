@@ -110,7 +110,7 @@ export interface CharacterDef {
   /** Signature combo route: character-specific normal chain identifiers. */
   comboRoute?: string[];
   /** Combo propio: normales en orden y, si lo tiene, un especial de remate. */
-  signature?: { ids: string[]; keys: string[]; finisher?: { id: string; name: string; input: string } };
+  signature?: { ids: string[]; keys: string[]; finisher?: { id: string; name: string; input: string; quick?: string } };
   /** Golpes normales propios, por id. */
   normals?: Record<string, Partial<MoveDef>>;
   specials: MoveDef[];
@@ -529,26 +529,47 @@ function motionLabel(m: MoveDef): string {
   return `${(m.motion ?? []).map((d) => ARROW[d]).join(" ")} + ${buttonLabel(m)}`;
 }
 
-// Combo propio: los rápidos pegan más veces; los fuertes, menos.
-const SIGNATURE_POOLS = {
-  fast: ["AABCD","AACBD","ABACD","AABDC","BAACD","ABBCD","AAACD","BAABD","ABABD","AACCD","BABCD","ABAAD","BBACD"],
-  mid: ["AACD","ABBD","BACD","AABD","ACBD","BBCD","ABAD","AACB","BAAD","ACCD","ABCA","AADC","BABD"],
-  heavy: ["ACC","CCD","BBD","ACB","CBD","ADC","CAD","BDC","ABB","CCB","BDD","CBC","DCD"],
+// Rutas confirmadas con entradas de combate, no solo con datos de movimientos.
+const SIGNATURE_ROUTES: Record<string, readonly [string, number]> = {
+  f1: ["AACD", 0],
+  f2: ["BBB", 2],
+  f3: ["AABCD", 1],
+  f4: ["CCD", 4],
+  f5: ["AACBD", 4],
+  f6: ["ABBD", 5],
+  f8: ["BBD", 4],
+  f9: ["ABACD", 0],
+  f11: ["AABC", 0],
+  f12: ["BACD", 5],
+  f13: ["BAACD", 4],
+  f14: ["AABD", 4],
+  f15: ["ACBD", 5],
+  f16: ["BBCD", 4],
+  f17: ["ABBCD", 4],
+  f18: ["AAA", 5],
+  f19: ["AAACD", 4],
+  f20: ["CBD", 4],
+  f21: ["ABAD", 1],
+  f22: ["BAABD", 1],
+  f23: ["AACB", 0],
+  f24: ["BAAD", 5],
+  f25: ["AAB", 0],
+  f26: ["ABABD", 4],
+  f30: ["BAA", 5],
+  f31: ["AACCD", 4],
+  abaddon: ["BBBB", 4],
+  abaddon_ascendido: ["BBBC", 4],
+  senor_abismo: ["BBBD", 4],
 };
 const KEY_MOVE: Record<string, string> = { A: "jab", B: "kick", C: "hook", D: "heavyKick" };
-{
-  const used = new Set<string>();
-  for (const c of CHARACTERS) {
-    const style = c.speed >= 1.04 ? "fast" : c.power >= 4 || c.speed < .96 ? "heavy" : "mid";
-    const all = [...SIGNATURE_POOLS[style], ...SIGNATURE_POOLS.mid, ...SIGNATURE_POOLS.fast, ...SIGNATURE_POOLS.heavy];
-    const seq = all.find((s) => !used.has(s)) ?? all[0];
-    used.add(seq);
-    const m = c.specials.find((x) => x.cost === 0 && x.stance !== "air" && x.stance !== "crouch" && !x.charge && !x.rotation && x.motion && !x.grab);
-    c.signature = {
-      ids: seq.split("").map((k) => KEY_MOVE[k]), keys: seq.split(""),
-      finisher: m ? { id: m.id, name: m.name, input: motionLabel(m) } : undefined,
-    };
-  }
+for (const c of [...CHARACTERS, BOSS, ...SECRET_BOSSES]) {
+  const route=SIGNATURE_ROUTES[c.id];
+  if(!route)continue;
+  const [seq,slot]=route, m=c.specials[slot];
+  c.signature = {
+    ids: seq.split("").map(k=>KEY_MOVE[k]), keys: seq.split(""),
+    finisher: m ? { id:m.id, name:m.name, input:motionLabel(m), quick:"S"+(slot+1)+" / "+QUICK_KEYS[slot] } : undefined,
+  };
 }
 
 /** Texto de los movimientos de un luchador, para mostrar en pantalla de pausa. */
@@ -590,11 +611,8 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   const superLine = c.id === ALDRIC_ID ? "↓ + F (espadas) / F (dragón)" : c.id==="f2"?"F (Cólera) / Atrás + F (Juicio) / ↓ + F (Eclipse)":`F / ${strong}`;
   const own = c.signature;
   list.unshift(
-    ...(own ? [{name:"Combo propio",input:own.keys.join(" → ")+(own.finisher ? ` → ${own.finisher.input}` : ""),note:own.finisher ? `Remate: ${own.finisher.name}` : "Exclusivo de este luchador"}] : []),
-    {name:"Combo fácil",input:"A → C → D",note:"Cerca del rival · cada golpe debe tocar para seguir"},
-    {name:"Combo completo",input:"A → B → C → D",note:"Sin avanzar al pulsar C"},
-    {name:"Combo aéreo",input:"Saltar, A → B → D",note:"Pulsar rápido antes de aterrizar"},
-    {name:"Combo con súper",input:"A → C → F",note:"Necesita barra de poder"},
+    ...(own ? [{name:"Combo propio",input:own.keys.join(" → ")+(own.finisher ? ` → ${own.finisher.input}` : ""),note:own.finisher ? `Remate: ${own.finisher.name} · ${own.finisher.quick} · encadenar al confirmar cada golpe` : "Exclusivo de este luchador"}] : []),
+    ...(own ? [{name:"Apertura del combo",input:own.keys.slice(0,2).join(" → "),note:"Cerca del rival · pulsar el siguiente golpe al confirmar el anterior"}] : []),
     {name:"Súper / Desesperado",input:superLine,note:"← significa alejándose del rival · requiere barras y condiciones"},
   );
   return list;

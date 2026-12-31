@@ -1,5 +1,5 @@
 // F130: inked, directional contact at the actual hit/hurt overlap.
-// Existing Effect lifetime, damage, sounds and combo bookkeeping stay untouched.
+// Contact accents distinguish confirmed finishes and counters without changing damage or lifetime.
 import type { Effect } from "./engine";
 import { cinematicEnabled } from "./cinematicVisual";
 import { reducedEffects } from "./comfort";
@@ -16,8 +16,9 @@ export function drawContactArt(ctx:CanvasRenderingContext2D,fx:Effect):boolean{
   if(fx.t<0||fx.t>=duration)return true; // replaces the old contact, no late duplicate
   const k=fx.t/duration, fade=(1-k)*(1+k), size=strike?Math.min(1.65,Math.max(.6,fx.size??1)):type==="shield"?1.15:1;
   const el=presentationOf(c.id).element, colors=ELEMENT_COLORS[el];
-  const edge=c.id==="f2"?"#d24bba":guard&&type==="guard"?"#6fa5df":colors.edge;
-  const core=c.id==="f2"?"#ffe2f6":guard?"#e5f7ff":colors.core;
+  const accent=strike?fx.contactAccent:undefined;
+  const edge=accent==="counter"?"#f59e0b":c.id==="f2"?"#d24bba":guard&&type==="guard"?"#6fa5df":colors.edge;
+  const core=accent==="counter"?"#fff4b5":c.id==="f2"?"#ffe2f6":guard?"#e5f7ff":colors.core;
   const count={low:4,medium:6,high:9}[getQuality()];
   const r=(19+31*Math.sqrt(k))*size;
   ctx.save();ctx.translate(c.x,c.y);ctx.scale(c.dir,1);ctx.globalCompositeOperation="source-over";ctx.globalAlpha*=fade;
@@ -41,6 +42,18 @@ export function drawContactArt(ctx:CanvasRenderingContext2D,fx:Effect):boolean{
     ctx.beginPath();ctx.moveTo(sign*dx*start-dy*w,dy*start+dx*w);
     ctx.lineTo(sign*dx*end,dy*end);ctx.lineTo(sign*dx*start+dy*w,dy*start-dx*w);
     ctx.closePath();ctx.fillStyle=i%2?core:edge;ctx.fill();
+  }
+  // Distinct inked crest for a real personal-combo finish, not every heavy kick.
+  // Strokes stay around the overlap so the characters remain readable.
+  if(accent==="signature"){
+    ctx.save();ctx.strokeStyle="#ffe6a3";ctx.lineWidth=(2.9-1.4*k)*size;
+    ctx.rotate(-.23);const R=r*1.23;
+    for(const side of [1,-1]){
+      ctx.beginPath();ctx.moveTo(side*R*.35,-R*.75);
+      ctx.lineTo(side*R*.88,-R*.28);ctx.lineTo(side*R*.99,R*.08);
+      ctx.lineTo(side*R*.43,R*.64);ctx.stroke();
+    }
+    ctx.restore();
   }
   // Short cel-style contact core, disappearing earlier than the pressure ring.
   if(k<.47){

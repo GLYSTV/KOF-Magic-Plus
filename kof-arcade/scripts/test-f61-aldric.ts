@@ -158,7 +158,7 @@ test("Fase 89: carga total del defensor y remate exactamente en el golpe 20",()=
  assert(Math.abs(b.power-powAtCapture-34*.45)<1e-8);
  assert(Math.abs(b.trans-transAtCapture-34*.45)<1e-8);
 });
-test("Fase 89: LAN lockstep con dragón de 20 golpes y protocolo 12",()=>{
+test("Fase 89: LAN lockstep con dragón de 20 golpes y protocolo 14",()=>{
  const a0=new InputManager(),a1=new InputManager();
  const to0:NetMessage[]=[],to1:NetMessage[]=[];
  const l0=new Lockstep(0,89,4,m=>to1.push(m)),l1=new Lockstep(1,89,4,m=>to0.push(m));
@@ -175,6 +175,6 @@ test("Fase 89: LAN lockstep con dragón de 20 golpes y protocolo 12",()=>{
      if(captured&&!z.e.aldricDragon&&z.e.comboHits[0]===20)break;
    }
  }
- assert(captured);assert.equal(z.e.comboHits[0],20);assert.equal(w.e.comboHits[0],20);assert.equal(PROTOCOL,13);
+ assert(captured);assert.equal(z.e.comboHits[0],20);assert.equal(w.e.comboHits[0],20);assert.equal(PROTOCOL,14);
 });
 console.log(n+" pruebas específicas de Aldric (actualizadas Fase 89) correctas.");

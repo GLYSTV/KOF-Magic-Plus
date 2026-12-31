@@ -1,5 +1,6 @@
 import type { Fighter } from "./fighter";
-import { noCommand, type Command } from "./types";
+import { noCommand, WIDTH, LEFT_WALL, RIGHT_WALL, type Command, type Action } from "./types";
+import type { CharacterDef } from "./characters";
 
 /** Behaviour is only enabled in local training, never in competitive matches. */
 export type DummyMode = "idle" | "standGuard" | "lowGuard" | "reactive" | "counter";
@@ -37,4 +38,33 @@ export function improveDrillRecord(old: DrillRecord, hits: number, damage: numbe
 }
 export function saveDrillRecord(id: string, record: DrillRecord) {
   try { localStorage.setItem("mba_drill_v1_" + id, JSON.stringify(record)); } catch {}
+}
+
+/** These positions reset only a local practice session, never a real match. */
+export const PRACTICE_POSITIONS = [
+  { id:"classic",label:"Distancia inicial" },{ id:"close",label:"Cerca · centro" },
+  { id:"rightCorner",label:"Rival · esquina derecha" },{ id:"leftCorner",label:"Rival · esquina izquierda" },
+] as const;
+export type PracticePosition = typeof PRACTICE_POSITIONS[number]["id"];
+export function practiceSpawns(id:PracticePosition, charId:string):[number,number,1|-1] {
+  if(id==="close")return [WIDTH/2-23.5,WIDTH/2+23.5,1];
+  if(id==="rightCorner")return [RIGHT_WALL-30-47,RIGHT_WALL-30,1];
+  if(id==="leftCorner")return [LEFT_WALL+30+47,LEFT_WALL+30,-1];
+  return charId==="f2"?[WIDTH/2-55,WIDTH/2+55,1]:charId==="f1"?[WIDTH/2-120,WIDTH/2+120,1]:[LEFT_WALL+180,RIGHT_WALL-180,1];
+}
+export type ComboGuideDef = { name:string; ids:string[]; keys:string[]; finisher?:{name:string;input:string;action:Action} };
+/** Only routes from the character's verified signature are advertised here. */
+export function comboGuides(c:CharacterDef):ComboGuideDef[] {
+  const sig=c.signature;
+  if(!sig)return [];
+  const slot=c.specials.findIndex(m=>m.id===sig.finisher?.id);
+  const finisher=sig.finisher&&slot>=0?{name:sig.finisher.name,input:sig.finisher.input,action:("s"+(slot+1)) as Action}:undefined;
+  return [
+    {name:"Combo propio",ids:finisher?[...sig.ids,sig.finisher!.id]:sig.ids,keys:finisher?[...sig.keys,sig.finisher!.quick??"Remate"]:sig.keys,finisher},
+    {name:"Aprender apertura",ids:sig.ids.slice(0,2),keys:sig.keys.slice(0,2)},
+    {name:"Cadena de golpes",ids:sig.ids,keys:sig.keys},
+  ];
+}
+export function comboGuideProgress(guide:ComboGuideDef, hits:readonly string[]):number {
+  let i=0;while(i<guide.ids.length&&hits[i]===guide.ids[i])i++;return i;
 }
