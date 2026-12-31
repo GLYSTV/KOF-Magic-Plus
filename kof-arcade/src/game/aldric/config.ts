@@ -3,6 +3,10 @@ import { POWER_STOCK, DESPERATION_COST } from "../types";
 
 export const ALDRIC_ID = "f1";
 export const ALDRIC_MOVES = {dragon:"aldric-ultima-tormenta", swords:"aldric-juicio-celestial"} as const;
+// Fase 89: 20 contactos REALES en total, incluida la captura y el remate.
+const RISE_HITS=12;
+const FALL_HITS=8;
+export const DRAGON_COUNTS={rise:RISE_HITS,fall:FALL_HITS,total:RISE_HITS+FALL_HITS} as const;
 export const isAldricPower = (id?:string) => id===ALDRIC_MOVES.dragon || id===ALDRIC_MOVES.swords;
 export function applyAldric(c: CharacterDef): CharacterDef {
   if(c.id!==ALDRIC_ID)return c;

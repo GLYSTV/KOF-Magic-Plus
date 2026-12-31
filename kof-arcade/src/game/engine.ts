@@ -1,4 +1,4 @@
-import { DRAGON, SWORDS, aldricKind, aldricHitWeight, hitTimes, sequenceEnd, makeAldricSequence, dragonTarget, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
+import { DRAGON, SWORDS, aldricKind, aldricHitWeight, aldricCapturedMeter, hitTimes, sequenceEnd, makeAldricSequence, dragonTarget, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
 import { ALDRIC_ID, ALDRIC_MOVES, isAldricPower } from "./aldric/config";
 import { introLine, winLine } from "./phrases";
 import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
@@ -773,7 +773,7 @@ export class FightEngine {
     const casting=seq.kind==="swords"?(t<SWORDS.last&&wave<.15)||Math.abs(t-SWORDS.last)<.09:t<.20||Math.abs(t-DRAGON.dive)<.14;
     const preparing=seq.kind==="swords"?t<SWORDS.last&&wave>SWORDS.gap-.13:t>=DRAGON.rise&&t<DRAGON.dive-.14;
     att.moveTime=preparing?seq.move.startup*.65:casting?seq.move.startup+.055:seq.move.startup+seq.move.active+seq.move.recovery;
-    // Las 35/25 colisiones tienen su propio instante, reacción, sonido,
+    // Las colisiones de 20/25 contactos tienen su propio instante, reacción, sonido,
     // contacto visual y pérdida de vida. No se suma un contador ficticio.
     while(seq.hits<times.length&&t+1e-8>=times[seq.hits]){
       const index=seq.hits++,last=index===times.length-1;
@@ -795,7 +795,8 @@ export class FightEngine {
         this.hitstop=index%5===4?.034:.015;
         this.onSound?.(seq.kind==="dragon"?"aldricTick":"aldricBlade",att.char.id,index%5===4?1:0);
       }
-      def.gainPower(.45);def.gainTrans(.45);
+      const capturedMeter=aldricCapturedMeter(seq.kind);
+      def.gainPower(capturedMeter);def.gainTrans(capturedMeter);
     }
     att.animTime+=dt;def.animTime+=dt;
     att.pose=lerpPose(att.pose,targetPose(att),Math.min(1,dt*24));

@@ -1,6 +1,6 @@
 import type { MoveDef } from "../characters";
 import { GROUND_Y, LEFT_WALL, RIGHT_WALL } from "../types";
-import { ALDRIC_MOVES } from "./config";
+import { ALDRIC_MOVES, DRAGON_COUNTS } from "./config";
 
 export type AldricKind = "dragon" | "swords";
 export interface AldricSequence {
@@ -13,12 +13,12 @@ const mix=(a:number,b:number,k:number)=>a+(b-a)*k;
 const ease=(k:number)=>k*k*(3-2*k);
 const wall=(x:number)=>Math.max(LEFT_WALL+30,Math.min(RIGHT_WALL-30,x));
 
-// Contacto inicial + 19 mordidas/descargas en ascenso. Luego 14
-// contactos descendentes y el impacto 35 exactamente al tocar el suelo.
-export const DRAGON = {rise:2.05, dive:2.29, slam:3.69, end:4.10,height:116} as const; // 60 % más rápido
+// Contacto inicial + 11 mordidas/descargas en ascenso; 7 contactos
+// descendentes y el impacto 20 al tocar el suelo. Mismo arco y reloj base.
+export const DRAGON = {rise:2.05, dive:2.29, slam:3.69, end:4.10,height:116} as const;
 export const DRAGON_HITS = [
-  ...Array.from({length:20},(_,i)=>i*DRAGON.rise/19),
-  ...Array.from({length:15},(_,i)=>mix(DRAGON.dive+.06,DRAGON.slam,i/14))
+  ...Array.from({length:DRAGON_COUNTS.rise},(_,i)=>i*DRAGON.rise/(DRAGON_COUNTS.rise-1)),
+  ...Array.from({length:DRAGON_COUNTS.fall},(_,i)=>mix(DRAGON.dive+.06,DRAGON.slam,i/(DRAGON_COUNTS.fall-1)))
 ] as readonly number[];
 
 export const SWORDS = {waves:5, perWave:5, interval:.158, gap:.85, last:4.20,end:4.88} as const;
@@ -28,10 +28,32 @@ export const aldricKind=(id:string):AldricKind=>id===ALDRIC_MOVES.dragon?"dragon
 export const hitTimes=(kind:AldricKind)=>kind==="dragon"?DRAGON_HITS:SWORD_HITS;
 export const sequenceEnd=(kind:AldricKind)=>kind==="dragon"?DRAGON.end:SWORDS.end;
 
-/** Fracciones del daño original, no 35/25 veces el daño de un súper. */
+/** Se conserva el daño del primer contacto (también si no hay captura),
+ * 35% ascenso, 35% descenso anterior al suelo y 30% remate.
+ * Menos contactos no implica aumentar el daño del súper completo. */
 export function aldricHitWeight(kind:AldricKind,index:number):number{
-  if(kind==="dragon")return index===34?.30:index<20?.35/20:.35/14;
+  if(kind==="dragon"){
+    const initial=.35/20; // F88: fracción original del proyectil de apertura
+    if(index===0)return initial;
+    if(index===DRAGON_COUNTS.total-1)return .30;
+    return index<DRAGON_COUNTS.rise?(.35-initial)/(DRAGON_COUNTS.rise-1):.35/(DRAGON_COUNTS.fall-1);
+  }
   return index===24?.28:.72/24;
+}
+
+/** Se conserva la ganancia de POW y transformación de la captura completa
+ * (34 contactos adicionales de .45 antes de F89). No cambia las espadas. */
+export function aldricCapturedMeter(kind:AldricKind):number{
+  return kind==="dragon"?(.45*34)/(DRAGON_COUNTS.total-1):.45;
+}
+
+/** Etiqueta del HUD derivada del reloj y del contador real del motor. */
+export function aldricPhaseLabel(seq:Pick<AldricSequence,"kind"|"time"|"hits"|"slammed">):string{
+  if(seq.kind==="swords")return `ESPADAS · ${seq.hits}/${SWORD_HITS.length}`;
+  if(seq.slammed)return `REMATE · ${seq.hits}/${DRAGON_COUNTS.total}`;
+  if(seq.time>=DRAGON.dive)return `DESCENSO · ${Math.max(0,seq.hits-DRAGON_COUNTS.rise)}/${DRAGON_COUNTS.fall}`;
+  if(seq.time>=DRAGON.rise)return `GIRO · ${seq.hits}/${DRAGON_COUNTS.total}`;
+  return `ASCENSO · ${seq.hits}/${DRAGON_COUNTS.rise}`;
 }
 
 export function makeAldricSequence(kind:AldricKind,attacker:0|1,dir:1|-1,move:MoveDef,x:number,y:number,attX:number,fullDamage:number,firstDamage:number):AldricSequence{

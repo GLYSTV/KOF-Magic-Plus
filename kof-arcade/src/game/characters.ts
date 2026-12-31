@@ -6,7 +6,7 @@ import { applyStyle } from "./styles";
 import { applySpecs } from "./specs";
 import { addPhysical } from "./physical";
 import { applyBrom, BROM_MOVES } from "./brom/config";
-import { applyAldric, ALDRIC_ID } from "./aldric/config";
+import { applyAldric, ALDRIC_ID, DRAGON_COUNTS } from "./aldric/config";
 import type { Pose } from "./pose";
 
 export type Stance = "stand" | "crouch" | "air";
@@ -572,7 +572,7 @@ export function moveList(c: CharacterDef): MoveListEntry[] {
   list.push({
     name: c.desperation.name,
     input: c.id==="f2"?"Atrás + F o ↓ ↙ ← ↓ ↙ ← + A/C":"↓ ↙ ← ↓ ↙ ← + A/C",
-    note: c.id===ALDRIC_ID ? "F · 2 POW o una vez tras transformar · 20 impactos al subir + 15 al caer · el dragón captura si conecta" : c.id === "f2" ? "Atrás (opuesto al rival) + F · 2 POW o gratis una vez tras transformar · cerca y de pie · 25 golpes + Rayo del Abismo (60% del daño en el remate)" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
+    note: c.id===ALDRIC_ID ? `F · 2 POW o una vez tras transformar · ${DRAGON_COUNTS.total} impactos: ${DRAGON_COUNTS.rise} al subir + ${DRAGON_COUNTS.fall} al caer (remate incluido) · captura si conecta` : c.id === "f2" ? "Atrás (opuesto al rival) + F · 2 POW o gratis una vez tras transformar · cerca y de pie · 25 golpes + Rayo del Abismo (60% del daño en el remate)" : c.boss ? "↓ + F con vida baja o modo MAX · 2 barras" : "↓ + F · 2 barras",
   });
   list.push({name:c.desperation.name+" · MAX",input:c.id==="f2"?"Atrás + F o ↓ ↙ ← ↓ ↙ ← + A/C":"↓ ↙ ← ↓ ↙ ← + A/C",note:"MAX activo + 1 POW (2 en Super Cancel) · termina MAX"});
   list.push({name:c.desperation.hiddenName ?? c.desperation.name+" · MAX2",input:"↓ ↙ ← ↓ ↙ ← + C+D"+(c.id==="f2"?" o 720° + C":""),note:"MAX activo + 1 POW · vida ≤ 20% · termina MAX"});

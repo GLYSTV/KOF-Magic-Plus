@@ -1,3 +1,16 @@
+# MAGIC BATTLE ARENA — Fase 89 · Dragón de 20 golpes
+
+Parche incremental **sobre Fase 88**. El Dragón de la Última Tormenta
+de Rey Aldric pasa de 35 a 20 contactos reales: 12 de ascenso (incluida
+la captura), 8 de descenso (incluido el remate). El contador, fases,
+efectos, sonidos y daño por contacto corresponden al motor. Se conserva
+el daño total del poder, su trayectoria, altura y comandos, así como
+la Corona de las 25 Espadas. El protocolo LAN sube a 12: actualizar
+ambos dispositivos antes de conectar. Consultar `FASE-89-CAMBIOS.txt`
+para instrucciones, pruebas y limitaciones.
+
+---
+
 # MAGIC BATTLE ARENA — Fases 81–88 · Campos de batalla cinematográficos
 
 Parche incremental **sobre Fase 80**. Veinte campos con luz, clima y sonido

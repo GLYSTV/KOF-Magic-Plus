@@ -1,3 +1,4 @@
+import { aldricPhaseLabel } from "./aldric/sequence";
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
 import { drawCinematicActions, drawTransformationPortraits, cinematicEnabled } from "./cinematicVisual";
@@ -720,7 +721,7 @@ function drawCombo(ctx: Ctx, e: FightEngine, idx: 0 | 1) {
   ctx.font = `600 15px ${UI}`;
   fitText(ctx, `${Math.round(e.comboDamage[idx])} de daño`, x, 206, mirror ? "right" : "left", "#e2e8f0");
   if(a){
-    const phase=a.kind==="swords"?`ESPADAS · ${a.hits}/25`:a.hits<=20?`ASCENSO · ${a.hits}/20`:`DESCENSO · ${a.hits-20}/15`;
+    const phase=aldricPhaseLabel(a);
     ctx.font=`700 15px ${UI}`;fitText(ctx,phase,x,228,mirror?"right":"left","#b7eaff");
   }
   ctx.restore();

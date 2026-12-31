@@ -51,13 +51,13 @@ for(const side of [0,1]){
  assert(back(z.e).some((v,i)=>i%4===3&&v>180));
  z.wait(()=>!!z.e.aldricDragon);
  z.wait(()=>z.e.aldricDragon.time>=DRAGON.rise*.48);capture(z,"dragon-espiral-"+side);
- z.wait(()=>z.e.aldricDragon.hits===20);capture(z,"dragon-eleva-"+side);
- assert(z.b.y<330 && z.b.aldricCaught && z.e.comboHits[side]===20);
+ z.wait(()=>z.e.aldricDragon.hits===12);capture(z,"dragon-eleva-"+side);
+ assert(z.b.y<330 && z.b.aldricCaught && z.e.comboHits[side]===12);
  for(const quality of ["low","high"]){setQuality(quality);assert(back(z.e).some((v,i)=>i%4===3&&v>180));}
  z.wait(()=>z.e.aldricDragon.time>=DRAGON.dive+.08);capture(z,"dragon-giro-"+side);
  z.wait(()=>z.e.aldricDragon.time>=DRAGON.slam-.20);capture(z,"dragon-caida-"+side);
  z.wait(()=>z.e.aldricDragon.slammed);capture(z,"dragon-impacto-"+side);
- assert(z.e.comboHits[side]===35);
+ assert(z.e.comboHits[side]===20);
  assert(z.e.effects.some(f=>f.kind==="aldricSlam"));assert(z.b.downTimer>0);
  const sword=arena(side,280);sword.tap(true);sword.wait(()=>sword.e.projectiles.length>0);for(let i=0;i<8;i++)sword.tick();capture(sword,"espadas-vuelo-"+side);
  assert(back(sword.e).some((v,i)=>i%4===3&&v>220));assert(sword.a.transTime===0);
@@ -69,7 +69,7 @@ for(const side of [0,1]){
  assert(!sword.e.aldricDragon);
  console.log("OK dragón animado, ascenso, caída y espadas sin transformación, lado "+side);
 }
-const preview=process.env.F61_VIDEO;
+const preview=process.env.F89_DRAGON_VIDEO||process.env.F61_VIDEO;
 if(preview){
  const fps=30,w=960,h=540,c=createCanvas(w,h),g=c.getContext("2d");
  const ff=spawn("ffmpeg",["-hide_banner","-loglevel","error","-y","-f","rawvideo","-pixel_format","rgba","-video_size",w+"x"+h,"-framerate",String(fps),"-i","-","-c:v","libx264","-preset","fast","-crf","23","-pix_fmt","yuv420p","-movflags","+faststart",preview],{stdio:["pipe","ignore","inherit"]});
@@ -78,11 +78,11 @@ if(preview){
   for(let i=0;i<Math.ceil(seconds*60);i++){
    z.tick();acc+=fps/60;if(acc<1-1e-8)continue;acc-=1;
    drawScene(g,z.e,now);g.save();g.setTransform(1,0,0,1,0,0);
-   g.fillStyle="rgba(5,7,15,.82)";g.fillRect(9,h-23,w-18,18);g.font="bold 11px sans-serif";g.textAlign="left";g.fillStyle="#fff";g.fillText(label,16,h-10);g.textAlign="right";g.fillStyle="#9ce1ef";g.fillText("FASE 61 · PRUEBA DEL MOTOR",w-16,h-10);g.restore();
+   g.fillStyle="rgba(5,7,15,.82)";g.fillRect(9,h-23,w-18,18);g.font="bold 11px sans-serif";g.textAlign="left";g.fillStyle="#fff";g.fillText(label,16,h-10);g.textAlign="right";g.fillStyle="#9ce1ef";g.fillText("FASE 89 · PRUEBA DEL MOTOR",w-16,h-10);g.restore();
    if(!ff.stdin.write(Buffer.from(g.getImageData(0,0,w,h).data)))await once(ff.stdin,"drain");frames++;
   }
  }
- const v=arena(0,330);await run(v,"F · Dragón | 20 arriba + 15 al caer",.35);v.tap(false);await run(v,"F · Dragón | 20 arriba + 15 al caer",9.2);
- const s=arena(0,360);await run(s,"↓ + F · Corona de Espadas | 25 golpes",.35);s.tap(true);await run(s,"↓ + F · Corona de Espadas | 25 golpes",7.0);
+ const v=arena(0,330);await run(v,"F · Dragón | 12 arriba + 8 al caer (20 en total)",.35);v.tap(false);await run(v,"F · Dragón | 12 arriba + 8 al caer (20 en total)",9.2);
+ if(!process.env.F89_DRAGON_VIDEO){const s=arena(0,360);await run(s,"↓ + F · Corona de Espadas | 25 golpes",.35);s.tap(true);await run(s,"↓ + F · Corona de Espadas | 25 golpes",7.0);}
  ff.stdin.end();const [status]=await ended;assert.equal(status,0);console.log("VIDEO: "+frames+" fotogramas reales.");
 }

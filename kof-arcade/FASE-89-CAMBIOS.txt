@@ -1,0 +1,61 @@
+MAGIC BATTLE ARENA — FASE 89
+Dragón de la Última Tormenta: reducción de 35 a 20 golpes
+Base requerida: Fase 88 íntegra.
+
+CAMBIOS
+- 12 contactos de ascenso, incluida la captura inicial.
+- 8 contactos de descenso, incluido el golpe final contra el suelo.
+- 20 contactos reales con daño, efectos y reacciones del motor. Ya no
+  son 35 eventos con un contador visual diferente; el conteo de eventos
+  de contacto se reduce realmente a 20.
+- Conserva el daño total previsto del poder completo (tope del 20% de
+  la vida máxima del objetivo), el daño del contacto inicial y el
+  reparto por fase: 35% ascenso, 35% descenso antes del impacto, 30%
+  remate. No se aplica el 20% como nuevo daño fijo de cada contacto.
+- Conserva la ganancia total adicional de POW/transformación del
+  defensor durante la captura (15,3), redistribuida en 19 contactos.
+- Mismas ventanas de secuencia (ascenso 2,05 s; descenso 2,29 s;
+  impacto 3,69 s; fin 4,10 s; altura de elevación 116 unidades).
+  Menos interrupciones de impacto pueden modificar el tiempo real
+  transcurrido; los tiempos de simulación especificados no cambian.
+- HUD y lista de movimientos actualizados. La Corona de las 25 Espadas,
+  los demás poderes, comandos, controles, estaturas y arte base no
+  se modifican en esta fase.
+- Protocolo LAN 12 por cambio determinista de combate: actualizar ambos
+  equipos. No compatible con clientes LAN de protocolo anterior.
+
+ARCHIVOS
+src/game/aldric/config.ts y sequence.ts: conteo y cronograma.
+src/game/engine.ts: compensación de energía en contactos confirmados.
+src/game/characters.ts y render.ts: descripción y estados visibles.
+src/net/protocol.ts: versión LAN.
+scripts/test-f61-aldric.ts y test-f61-render.mjs: regresión del dragón.
+scripts/test-f58-powers.ts y test-f62-brom.ts: versión de protocolo.
+README.md y esta documentación.
+
+INSTALACIÓN
+Extraer el ZIP en la raíz del repositorio actualizado a Fase 88,
+conservar el directorio kof-arcade/ y sobrescribir solo los archivos
+incluidos. Desde kof-arcade, ejecutar npm ci si faltan dependencias,
+npm run check:release y desplegar según el flujo GitHub habitual.
+El ZIP no contiene node_modules, dist ni el proyecto entero.
+
+PRUEBAS EJECUTADAS
+- npm test: 16/16 suites generales, 26 comprobaciones específicas de
+  Aldric. Incluye ascenso y descenso, contacto real, evasión, defensa,
+  daño, energía, remate, espadas, CPU, mandos y Lockstep simulado.
+- npm run test:render: 9/9 suites aprobadas con Canvas real, incluida
+  verificación de dragón en ambos lados. Captura real del contador
+  20 GOLPES y REMATE 20/20.
+- npm run typecheck: sin errores.
+- npm run build: compilación Vite completada.
+- npm run test:http: entrega HTTP correcta de HTML, JS, CSS, los 20
+  escenarios, manifest y recursos públicos.
+- Validación estática: JSON y módulos requeridos correctos.
+
+LIMITACIONES
+- No se ha probado un teléfono Android físico ni un navegador interactivo.
+  Las pruebas LAN son simuladas, no dos dispositivos físicos en red.
+- El build mantiene advertencia de tamaño de paquetes JS de Vite
+  (chunk minificado mayor de 500 kB); no impide compilar.
+- No se ha subido ningún archivo a GitHub ni desplegado el juego.
