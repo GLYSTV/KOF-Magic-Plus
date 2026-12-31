@@ -93,6 +93,21 @@ jobs:
           }
           JAVA
 
+      - name: Poner el icono de la aplicacion
+        working-directory: kof-arcade
+        run: |
+          ICONO=native/icono.png
+          RES=android/app/src/main/res
+          test -f "$ICONO" || { echo "ERROR: Falta kof-arcade/native/icono.png"; exit 1; }
+          for t in mdpi:48:108:66 hdpi:72:162:99 xhdpi:96:216:132 xxhdpi:144:324:198 xxxhdpi:192:432:264; do
+            IFS=: read -r d lado lienzo dibujo <<< "$t"
+            convert "$ICONO" -resize ${lado}x${lado} "$RES/mipmap-$d/ic_launcher.png"
+            cp "$RES/mipmap-$d/ic_launcher.png" "$RES/mipmap-$d/ic_launcher_round.png"
+            convert "$ICONO" -resize ${dibujo}x${dibujo} -background none -gravity center -extent ${lienzo}x${lienzo} "$RES/mipmap-$d/ic_launcher_foreground.png"
+          done
+          sed -i 's/#FFFFFF/#050A1E/I' "$RES/values/ic_launcher_background.xml"
+          sed -i 's/<application/<application android:largeHeap="true"/' android/app/src/main/AndroidManifest.xml
+
       - name: Usar siempre la misma firma
         env:
           FIRMA: ${{ secrets.ANDROID_KEYSTORE }}
