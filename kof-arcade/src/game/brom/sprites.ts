@@ -187,7 +187,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   }
   if (state.crouch&&!state.rest&&!state.guard) ctx.scale(1,.76);
   const anchor=(ANCHOR[frame]??360)*scale;
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="low";
   if(f.transTime>0&&!reflection) {ctx.shadowColor="#a626f5";ctx.shadowBlur=7;}
   const paint=()=>{
     // Se reutilizan partes del atlas original: torso con ambos puños

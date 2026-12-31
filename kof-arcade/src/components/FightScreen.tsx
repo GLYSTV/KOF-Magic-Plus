@@ -7,7 +7,7 @@ import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene, drawTransBars } from "../game/render";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
-import { preloadSprites } from "../game/sprite";
+import { prepareSprites } from "../game/sprite";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { createCombatAudio } from "../game/combatAudio";
 import { ArcadeSound, type Clip } from "../game/sound";
@@ -133,7 +133,14 @@ export default function FightScreen({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    preloadSprites(config.teams.flat().map((c) => c.id));
+    let ready = false;
+    let progress = 0;
+    const start = () => { ready = true; };
+    // Si algo tarda demasiado, la pelea empieza igual.
+    const limit = window.setTimeout(start, 15000);
+    prepareSprites(config.teams.flat().map((c) => c.id), (p) => { progress = p; })
+      .catch(() => {})
+      .then(start);
     const input = new InputManager();
     const engine = new FightEngine(config, lockstep ? lockstep.input : input);
     const sound = new ArcadeSound();
@@ -170,6 +177,19 @@ export default function FightScreen({
       const rawDt = Math.min(0.1, (now - last) / 1000);
       acc += rawDt * 1.45;
       last = now;
+      // En red no se espera aquí, para no desincronizar a los dos jugadores.
+      if (!ready && !lockstep) {
+        acc = 0;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#07080d";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = `700 ${Math.round(canvas.height / 16)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(`CARGANDO LUCHADORES ${Math.round(progress * 100)}%`, canvas.width / 2, canvas.height / 2);
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       if (lockstep) {
         let steps = 0;
         while (!lockstep.desync && steps < 8 && (acc >= STEP || lockstep.backlog > lockstep.delay + 3)) {
@@ -232,6 +252,7 @@ export default function FightScreen({
     raf = requestAnimationFrame(frame);
 
     return () => {
+      window.clearTimeout(limit);
       cancelAnimationFrame(raf);
       input.detach();
       sound.dispose();

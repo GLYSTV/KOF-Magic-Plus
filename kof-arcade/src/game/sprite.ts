@@ -33,6 +33,32 @@ export function preloadSprites(ids: string[]) {
   }
 }
 
+const pausa = () => new Promise<void>((ok) => setTimeout(ok, 0));
+
+/** Descarga, decodifica y recorta las hojas antes de pelear: así nadie aparece
+ *  pequeño mientras carga ni hay tirones al usar una pose por primera vez. */
+export async function prepareSprites(ids: string[], onProgress: (p: number) => void) {
+  preloadSprites(ids);
+  const list = [...new Set(ids)];
+  let done = 0;
+  for (const id of list) {
+    const sheet = SHEETS[id];
+    if (sheet && id !== BROM_ID) {
+      for (const atlas of [sheet, sheet.ex]) {
+        if (!atlas) continue;
+        const img = load(atlas.url);
+        try { await img.decode(); } catch { continue; }
+        for (let i = 0; i < atlas.frames.length; i++) {
+          const [x, y, w, h] = atlas.frames[i];
+          cleanFrame(img, x, y, w, h);
+          if (i % 3 === 2) await pausa();
+        }
+      }
+    }
+    onProgress(++done / list.length);
+  }
+}
+
 /** Último instante en el aire y comienzo de cada caída. */
 const lastAir = new WeakMap<Fighter, number>();
 const downAt = new WeakMap<Fighter, number>();
@@ -259,7 +285,7 @@ export function drawSprite(
   } else ctx.rotate(rot);
   ctx.scale(sx2, sy2);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = "low";
   const left = -footX * scale;
   const paint = (offset: number) => {
     if(guardPose(f)&&!lying){

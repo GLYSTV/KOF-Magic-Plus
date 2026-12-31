@@ -204,7 +204,11 @@ interface Active {
 }
 let active: Active | undefined;
 let enabled = true;
-try { enabled = localStorage.getItem("mba.stageMotion") !== "off"; } catch { /* modo privado */ }
+try {
+  const saved = localStorage.getItem("mba.stageMotion");
+  // En celulares el fondo queda fijo salvo que el jugador active el movimiento.
+  enabled = saved ? saved !== "off" : !(navigator.maxTouchPoints > 0);
+} catch { /* modo privado */ }
 export function stageMotionEnabled() { return enabled; }
 export function releaseAnimatedStage() { active=undefined; }
 export function setStageMotionEnabled(value: boolean) {
