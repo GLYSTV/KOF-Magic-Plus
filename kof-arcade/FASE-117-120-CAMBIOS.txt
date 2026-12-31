@@ -1,0 +1,57 @@
+MAGIC BATTLE ARENA — FASES 117–120 · versión 1.0.120
+Base: código actualizado a F116 (commit local b735846).
+Paquete incremental: extraer en la raíz del repositorio GitHub, manteniendo
+kof-arcade/... y sustituyendo solo los archivos aquí incluidos. No es el
+proyecto completo y no incluye node_modules, dist, APK ni AAB.
+
+F117 — Acabado de armadura y retratos
+* Tres identidades propias: Abaddón (metal cobre/carmesí), Ascendido
+  (metal violeta/prismas), Señor del Abismo Eterno (jade/bronce verde).
+* Gradientes de metal cepillado con luces/sombras, grabados distintos,
+  remaches, bordes, botas articuladas, placas de guante y cinturón.
+* Emblemas en la capa, pliegues de tejido con luz y sombra.
+* Retrato tomado del mismo modelo original de combate, ahora con mejor
+  encuadre del casco completo, aura de fondo y ornamentos.
+* Se conserva el esqueleto, la estatura, la longitud de espada, el anclaje
+  de manos y pies, y el modo Clásico.
+
+F118 — Actuación secundaria durante ataques
+* Inercia visual de empuñadura, brazo libre y capa sincronizada con el
+  inicio, tramo activo y recuperación del movimiento existente.
+* Diferenciación de golpes, técnicas de múltiples impactos, agarres,
+  patadas y proyectiles; ningún ataque nuevo ni contacto añadido.
+* Continuidad al cruzar ventanas de ataque. No modifica Fighter.pose,
+  postura corporal, cabeza, piernas, física, hitboxes, daño, poderes,
+  IA, controles ni determinismo de red.
+* Excluido durante KO, bloqueo, aturdimiento, caída, captura, intro y modo
+  reducido; el Clásico no recibe esta actuación. En modo reducido se
+  mantiene fija también la nueva capa de los jefes.
+
+F119 — Profundidad ambiental en las 20 arenas
+* Volúmenes de luz suaves, bruma y separación del fondo por cada tipo de
+  clima, luz, sombra y posición propia del escenario.
+* Movimiento lento derivado del tiempo y pan de cámara; sin parpadeo
+  rápido. Capa estrictamente detrás de los luchadores, sin dibujar en
+  cabecera ni suelo. No reemplaza ni altera la imagen fuente del escenario.
+* Una sola textura (máx. 1.5 MiB) para el escenario activo; se libera al
+  salir o cambiar escenario. Ajuste de calidad y opción de animación;
+  Clásico, animación desactivada y modo reducido no añaden esta capa.
+
+F120 — Reutilización de superficies y versión Android
+* Caché LRU de piezas estáticas (placas, hombros, coraza, articulaciones,
+  espada, botas, guantes, cinturones) en resolución local 3/5/7 px por
+  unidad según calidad baja/media/alta.
+* Presupuestos de 2/4/8 MiB; descarta las entradas de la calidad anterior,
+  expulsa entradas antiguas si llega al límite y libera al cerrar combate.
+* Dibujado vectorial de respaldo si no puede crear la superficie o si la
+  composición/alpha debe conservar el resultado vectorial individual.
+  No se almacenan poses completas ni se realizan lecturas de píxeles
+  durante el combate.
+* Nueva suite Canvas F120 agregada a npm run test:render.
+* Descriptor de lanzamiento: versión 1.0.120 y appId sin cambios.
+
+Decisión visual: se mantiene el arte procedural 2D articulado original
+para garantizar poses y proporciones. No son sprites pictóricos nuevos
+de resolución nativa 4K; el arte de jefes todavía difiere de los atlas
+ilustrados de otros luchadores. No se ha agregado música en este bloque,
+y los sonidos/poderes de las fases anteriores continúan disponibles.

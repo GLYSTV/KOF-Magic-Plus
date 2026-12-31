@@ -1,3 +1,4 @@
+import { releaseStageDepth } from "./stageDepth";
 import mba_templo from "./stages-mba/templo.png";
 import mba_playa from "./stages-mba/playa.png";
 import mba_montanas from "./stages-mba/montanas.png";
@@ -26,7 +27,7 @@ import volcanUrl from "./bg_volcan.webp";
 export const STAGE_IMAGES: Record<string, string> = { mba_templo, mba_playa, mba_montanas, mba_desierto, mba_barrio, mba_boxeo, mba_murallas, mba_volcan, mba_neblina, mba_ring_mar, torneo: torneoUrl, templo: temploUrl, playa: playaUrl, dragon: dragonUrl, castillo: castilloUrl, bosque: bosqueUrl, mazmorra: mazmorraUrl, puerto: puertoUrl, santuario: santuarioUrl, volcan: volcanUrl };
 let activeImage: {id:string;img:HTMLImageElement}|undefined;
 export function releaseStageResources(){
-  activeImage=undefined;releaseAnimatedStage();releaseStagePresentation();
+  activeImage=undefined;releaseAnimatedStage();releaseStagePresentation();releaseStageDepth();
 }
 function stageImage(id:string){
   if(activeImage?.id===id)return activeImage.img;

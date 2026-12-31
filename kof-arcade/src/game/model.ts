@@ -1,4 +1,5 @@
-import { bossArtProfile, drawBossHelm, drawBossSegment, drawBossJoint, drawBossCuirass, drawBossShoulder, drawBossSword, drawBossPresence } from "./bossArt";
+import { bossCombatActing, bossActingPose, type BossActing } from "./bossCombatActing";
+import { bossArtProfile, drawBossHelm, drawBossSegment, drawBossJoint, drawBossCuirass, drawBossShoulder, drawBossSword, drawBossPresence, drawBossCapeEmblem, drawBossBoot, drawBossGauntlet, drawBossBelt } from "./bossArt";
 import { ceremonyShear, ceremonialRigPose, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
 import { reducedEffects } from "./comfort";
@@ -516,7 +517,7 @@ function drawHead(ctx: Ctx, c: CharacterDef, J: Joints, pose: Pose, t: number) {
 // Weapons
 // ---------------------------------------------------------------------------
 
-function drawWeapon(ctx: Ctx, c: CharacterDef, J: Joints, t: number) {
+function drawWeapon(ctx: Ctx, c: CharacterDef, J: Joints, t: number, wrist=0) {
   const p = c.palette;
   const hand = J.fHand;
   const dx = J.fHand.x - J.fEl.x;
@@ -532,7 +533,7 @@ function drawWeapon(ctx: Ctx, c: CharacterDef, J: Joints, t: number) {
       ctx.translate(hand.x, hand.y);
       ctx.rotate(th);
       const art=c.boss&&animeEnabled()?bossArtProfile(c.id):undefined;
-      if(art){drawBossSword(ctx,art,t);ctx.restore();break;}
+      if(art){ctx.rotate(wrist);drawBossSword(ctx,art,t);ctx.restore();break;}
       // grip and pommel
       ctx.fillStyle = "#1c1410";
       ctx.fillRect(-8, -1.8, 10, 3.6);
@@ -654,6 +655,7 @@ interface ModelOpts {
   grounded: boolean;
   t: number;
   flash: number;
+  bossActing?: BossActing;
 }
 
 function drawFoot(ctx: Ctx, ankle: V, boot: string) {
@@ -708,7 +710,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   const perp: V = { x: Math.cos(pose.lean), y: Math.sin(pose.lean) };
   const at = (base: V, k: number): V => ({ x: base.x + perp.x * k, y: base.y + perp.y * k });
   const along = (k: number): V => ({ x: J.hip.x + (J.neck.x - J.hip.x) * k, y: J.hip.y + (J.neck.y - J.hip.y) * k });
-  const flutter = Math.sin(o.t * 8) * 4;
+  const flutter = (art&&reducedEffects()?0:Math.sin(o.t * 8) * 4)+(o.bossActing?.cape??0);
 
   ctx.save();
   ctx.lineJoin = "round";
@@ -717,7 +719,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   if (c.cape) {
     const top = at(J.neck, -11 * b);
     const bottom = at(J.hip, -9 * b);
-    const f2 = Math.sin(o.t * 6 + 1) * 3;
+    const f2 = art&&reducedEffects()?0:Math.sin(o.t * 6 + 1) * 3+(o.bossActing?.cape??0)*.45;
     ctx.beginPath();
     ctx.moveTo(top.x, top.y);
     ctx.quadraticCurveTo(top.x - 26 - flutter, top.y + 20, top.x - 40 - flutter, top.y + 44);
@@ -740,7 +742,9 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
       ctx.fillStyle=art.shadow;
       ctx.beginPath();ctx.moveTo(top.x,top.y);ctx.quadraticCurveTo(top.x-15,top.y+40,bottom.x-28-flutter,bottom.y+31);
       ctx.quadraticCurveTo(bottom.x-12,bottom.y+24,bottom.x,bottom.y);ctx.closePath();ctx.fill();
-      ctx.fillStyle=art.plate;
+      const silk=ctx.createLinearGradient(top.x-26,top.y+14,bottom.x-10,bottom.y+22);
+      silk.addColorStop(0,art.shadow);silk.addColorStop(.32,art.plate);silk.addColorStop(.39,art.mid);silk.addColorStop(.55,art.plate);silk.addColorStop(1,art.dark);
+      ctx.fillStyle=silk;
       ctx.beginPath();ctx.moveTo(top.x-3,top.y+5);ctx.quadraticCurveTo(top.x-22-flutter,top.y+26,bottom.x-32-flutter,bottom.y+30);
       ctx.quadraticCurveTo(bottom.x-22,bottom.y+19,top.x-3,top.y+5);ctx.fill();
       ctx.strokeStyle=art.edge;ctx.lineWidth=1.5;
@@ -750,6 +754,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
       ctx.stroke();
       ctx.strokeStyle=art.mid;ctx.lineWidth=.8;ctx.beginPath();
       ctx.moveTo(top.x-5,top.y+8);ctx.quadraticCurveTo(top.x-15-flutter,top.y+28,bottom.x-23,bottom.y+23);ctx.stroke();
+      drawBossCapeEmblem(ctx,art,top.x-20-flutter*.45,top.y+37);
       ctx.restore();
     }
     ctx.strokeStyle = "rgba(0,0,0,0.28)";
@@ -782,9 +787,11 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     drawBossSegment(ctx,art,J.bHip,J.bKnee,7*b,true);
     drawBossSegment(ctx,art,J.bKnee,J.bFoot,5.4*b,true);
     drawBossJoint(ctx,art,J.bKnee,5*b,true);
+    drawBossBoot(ctx,art,J.bFoot,true);
     drawBossSegment(ctx,art,J.bSh,J.bEl,5.4*b,true);
     drawBossSegment(ctx,art,J.bEl,J.bHand,4.2*b,true);
     drawBossJoint(ctx,art,J.bEl,4*b,true);
+    drawBossGauntlet(ctx,art,J.bHand,Math.atan2(J.bHand.y-J.bEl.y,J.bHand.x-J.bEl.x),true);
   }
 
   // Torso: broad chest tapering to the waist
@@ -864,6 +871,8 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     0.5,
   );
 
+  if(art){ctx.save();ctx.translate(J.hip.x,J.hip.y);ctx.rotate(pose.lean);drawBossBelt(ctx,art,b);ctx.restore();}
+
   // Pauldron on heavy builds
   if (b >= 1.15) {
     ctx.save();
@@ -888,6 +897,7 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     drawBossSegment(ctx,art,J.fHip,J.fKnee,7*b);
     drawBossSegment(ctx,art,J.fKnee,J.fFoot,5.4*b);
     drawBossJoint(ctx,art,J.fKnee,5*b);
+    drawBossBoot(ctx,art,J.fFoot);
   }
 
   drawHead(ctx, c, J, pose, o.t);
@@ -910,8 +920,9 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
     drawBossSegment(ctx,art,J.fSh,J.fEl,5.4*b);
     drawBossSegment(ctx,art,J.fEl,J.fHand,4.2*b);
     drawBossJoint(ctx,art,J.fEl,4*b);
+    drawBossGauntlet(ctx,art,J.fHand,Math.atan2(J.fHand.y-J.fEl.y,J.fHand.x-J.fEl.x));
   }
-  drawWeapon(ctx, c, J, o.t);
+  drawWeapon(ctx, c, J, o.t,o.bossActing?.wrist);
 
   if (o.flash > 0) {
     const m = { x: (J.neck.x + J.hip.x) / 2, y: (J.neck.y + J.hip.y) / 2 };
@@ -1057,7 +1068,11 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     ctx.translate(0, 60);
   }
   if (painted) drawBody(ctx, f, { lost, t, reflection });
-  else drawCharacter(ctx, f.char, acting?ceremonialRigPose(f.pose,f.char.id,acting):f.pose, { grounded: f.grounded && !lying && f.roll <= 0, t, flash: reflection ? 0 : f.flash });
+  else {
+    const motion=bossCombatActing(f,!acting&&!reflection&&animeEnabled()&&cinematicEnabled()&&!reducedEffects());
+    const pose=acting?ceremonialRigPose(f.pose,f.char.id,acting):bossActingPose(f.pose,motion);
+    drawCharacter(ctx,f.char,pose,{grounded:f.grounded&&!lying&&f.roll<=0,t,flash:reflection?0:f.flash,bossActing:motion});
+  }
   ctx.restore();
 }
 

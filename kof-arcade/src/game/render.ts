@@ -1,3 +1,4 @@
+import { drawStageDepth } from "./stageDepth";
 import { roundActing, type RoundActing } from "./roundActing";
 import { drawCeremonyAccent } from "./ceremonyFx";
 import { reducedEffects } from "./comfort";
@@ -139,6 +140,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
   drawStageLighting(ctx,e.config.stage);
+  drawStageDepth(ctx,e.config.stage,time,(camX-WIDTH/2)*camZoom,!calm&&stageMotionEnabled()&&cinematicEnabled());
   drawStageAtmosphere(ctx,e.config.stage,time,(camX-WIDTH/2)*camZoom,!calm&&stageMotionEnabled()&&cinematicEnabled());
 
   // Piso mate: sin reflejo invertido de los luchadores.

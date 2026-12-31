@@ -1,0 +1,71 @@
+MAGIC BATTLE ARENA · F117–120
+REGISTRO DE PRUEBAS REALES — 31/12/2026
+Entorno: Node.js 24.24.0, TypeScript, Vite y Canvas CPU (@napi-rs/canvas).
+
+npm run check:release — salida 0.
+* Validación estática y TypeScript: OK.
+* npm test: 25/25 suites aprobadas.
+* Compilación Vite: OK.
+* npm run test:render: 13/13 suites Canvas aprobadas.
+* HTTP: HTML, JS, CSS, manifest, 20 escenarios, poderes y sprites servidos
+  con HTTP 200 y MIME correctos; recursos comparados byte a byte.
+* Offline: 250 recursos, 95.823.721 bytes, verificados por SHA-256;
+  activación, respuesta corrupta rechazada, descarga reanudada y acceso
+  offline en VM del service worker. No es prueba de navegador físico.
+
+Nuevas verificaciones F120:
+* 9 comprobaciones frío/caliente (3 jefes × 3 calidades). Render repetido
+  idéntico en RGBA, sin nuevos fallos de caché al repetir, aciertos
+  incrementados. Máximo observado 2.131.040 bytes para los casos
+  medidos, sin exceder límites por calidad 2/4/8 MiB.
+* Prueba de presión LRU con superficies Canvas reales de baja calidad,
+  expulsión, cambio de calidad descarta entradas y limpieza al salir.
+  Composición semitransparente recae sobre el vector original.
+* 27 técnicas existentes de los jefes, 61 muestras por técnica de
+  articulación secundaria, continuidad en las ventanas, no altera
+  postura corporal, cabeza, piernas ni brazo armado de la pose base.
+  Exclusiones de bloqueo, aturdimiento y captura verificadas.
+* 6 ataques iniciados mediante entrada real en FightEngine (3 jefes
+  × 2 lados), render en 3 calidades; hash, pose y hurtbox invariantes.
+* 20 capas ambientales diferentes, movimiento por tiempo y pan;
+  cero píxeles en cabecera y suelo, OFF y Clásico transparentes,
+  una sola textura de 1.436.160 bytes como máximo, liberada al salir.
+* Tres comparaciones RGBA de F116 con F120 realizadas aparte, capturas
+  del mismo personaje, tiempo, pose y escala de rig. Antes de editar se
+  exportó el arte original F116 en Canvas real, y se comparó después
+  con F120. No son imágenes conceptuales ni una sustitución del motor.
+
+Regresiones reejecutadas:
+* Dragón de Aldric: 20 contactos reales (12 ascenso + 8 caída), en
+  ambos sentidos con daño y reacción por cada contacto, guardia y LAN.
+* Corona de Espadas de Aldric: 25 impactos.
+* Juicio de Brom: 26 impactos y sin duplicación de daño.
+* F80 confirma altura exacta de los tres jefes en reposo; F116 confirma
+  24 muestras de pose con diferencia extrema <= 3 px por trazos.
+* 290 poses de escena de 29 identidades, intro/victoria/derrota/
+  timeout/transformación. F80 confirma 384 comparaciones de sprites
+  de 24 luchadores, y el hash del motor sigue inalterado al dibujar.
+* 20 escenarios y demás verificaciones de física, IA, LAN y controles.
+
+Android:
+* cap add android y cap sync android ejecutados de verdad en un
+  directorio temporal, con copia independiente de dist.
+* 251 archivos web verificados por SHA-256 en la copia Android.
+* applicationId com.glystv.kofarcade; versionName 1.0.120.
+* versionCode 120 para la prueba local, no se fija en producción.
+  El flujo CI conserva su contador ascendente.
+* No se compiló ni firmó un APK/AAB. No se dispone de mediciones sobre
+  un teléfono Android físico, por lo que no se promete un FPS real.
+  El ahorro comprobado es la reutilización y el límite de superficies,
+  no una tasa de fotogramas o temperatura garantizada.
+
+Capturas:
+F120_BASELINE_DIR=/ruta/capturas-f116 F120_GALLERY=/ruta/galeria.png F120_UHD=/ruta/escena.jpg node scripts/test-f120-polish.mjs
+Las capturas previas opcionales se exportaron antes del cambio, no se
+incluyen en el ZIP incremental. La captura UHD es una escena real
+con salud del jefe fijada al 30% para mostrar su aura, en búfer
+3840×2160. Esto no significa que los atlas originales sean nativos 4K.
+
+Límite restante: los jefes siguen siendo modelos 2D procedurales.
+Queda homogeneizar su acabado con los atlas ilustrados de los otros
+luchadores y verificar estabilidad/rendimiento en Android físico.

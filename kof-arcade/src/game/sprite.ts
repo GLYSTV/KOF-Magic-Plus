@@ -1,3 +1,4 @@
+import { releaseBossPartCache } from "./bossArtCache";
 import { ceremonyFrame, ceremonyShear, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
 import { reducedEffects } from "./comfort";
@@ -21,7 +22,7 @@ let preparation = 0;
 export function releaseSprites(){
   preparation++;
   for(const url of Object.keys(cache))delete cache[url];
-  releaseCinematicPortraits();releaseFighterArt();releaseCleanFrames();releaseLimbPoses();releaseBromAssets();
+  releaseBossPartCache();releaseCinematicPortraits();releaseFighterArt();releaseCleanFrames();releaseLimbPoses();releaseBromAssets();
 }
 export function spriteCacheEntries(){return Object.keys(cache).length;}
 
