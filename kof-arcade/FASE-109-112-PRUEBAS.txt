@@ -1,0 +1,22 @@
+MAGIC BATTLE ARENA — RESULTADOS VERIFICADOS F112
+Base F108: 3e0def6. Validación final: npm run check:release (Node 24.24.0, Vite 7, TypeScript, Canvas real @napi-rs/canvas).
+RESULTADO FINAL: APROBADO (código de salida 0).
+
+- 24/24 suites generales: controles, movimientos, daño, combos, red LAN simulada, estado/repetición, audio, PWA, UI y nueva configuración Android.
+- 11/11 suites Canvas: 20 arenas, 29 identidades, salida de Canvas 3840×2160, modo clásico/reducido, perfiles, recursos, simulación inalterada.
+- 43.790 muestras de los estados de ceremonia con todos los personajes; continuidad/estabilidad, estados finales, márgenes y prioridad del movimiento activo.
+- 290 dibujos de escena reales: 29 identidades × 2 lados × 5 estados (presentación, transformación, victoria, K.O., derrota por tiempo). Altura acotada; victoria estable según reloj de ronda. 29 efectos localizados, restauración de contexto y supresión de nuevos efectos en modo reducido.
+- Activación de transformación con entrada real, victoria por tiempo y K.O. recorridos en el motor, sin modificación de stateHash por dibujar.
+- Oscurecimiento de escenario <=20%, repetición idéntica en un mismo estado, sin contaminación entre motores.
+- 60 variantes PCM (12 efectos × 5 estilos), deterministas, limitadas y sin clipping; comprobación de activación sonora única y frase de victoria sin falsos ganadores en doble K.O.
+- Aldric: 20 impactos exactos en ambos lados (12 + 8) con daño y red conservados. Espadas 25 y Juicio de Brom 26.
+- HTTP local: HTML/JS/CSS, MIME, recursos públicos, manifest y los 20 escenarios byte a byte.
+- Offline en VM: 250 recursos, 95.808.376 bytes SHA-256, corrupción rechazada, descarga completa y acceso sin red simulado.
+- Android: realmente se generó un proyecto temporal con cap add android y se sincronizó con la build final mediante cap sync android. Se configuró versionName 1.0.112 y versionCode 112 de prueba, sin cambiar appId. Se registró LAN y permisos. 251 archivos originales de dist (95.844.870 bytes) comparados byte a byte mediante SHA-256 con los recursos nativos copiados.
+- Scripts Android: casos de versión válida, duplicada, incorrecta y appId distinto; SHA-256 de paquetes de prueba (fixtures, NO paquetes firmados), sintaxis Bash y rutas de ambos flujos.
+- Una primera validación de altura detectó una pose procedimental de jefe demasiado elevada: corregida y vuelta a probar. También una prueba inicial de Capacitor mediante enlace de directorio añadió dos archivos cordova a dist, lo que hizo fallar el manifiesto offline. Se regeneró dist, se hizo la sincronización en una copia temporal independiente y toda la regresión final pasó correctamente.
+
+LIMITACIONES:
+No hay SDK/JDK completo de Android en el entorno para ejecutar Gradle, apksigner, jarsigner o Java loopback real; comprobación local de scripts y generación/sincronización de plantilla, no construcción APK/AAB ni firma. No se probó en teléfono ni LAN física; no se midió FPS/RAM/temperatura reales. Los recursos de combate existentes (incluye tres rigs procedimentales de jefe) no son un redibujado nativo 4K y siguen requiriendo revisión de licencias. El APK será generado únicamente por una ejecución exitosa del flujo GitHub con los secretos existentes, nunca afirmada en este informe.
+
+Material visual separado: galería real de poses e imagen de la transformación ejecutada. Son cuadros del motor, no capturas de Android físico.

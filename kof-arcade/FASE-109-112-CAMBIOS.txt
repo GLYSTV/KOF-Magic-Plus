@@ -1,0 +1,29 @@
+MAGIC BATTLE ARENA — FASES 109 A 112
+Base F108 (3e0def6).
+
+F109 — ACTUACIÓN POR LUCHADOR
+- Introducciones, victoria, derrota por K.O. y cierre por tiempo sincronizados con el reloj de la ronda. Las victorias se estabilizan en la pose final: no dependen del número de fotogramas ni repiten una celebración indefinidamente.
+- Secuencias de los atlas existentes (incluye espada levantada de Aldric, pose propia de Vel, saludo del Rey Oscuro, victoria exclusiva de Brom, Nayra y Rey Dorado). El resto usa sus secuencias de victoria existentes; tres jefes articulados reciben posturas de torso, cabeza y brazos.
+- K.O. aéreo usa un cuadro de reacción antes de la caída; el K.O. en tierra conserva su estado final. Una derrota por reloj sin K.O. no simula un nuevo impacto ni obliga a tumbarse: postura neutra con inclinación de cansancio en 2D.
+- Sin salto artificial del cuerpo durante la frase de victoria en perfil cinematográfico. Se conservan la escala base, apoyo de los pies y hitboxes; se acota el tamaño de los recortes de celebración al de reposo. No se redibuja el arte.
+- Modo clásico conserva sus poses originales; efectos reducidos presenta la pose estable sin el nuevo movimiento.
+
+F110 — TRANSFORMACIONES Y LUZ
+- Ventana de entrada basada en el reloj de transformación. Solo si está libre, en tierra y sin ataques, defensa, daño, carrera ni captura; no se sustituye ningún fotograma de un poder activo.
+- Nueve familias elementales con anillos y detalles breves detrás del luchador, 4/6/9 elementos según calidad y sin desenfoques adicionales.
+- Corrige oscurecimiento de escenario: antes podía alcanzar 62–70% y dependía del contador global de dibujos; ahora máximo 20%, basado en los tiempos del combate, sin oscurecer luchadores ni HUD y aislado por motor.
+- Modo confort elimina nuevos efectos, reduce pulsación de aura de jefes transformados y deja estables las barras de transformación. Se conservan efectos e indicadores necesarios del ataque; no garantiza ausencia total de luces.
+
+F111 — SONIDO
+- 2 nuevos efectos no musicales de Foley/síntesis local: activación de transformación y cierre de victoria, con 5 estilos de combate (10 variantes nuevas, 60 totales).
+- El audio de victoria se liga a la frase real del motor, una vez por jugador/ronda: incluye victoria por tiempo, sin asignar victoria a alguien en doble K.O.
+- Respeta decisión de desactivar sonidos ampliados; se conserva música existente y voces de frases. No incorpora una grabación externa.
+
+F112 — PREPARACIÓN DE APK
+- Versión 1.0.112 desde native/release.json, misma identificación com.glystv.kofarcade, mismo esquema de versionCode de GitHub y mismas claves de firma. Menú y etiqueta del combate ahora muestran la versión real (antes Fase 80).
+- El flujo Android verifica firma de APK mediante apksigner, identidad/versión mediante aapt y, en lanzamiento, firma de AAB mediante jarsigner antes de subir paquetes.
+- Genera BUILD-INFO.json con versión/revisión/tamaño y SHA256SUMS junto al APK/AAB, y comprueba hashes. Mantiene nombres de artefactos y compilación debug/release; no incluye claves.
+- Se retira una propiedad Capacitor obsoleta confirmada por su CLI.
+
+INSTALACIÓN: descomprimir encima de F108 en la raíz del repositorio de GitHub, incluyendo el archivo bajo .github/workflows. Solo archivos nuevos y modificados; no incluye node_modules, dist, Android generado, APK ni proyecto completo.
+Conservación: dragón 20 (12 ascenso + 8 descenso), Corona de Espadas 25, Juicio de Brom 26; sin editar motor, Fighter, movimientos, controles, hitboxes, estaturas ni protocolo LAN.

@@ -1,3 +1,4 @@
+import { ceremonyShear, ceremonialRigPose, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
 import { reducedEffects } from "./comfort";
 import { cinematicEnabled } from "./cinematicVisual";
@@ -969,12 +970,12 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 }
 
 /** Draws a fighter in the arena. Feet are at (f.x, f.y). */
-export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false, lost = false) {
+export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false, lost = false,acting?:RoundActing) {
   // Boss transformation aura is drawn before either sprite or procedural rig,
   // so it remains visible with every supported character rendering path.
   if (!reflection && f.char.boss && f.bossPhase > 1) {
     const phase = f.bossPhase;
-    const pulse = 0.55 + 0.45 * Math.sin(t * (phase === 3 ? 15 : 9));
+    const pulse = reducedEffects()?.55:0.55 + 0.45 * Math.sin(t * (phase === 3 ? 15 : 9));
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     const radius = phase === 3 ? 142 : 112;
@@ -986,7 +987,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     ctx.beginPath();
     ctx.arc(f.x, f.y - 72, radius, 0, Math.PI * 2);
     ctx.fill();
-    for (let i = 0; i < (phase === 3 ? 16 : 10); i++) {
+    for (let i = 0; !reducedEffects()&&i < (phase === 3 ? 16 : 10); i++) {
       const angle = t * (phase === 3 ? 2.2 : 1.2) + i * Math.PI * 2 / 10;
       const orbit = 42 + (i % 3) * 13;
       ctx.fillStyle = hexAlpha(phase === 3 ? "#fb923c" : f.char.palette.glow, 0.35 + pulse * 0.35);
@@ -1022,7 +1023,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     ctx.fillText("¡JA!", bx, by - 1);
     ctx.restore();
   }
-  if (drawSprite(ctx, f, t, reflection, lost)) return;
+  if (drawSprite(ctx, f, t, reflection, lost,acting)) return;
   const air = Math.max(0, GROUND_Y - f.y);
 
   if (!reflection) {
@@ -1071,8 +1072,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   const stature=statureFactor(f.char);
   ctx.scale(f.facing*stature, stature);
   if(!reflection&&f.char.boss){
-    applyPoseLean(ctx,f,t);
-    if(cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
+    if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,t);
+    if(!acting&&cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
       const a=attackActing(f.char.id,f.move,f.moveTime);ctx.translate(a.offset*.7,0);
     }
   }
@@ -1092,7 +1093,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
     ctx.translate(0, 60);
   }
   if (painted) drawBody(ctx, f, { lost, t, reflection });
-  else drawCharacter(ctx, f.char, f.pose, { grounded: f.grounded && !lying && f.roll <= 0, t, flash: reflection ? 0 : f.flash });
+  else drawCharacter(ctx, f.char, acting?ceremonialRigPose(f.pose,f.char.id,acting):f.pose, { grounded: f.grounded && !lying && f.roll <= 0, t, flash: reflection ? 0 : f.flash });
   ctx.restore();
 }
 

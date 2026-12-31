@@ -9,7 +9,7 @@ type Output=Pick<ArcadeSound,"fx"|"shout"|"sample"|"cue">;
 export function createCombatAudio(sound: Output) {
   const prev = [0, 1].map(() => ({
     id:"",hp:0,move:null as Fighter["move"],serial:-1,moveTime:0,down:0,roll:0,wall:false,
-    grounded:true,dash:0,x:0,travel:0,stepAt:-1,active:false,
+    grounded:true,dash:0,x:0,travel:0,stepAt:-1,active:false,trans:false,
   }));
   const combo = [{ n: 0, at: 0 }, { n: 0, at: 0 }];
   return (fighters: readonly Fighter[], now: number, active=true) => {
@@ -21,6 +21,7 @@ export function createCombatAudio(sound: Output) {
       const cinematic=!!f.bromCinematicPose||f.bromCaught||f.aldricCaught;
       const enhanced=getEnhancedSfxEnabled();
       if (same) {
+        if(enhanced&&f.transTime>0&&!p.trans&&!f.ko)sound.cue("awakening",id,i,.66);
         const fresh=!!f.move&&(f.moveSerial!==p.serial||f.move!==p.move||f.moveTime<p.moveTime);
         if (f.move && fresh) {
           if (!enhanced&&/kick|sweep|patada/i.test(f.move.id)) sound.fx(900, 200, 0.12, "sine", 0.15);
@@ -59,7 +60,7 @@ export function createCombatAudio(sound: Output) {
           }else p.travel=0;
         }else p.travel=0;
       }else{p.travel=0;p.stepAt=-1;combo[i].n=0;}
-      Object.assign(p,{id,hp:f.hp,move:f.move,serial:f.moveSerial,moveTime:f.moveTime,down:f.downTimer,roll:f.roll,wall,grounded:f.grounded,dash:f.dash,x:f.x,active});
+      Object.assign(p,{id,hp:f.hp,move:f.move,serial:f.moveSerial,moveTime:f.moveTime,down:f.downTimer,roll:f.roll,wall,grounded:f.grounded,dash:f.dash,x:f.x,active,trans:f.transTime>0});
     });
   };
 }

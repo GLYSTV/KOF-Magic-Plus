@@ -1,3 +1,4 @@
+import release from "../../native/release.json";
 import OfflinePanel from "./OfflinePanel";
 import { useState } from "react";
 import banner from "../assets/menu_banner.webp";
@@ -149,7 +150,7 @@ export default function MenuScreen({ onSelect, onLan, onCodex, championshipStats
     <div className="mn" style={{ ["--mn-floor" as string]: `url("${floor}")` }}>
       <header className="mn-head">
         <h1><img src={banner} alt="Magic Battle Arena" /></h1>
-        <p><b>Edición Arcade</b> · Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.</p>
+        <p><b>Edición Arcade · v{release.versionName}</b> · Lucha por equipos con asistencias, combos, agarres, especiales y ataques desesperados.</p>
       </header>
       <div className="mn-cols">
         <div className="mn-col">

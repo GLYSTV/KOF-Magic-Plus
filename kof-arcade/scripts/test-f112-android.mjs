@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {mkdtemp,mkdir,writeFile,readFile,cp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {createHash} from "node:crypto";
+import {spawnSync} from "node:child_process";
+const tmp=await mkdtemp(join(tmpdir(),"mba-release-"));
+const version=resolve("scripts/configure-android-version.mjs"),report=resolve("scripts/android-artifact-report.mjs");
+const run=(file,args=[],env={})=>spawnSync(process.execPath,[file,...args],{cwd:tmp,env:{...process.env,...env},encoding:"utf8"});
+try{
+ await mkdir(join(tmp,"native"),{recursive:true});await cp("native/release.json",join(tmp,"native/release.json"));
+ await mkdir(join(tmp,"android/app"),{recursive:true});const gradle=join(tmp,"android/app/build.gradle");
+ const base='android {\n defaultConfig {\n    applicationId "com.glystv.kofarcade"\n    versionCode 1\n    versionName "1.0"\n }\n}\n';
+ await writeFile(gradle,base);
+ assert.equal(run(version,[tmp,"812"]).status,0);
+ const expected=base.replace("versionCode 1","versionCode 812").replace('versionName "1.0"','versionName "1.0.112"');
+ assert.equal(await readFile(gradle,"utf8"),expected);
+ assert.equal(run(version,[tmp,"813"]).status,0);
+ const invalid=await readFile(gradle,"utf8");
+ assert.notEqual(run(version,[tmp,"0"]).status,0);assert.equal(await readFile(gradle,"utf8"),invalid);
+ await writeFile(gradle,base.replace("versionCode 1","versionCode 1\n    versionCode 2"));
+ assert.notEqual(run(version,[tmp,"814"]).status,0);
+ await writeFile(gradle,base.replace("com.glystv.kofarcade","wrong.app"));
+ assert.notEqual(run(version,[tmp,"814"]).status,0);
+ // Fixtures are dummy bytes, not signed binaries. Hash correctness, names and gating only.
+ const data=Buffer.from("fixture apk bytes"),aab=Buffer.from("fixture bundle bytes");
+ await writeFile(join(tmp,"app-release.apk"),data);await writeFile(join(tmp,"app-release.aab"),aab);
+ const env={GITHUB_RUN_NUMBER:"813",GITHUB_SHA:"test-commit",GITHUB_RUN_ID:"123"};
+ assert.notEqual(run(report,["release","receipt","app-release.apk"],env).status,0);
+ assert.equal(run(report,["release","receipt","app-release.apk","app-release.aab"],env).status,0);
+ const info=JSON.parse(await readFile(join(tmp,"receipt/BUILD-INFO.json"),"utf8"));
+ assert.equal(info.versionName,"1.0.112");assert.equal(info.versionCode,813);assert.equal(info.commit,"test-commit");assert.equal(info.artifacts.length,2);
+ const sha=createHash("sha256").update(data).digest("hex");
+ assert((await readFile(join(tmp,"receipt/SHA256SUMS"),"utf8")).includes(sha+"  app-release.apk"));
+ assert.notEqual(run(report,["debug","receipt","app-release.apk","app-release.apk"],env).status,0);
+ const workflow=await readFile(resolve("../.github/workflows/android-apk.yml"),"utf8");
+ assert(workflow.includes("node scripts/configure-android-version.mjs")&&!workflow.includes('versionName "1.0.103"'));
+ assert(workflow.includes("verify-android-artifacts.sh debug")&&workflow.includes("verify-android-artifacts.sh release"));
+ const fight=await readFile(resolve("src/components/FightScreen.tsx"),"utf8"),menu=await readFile(resolve("src/components/MenuScreen.tsx"),"utf8");
+ assert(fight.includes("Fase {release.phase}")&&menu.includes("v{release.versionName}")&&!fight.includes(">Fase 80<"));
+ const syntax=spawnSync("bash",["-n",resolve("scripts/verify-android-artifacts.sh")]);assert.equal(syntax.status,0);
+ console.log("OK versión Android F112, appId fijo, errores de configuración, hashes de fixtures, ambos flujos y sintaxis Bash; sin afirmar compilación nativa.");
+}finally{await rm(tmp,{recursive:true,force:true});}

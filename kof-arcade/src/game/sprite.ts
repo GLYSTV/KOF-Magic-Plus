@@ -1,3 +1,4 @@
+import { ceremonyFrame, ceremonyShear, type RoundActing } from "./roundActing";
 import { attackActing } from "./actionMotion";
 import { reducedEffects } from "./comfort";
 import { getQuality } from "./quality";
@@ -100,8 +101,9 @@ const NEUTRAL_CROUCH = new Set(["f9","f21"]);
 const guardFrame=(f:Fighter)=>PHYSICAL_GUARD[f.char.id]??30;
 const guardPose=(f:Fighter)=>f.blocking||f.blockStun>0||f.parryWindow>0||f.defense?.type==="shield"||f.defense?.type==="counter";
 /** Cuadro de la hoja nueva de Aldric, o -1 para los demás luchadores. */
-export function slashFrame(f: Fighter, time: number): number {
+export function slashFrame(f: Fighter, time: number, acting?:RoundActing): number {
   if (!SHEETS[f.char.id]) return -1;
+  if(acting)return ceremonyFrame(f.char.id,SHEETS[f.char.id],acting,f.grounded);
   if (f.ko || f.downTimer > 0) {
     const start = downAt.get(f) ?? time;
     downAt.set(f, start);
@@ -206,17 +208,18 @@ export function drawSprite(
   time: number,
   reflection: boolean,
   lost = false,
+  acting?:RoundActing,
 ): boolean {
   // f2 nunca puede entrar en el atlas general ni caer al cuerpo genérico.
   if (f.char.id === BROM_ID) {
-    drawBromSprite(ctx, f, time, reflection, lost);
+    drawBromSprite(ctx, f, time, reflection, lost, acting);
     return true;
   }
   const sheet = SHEETS[f.char.id];
   const img = sheet ? load(sheet.url) : undefined;
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;
 
-  let extra = slashFrame(f, time);
+  let extra = slashFrame(f, time, acting);
   const chosen=extra;
   const exImg = sheet.ex ? load(sheet.ex.url) : undefined;
   const isEx = extra >= 100 && !!exImg && exImg.complete && exImg.naturalWidth > 0;
@@ -237,9 +240,9 @@ export function drawSprite(
   const nominal=.68*statureFactor(f.char)*(sheet.mult[fi]??sheet.mult[idleIndex]??1);
   // La hoja extra se calibra contra la talla individual de reposo,
   // en vez de usar el multiplicador de la transformación antigua.
-  const scale=isEx?standingH/bh:(f.move?.button==="super"?Math.min(nominal,standingH/bh):nominal);
+  const scale=isEx?standingH/bh:(acting&&acting.kind!=="defeat"||f.move?.button==="super"?Math.min(nominal,standingH/bh):nominal);
   const drawW=bw*scale, drawH=bh*scale;
-  const lowPose=f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
+  const lowPose=!acting&&f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
   const syntheticLow=lowPose&&(guardPose(f)||NEUTRAL_CROUCH.has(f.char.id))&&!f.move;
   const lowAttack=cinematicEnabled()&&isRosterArtId(f.char.id)&&lowPose&&f.move?.stance==="crouch"&&f.move.button!=="super";
   const crouchH=syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):lowAttack?Math.min(drawH,standingH*.80):drawH;
@@ -251,7 +254,8 @@ export function drawSprite(
   const forward = Math.sign(f.vx) * f.facing;
   const step = Math.sin(time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
-  if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
+  if(acting){rot=0;}
+  else if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
   else if(f.aldricCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.105);dx=f.aldricRecoil*8*recoil;rot=(f.grounded?0:-.15)+f.aldricRecoil*.16*recoil;}
   else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
   else if ((f.stun > 0 || f.flash > 0) && !f.blocking && chosen >= 0) {
@@ -314,8 +318,8 @@ export function drawSprite(
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
   ctx.translate(dx, dy);
-  if (!reflection) applyPoseLean(ctx,f,time);
-  if (f.roll > 0) {
+  if (!reflection) {if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,time);}
+  if (!acting&&f.roll > 0) {
     ctx.translate(0, -drawH * 0.45);
     ctx.rotate(rot);
     ctx.translate(0, drawH * 0.45);
@@ -325,7 +329,7 @@ export function drawSprite(
   ctx.imageSmoothingQuality = spriteSampling();
   const left = -footX * scale;
   const paint = (offset: number) => {
-    if(guardPose(f)&&!lying){
+    if(!acting&&guardPose(f)&&!lying){
       const art=guardArtwork(f.char.id,img,sheet.frames[idleIndex]);
       if(art){
         const w=art.width*idleScale,h=art.height*idleScale;
@@ -338,7 +342,7 @@ export function drawSprite(
         return;
       }
     }
-    if(!guardPose(f)&&!lying&&f.stun<=0&&hasArticulatedKick(f.char.id)&&f.move?.button==="kick"){
+    if(!guardPose(f)&&!lying&&f.stun<=0&&!acting&&hasArticulatedKick(f.char.id)&&f.move?.button==="kick"){
       ctx.save();ctx.translate(offset,0);
       const drawn=drawArticulatedKick(ctx,f,img,sheet.frames[idleIndex],sheet.foot[idleIndex],idleScale);
       ctx.restore();if(drawn)return;
@@ -361,7 +365,7 @@ export function drawSprite(
   };
 
   // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.
-  if(!reflection&&f.dash>0&&!f.move&&!reducedEffects()){
+  if(!acting&&!reflection&&f.dash>0&&!f.move&&!reducedEffects()){
     const alpha=ctx.globalAlpha;
     if(cinematicEnabled()&&isRosterArtId(f.char.id)){
       // The trail follows true displacement, including a retreating dodge.
@@ -374,7 +378,7 @@ export function drawSprite(
   paint(0);
 
   // Destello corto al recibir un impacto, solo sobre la silueta.
-  if (!reflection && f.flash > 0 && !reducedEffects()) {
+  if (!acting && !reflection && f.flash > 0 && !reducedEffects()) {
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
     paint(0);

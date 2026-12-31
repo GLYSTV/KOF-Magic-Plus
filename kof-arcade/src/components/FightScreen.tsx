@@ -1,3 +1,5 @@
+import release from "../../native/release.json";
+import { createRoundDialogue } from "../game/roundAudio";
 import { reducedEffects, setReducedEffects } from "../game/comfort";
 import { originalEffortsEnabled, setOriginalEffortsEnabled } from "../game/fighterVoice";
 import { storage } from "../game/storage";
@@ -216,7 +218,7 @@ export default function FightScreen({
     musicRef.current = music;
     if (musicEnabled()) music.start();
     let announced = "";
-    let presented = "";
+    const roundDialogue=createRoundDialogue(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
     const combat = createCombatAudio(sound);
@@ -269,12 +271,7 @@ export default function FightScreen({
         }
       }
       if(tape&&!replayFinalized&&engine.phase==="end"&&engine.matchWinner!==null){replayFinalized=true;setReplay(tape.finish(engine,engine.matchWinner));}
-      const speech = engine.speech();
-      const talking = speech && !speech.win ? `${engine.battle}-${speech.side}` : "";
-      if (talking && talking !== presented) {
-        presented = talking;
-        sound.shout(speech!.id, "intro", speech!.side === 0 ? 450 : 0);
-      }
+      roundDialogue(engine.battle,engine.phase,engine.speech());
       combat(engine.fighters, now / 1000, engine.phase==="fight");
       ambience.sync(engine.phase!=="end"&&!engine.paused);
       const [p1, p2] = engine.fighters;
@@ -288,10 +285,7 @@ export default function FightScreen({
           const last = engine.isFinalRound() && Number(round?.[1]) > 3;
           sound.narrate(boss ? "finalfight" : last ? "finalround" : (`round${Math.min(7, Number(round![1]))}` as Clip));
         } else if (announced === "¡PELEA!") sound.narrate("fight");
-        else if (announced.includes("K.O")) {
-          const alive = p1.hp > 0 ? p1 : p2;
-          sound.shout(alive.char.id, "win", 1100);
-        } else if (announced === "¡PERFECTO!") sound.narrate("perfect");
+        else if (announced === "¡PERFECTO!") sound.narrate("perfect");
         else if ((announced === "¡VICTORIA!" && me === 0) || (announced === "DERROTA" && me === 1 && engine.matchWinner === 1)) {
           sound.narrate("win");
           sound.shout(engine.fighters[me].char.id, "cheer", 2800);
@@ -693,7 +687,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 80</span>}
+        {winner === null && <span className="mobile-build-label">Fase {release.phase}</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

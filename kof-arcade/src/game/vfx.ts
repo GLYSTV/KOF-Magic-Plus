@@ -1,6 +1,7 @@
+import { reducedEffects } from "./comfort";
 import { cinematicEnabled, visualBudget } from "./cinematicVisual";
 import { ALDRIC_MOVES, isAldricPower } from "./aldric/config";
-import { DRAGON, SWORD_HITS, dragonTarget, dragonHead, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
+import { DRAGON, SWORDS, SWORD_HITS, dragonTarget, dragonHead, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
 import { drawAldricDragonSprite } from "./summons";
 /**
  * Efectos de poderes, por capas. Regla: lo grande va DETRÁS de los luchadores;
@@ -315,16 +316,25 @@ function ultimatePhase(f: Fighter) {
   };
 }
 
-let dim = 0;
-/** Capa 1: oscurece solo el escenario, como máximo un 20%, con entrada y salida suaves. */
-export function drawStageDim(ctx: Ctx, e: FightEngine) {
-  const on = e.fighters.some((f) => (f.move?.cost ?? 0) >= 200 || f.move?.tier==="max" || f.move?.tier==="hidden" || (f.move?.id === BROM_MOVES.ultimate||f.move?.id===BROM_MOVES.eclipse||isAldricPower(f.move?.id))) || e.projectiles.some((p) => p.move.cost >= 200 || p.move.tier==="max" || p.move.tier==="hidden");
-  const storm = !!e.aldricSequence || e.fighters.some((f) => isAldricPower(f.move?.id));
-  dim += ((on ? (storm ? 0.7 : 0.62) : 0) - dim) * 0.12;
-  if (dim > 0.005) {
-    ctx.fillStyle = `rgba(4,3,16,${dim})`;
-    ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
+// F110: true, bounded scenic grading, derived only from combat clocks.
+const dramatic=(m: Fighter["move"])=>!!m&&((m.cost??0)>=200||m.tier==="max"||m.tier==="hidden"||m.id===BROM_MOVES.ultimate||m.id===BROM_MOVES.eclipse||isAldricPower(m.id));
+const dimEnvelope=(t:number,end:number)=>clamp(t/.18)*clamp((end-t)/.32);
+export function stageDimStrength(e:FightEngine):number{
+  let dim=0;
+  for(const f of e.fighters){
+    const m=f.move;if(!m||!dramatic(m))continue;
+    dim=Math.max(dim,(isAldricPower(m.id)?.20:.17)*dimEnvelope(f.moveTime,m.startup+m.active+m.recovery));
   }
+  for(const p of e.projectiles)if(dramatic(p.move))dim=Math.max(dim,(isAldricPower(p.move.id)?.20:.17)*dimEnvelope(p.age+.18,(p.move.projectile?.life??1)+.18));
+  const a=e.aldricSequence;if(a)dim=Math.max(dim,.20*dimEnvelope(a.time+.18,(a.kind==="dragon"?DRAGON.end:SWORDS.end)+.18));
+  const b=e.bromDesperation;if(b)dim=Math.max(dim,.18*dimEnvelope(b.time+.18,BROM_SEQUENCE.end+.18));
+  for(const fx of e.effects)if(fx.ult||fx.kind==="aldricSlam"||fx.kind==="aldricSwordsHit"||fx.kind==="bromBlast")dim=Math.max(dim,.17*clamp(1-fx.t/.6));
+  return Math.max(0,Math.min(.20,dim));
+}
+/** Capa 1: no oscurece los cuerpos ni el HUD; no depende del número de renderizados. */
+export function drawStageDim(ctx: Ctx, e: FightEngine) {
+  const dim=stageDimStrength(e);
+  if(dim>.005){ctx.save();ctx.fillStyle=`rgba(4,3,16,${dim})`;ctx.fillRect(-WIDTH,-HEIGHT,WIDTH*3,HEIGHT*3);ctx.restore();}
 }
 
 /** Capa 2: todo lo que queda detrás de los luchadores. */
@@ -339,9 +349,9 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
     if (f.char.id === BROM_ID) {
       const m=f.move;
       if (f.transTime>0) {
-        aura(ctx,f,"sombra",.58,t,.62);
-        groundRing(ctx,f.x,49+Math.sin(t*8)*5,"#c12afa",3,.63);
-        if(f.transTime>11.3) drawBromFx(ctx,"rayo",f.x,f.y-72,130,164,.5);
+        aura(ctx,f,"sombra",.58,reducedEffects()?0:t,.62);
+        groundRing(ctx,f.x,49+(reducedEffects()?0:Math.sin(t*8)*5),"#c12afa",3,.63);
+        if(!reducedEffects()&&f.transTime>11.3) drawBromFx(ctx,"rayo",f.x,f.y-72,130,164,.5);
       }
       if(m?.id===BROM_MOVES.rupture && f.bromRuptureX!==null && f.moveTime<m.startup) {
         groundRing(ctx,f.bromRuptureX,37+10*clamp(f.moveTime/m.startup),"#d946ef",2,.8);
@@ -366,13 +376,13 @@ export function drawBackFx(ctx: Ctx, e: FightEngine, t: number) {
 
     if (f.transTime > 0) {
       const age = 12 - f.transTime; // segundos desde la transformación
-      if (age < 1.2) {
+      if (!reducedEffects()&&age < 1.2) {
         const k = age / 1.2;
         backdrop(ctx, style, f.x, f.char.palette.glow, k * 1.6, clamp((1 - k) * 2), t, 0.9);
         for (let i = 0; i < 3; i++) groundRing(ctx, f.x, 30 + clamp(k * 1.5 - i * 0.2) * 260, core, 6, 0.9 - k);
       }
-      aura(ctx, f, style, 0.8, t, 0.8);
-      groundRing(ctx, f.x, 52 + Math.sin(t * 8) * 6, c, 4, 0.7);
+      aura(ctx, f, style, 0.8, reducedEffects()?0:t, 0.8);
+      groundRing(ctx, f.x, 52 + (reducedEffects()?0:Math.sin(t * 8) * 6), c, 4, 0.7);
     }
 
     if (ult) {

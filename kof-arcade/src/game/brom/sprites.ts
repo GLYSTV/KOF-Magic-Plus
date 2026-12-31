@@ -1,3 +1,4 @@
+import { ceremonyShear, type RoundActing } from "../roundActing";
 import { attackActing } from "../actionMotion";
 import { reducedEffects } from "../comfort";
 import { cinematicEnabled, applyPoseLean } from "../cinematicVisual";
@@ -132,7 +133,17 @@ function actionPose(f:Fighter):PoseState {
     default:return pair("reposo_02",m.button==="kick"?"patada_exterminio":"puno_tirano");
   }
 }
-export function bromPose(f:Fighter,time:number,lost=false):PoseState {
+export function bromPose(f:Fighter,time:number,lost=false,acting?:RoundActing):PoseState {
+  if(acting){
+    const age=acting.age;
+    switch(acting.kind){
+      case "defeat":return {frame:f.grounded?acting.still||age>=.38?"derrota":"rodilla_imperial":"salto_01"};
+      case "timeout":return {frame:"reposo_01"};
+      case "victory":return {frame:acting.still||age>=.55?"victoria":age>=.22?"entrada_02":"reposo_01"};
+      case "intro":return {frame:acting.still||age>=1.1?"reposo_01":age<.45?"entrada_01":"entrada_02"};
+      case "transform":return {frame:acting.still||age>=.74?"reposo_01":age<.16?"reposo_02":"entrada_02"};
+    }
+  }
   if(f.ko||lost) return {frame:"derrota"};
   switch(f.bromCinematicPose){
     case "punch":return {frame:"puno_tirano",dx:3};
@@ -200,8 +211,8 @@ function composedStance(upper:Cut,lower:Cut,guard:boolean,low:boolean){
 }
 
 /** Recortes RGBA de Brom: no se dibuja texto ni la hoja completa. */
-export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:number,reflection:boolean,lost=false):boolean {
-  const state=bromPose(f,time,lost);
+export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:number,reflection:boolean,lost=false,acting?:RoundActing):boolean {
+  const state=bromPose(f,time,lost,acting);
   const selected = pose(state.frame);
   // Si todavía se está decodificando, el render exclusivo consume el turno;
   // no se permite al motor de hojas o al cuerpo antiguo dibujar a f2.
@@ -216,8 +227,8 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   }
   ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
   ctx.translate(state.dx??0,0);
-  if(!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
-  if (!reflection) applyPoseLean(ctx,f,time);
+  if(!acting&&!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
+  if (!reflection){if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else applyPoseLean(ctx,f,time);}
   if(state.angle){
     // Mantiene el centro de una caída/rodada cerca del suelo.
     if(f.ko||f.downTimer>0||f.roll>0){ctx.translate(0,-25);ctx.rotate(state.angle);ctx.translate(0,25);}
@@ -257,7 +268,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     ctx.drawImage(art.image,art.x,art.y,sw,sh,-anchor,-h,w,h);
   };
   paint();
-  if(f.flash>0&&!reflection&&!reducedEffects()){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
+  if(!acting&&f.flash>0&&!reflection&&!reducedEffects()){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
   ctx.restore();
   return true;
 }

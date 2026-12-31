@@ -1,3 +1,5 @@
+import { roundActing, type RoundActing } from "./roundActing";
+import { drawCeremonyAccent } from "./ceremonyFx";
 import { reducedEffects } from "./comfort";
 import { aldricPhaseLabel } from "./aldric/sequence";
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
@@ -166,10 +168,14 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   }
   // Capa 3: luchadores.
   const talking = e.speech();
-  for (const f of e.fighters) {
-    if (talking && e.fighters[talking.side] === f) drawPosing(ctx, f, talking, () => drawPowered(ctx, f, time, lostOf(e, f)));
-    else drawPowered(ctx, f, time, lostOf(e, f));
-  }
+  const actors=e.fighters.map(f=>cinematicEnabled()?roundActing(f,e.phase,e.phaseTime,talking&&e.fighters[talking.side]===f?talking:undefined,lostOf(e,f),calm):undefined);
+  // All entry accents go behind both fighters, so no body/command is obscured.
+  e.fighters.forEach((f,i)=>{const a=actors[i];if(a)drawCeremonyAccent(ctx,f,a);});
+  e.fighters.forEach((f,i)=>{
+    const acting=actors[i],talk=!!talking&&e.fighters[talking.side]===f;
+    const draw=()=>drawPowered(ctx,f,time,lostOf(e,f),acting);
+    if(talk&&talking&&!cinematicEnabled()&&!calm)drawPosing(ctx,f,talking,draw);else draw();
+  });
   // Capa 4: disparos, tajos y chispas finas.
   for (const p of e.projectiles) if (p.move.cost < 200 && (p.move.projectile?.shape === "kunai" || p.move.projectile?.shape === "quake")) drawProjectile(ctx, p, time);
   for (const fx of e.effects) if (fx.kind === "block" || fx.kind === "shot") drawEffect(ctx, fx);
@@ -946,13 +952,13 @@ function drawMessage(ctx: Ctx, e: FightEngine) {
 }
 
 /** Luchador con su forma transformada: mismo tamaño, más brillante, con aura y rayos. */
-export function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFighter>[1], t: number, lost: Parameters<typeof drawFighter>[4]) {
-  if (f.transTime <= 0) return drawFighter(ctx, f, t, false, lost);
+export function drawPowered(ctx: CanvasRenderingContext2D, f: Parameters<typeof drawFighter>[1], t: number, lost: Parameters<typeof drawFighter>[4],acting?:RoundActing) {
+  if (f.transTime <= 0) return drawFighter(ctx, f, t, false, lost,acting);
   const color = f.char.palette.glow;
   ctx.save();
   ctx.shadowColor = color;
-  ctx.shadowBlur = getQuality() === "low" ? 0 : 14;
-  drawFighter(ctx, f, t, false, lost);
+  ctx.shadowBlur = getQuality() === "low" || reducedEffects() ? 0 : 14;
+  drawFighter(ctx, f, t, false, lost,acting);
   ctx.restore();
 }
 
@@ -966,11 +972,11 @@ export function drawTransBars(ctx: CanvasRenderingContext2D, fighters: Array<{ t
     const active = f.transTime > 0;
     const full = f.trans >= 100;
     const fill = active ? f.transTime / 12 : f.trans / 100;
-    ctx.shadowBlur = full || active ? 12 + Math.sin(t * 9) * 8 : 0;
+    ctx.shadowBlur = full || active ? (reducedEffects()?0:12 + Math.sin(t * 9) * 8) : 0;
     ctx.shadowColor = "#fde047";
     ctx.fillStyle = "rgba(0,0,0,0.7)";
     ctx.fillRect(x, 515, 170, 14);
-    ctx.fillStyle = full ? (Math.sin(t * 12) > 0 ? "#fff" : "#fde047") : active ? "#f97316" : "#22d3ee";
+    ctx.fillStyle = full ? (!reducedEffects()&&Math.sin(t * 12) > 0 ? "#fff" : "#fde047") : active ? "#f97316" : "#22d3ee";
     ctx.fillRect(x + 2, 517, 166 * fill, 10);
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#fff";
