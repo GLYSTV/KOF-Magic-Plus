@@ -96,6 +96,7 @@ jobs:
       - name: Poner el icono de la aplicacion
         working-directory: kof-arcade
         run: |
+          command -v convert >/dev/null || { sudo apt-get update && sudo apt-get install -y imagemagick; }
           ICONO=native/icono.png
           RES=android/app/src/main/res
           test -f "$ICONO" || { echo "ERROR: Falta kof-arcade/native/icono.png"; exit 1; }
