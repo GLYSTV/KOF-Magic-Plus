@@ -197,7 +197,7 @@ export default function FightScreen({
         onTournamentResult(ev.winner === 0, mode === "torneo" && tourIndex === tourTotal - 1, config.teams[0], config.teams[1]);
       }
     };
-    engine.onMagic = (kind,identity) => sound.magic(kind,identity);
+    engine.onMagic = (kind) => sound.magic(kind);
     engineRef.current = engine;
     inputRef.current = input;
     input.attach();
@@ -215,7 +215,7 @@ export default function FightScreen({
     const bossAudio=createBossPhaseAudio(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
-    const combat = createCombatAudio(sound,false);
+    const combat = createCombatAudio(sound);
     const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
       const rawMs=now-last;
