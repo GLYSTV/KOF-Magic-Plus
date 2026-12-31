@@ -19,7 +19,6 @@ import { getKingArtEnabled, setKingArtEnabled, getRosterArtEnabled, setRosterArt
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites, releaseSprites } from "../game/sprite";
 import { prepareStage, releaseStageResources } from "../game/stage";
-import { createStageAmbience, getStageAudioEnabled, setStageAudioEnabled } from "../game/stageAudio";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
 import { DUMMY_MODES, PRACTICE_POSITIONS, comboGuides, comboGuideProgress, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode, type PracticePosition, type ComboGuideDef } from "../game/training";
@@ -118,7 +117,6 @@ export default function FightScreen({
   const [paused, setPaused] = useState(false);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [stageMotion, setStageMotion] = useState(stageMotionEnabled);
-  const [stageAudio,setStageAudio]=useState(getStageAudioEnabled);
   const musicRef = useRef<ArcadeMusic | null>(null);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const tournamentRecorded = useRef(false);
@@ -168,13 +166,11 @@ export default function FightScreen({
     if (!canvas || !ctx) return;
 
     let ready = false;
-    let progress = 0;
-    let stageReady = false;
     const start = () => { ready = true; };
     // Si algo tarda demasiado, la pelea empieza igual.
     const limit = window.setTimeout(start, 15000);
-    Promise.allSettled([prepareSprites(config.teams.flat().map((c) => c.id), (p) => { progress = p; }),
-      prepareStage(config.stage.id).finally(()=>{stageReady=true;})]).then(start);
+    Promise.allSettled([prepareSprites(config.teams.flat().map((c) => c.id), () => {}),
+      prepareStage(config.stage.id)]).then(start);
     const input = new InputManager();
     const engine = new FightEngine(config, lockstep ? lockstep.input : input);
     const tape=!lockstep&&!config.training&&!config.survival?new ReplayRecorder():null;
@@ -216,7 +212,7 @@ export default function FightScreen({
     let lastAdvance = performance.now();
     let replayFinalized=false;
     const combat = createCombatAudio(sound);
-    const ambience=createStageAmbience(config.stage.id);
+    const ambience={sync:(_active:boolean)=>{},dispose:()=>{}}; // sin sonido ambiental
     const frame = (now: number) => {
       const rawMs=now-last;
       const rawDt = Math.max(0, Math.min(0.1, rawMs / 1000));
@@ -242,7 +238,7 @@ export default function FightScreen({
         ctx.fillStyle = "#fbbf24";
         ctx.font = `700 ${Math.round(canvas.height / 16)}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(`CARGANDO COMBATE ${Math.round((progress*.85+(stageReady?.15:0)) * 100)}%`, canvas.width / 2, canvas.height / 2);
+        ctx.fillText("¡PREPÁRATE!", canvas.width / 2, canvas.height / 2);
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -545,10 +541,6 @@ export default function FightScreen({
               </select>
             </label>
             {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Con resolución adaptable activa, 4K es el máximo, no una resolución garantizada.</p>}
-            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
-              <input type="checkbox" checked={stageAudio} onChange={event=>{const v=event.target.checked;setStageAudioEnabled(v);setStageAudio(v);}} className="h-4 w-4 accent-amber-400" />
-              Sonido ambiental del escenario
-            </label>
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
             }}>{stageMotion ? "Escenario animado: sí" : "Escenario animado: no"}</button>}
