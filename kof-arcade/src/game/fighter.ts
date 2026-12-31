@@ -142,6 +142,8 @@ export class Fighter {
   maxTime = 0;
   flash = 0;
   animTime = 0;
+  /** Presentation-only snapshot of a physical floor crossing. Never read by combat. */
+  lastLanding: { at: number; x: number; speed: number } | null = null;
   won = false;
   wantShot: MoveDef | null = null;
   events: string[] = [];
@@ -187,6 +189,7 @@ export class Fighter {
     this.presenting = false;
     this.x = x;
     this.y = GROUND_Y;
+    this.lastLanding = null;
     this.vx = 0;
     this.vy = 0;
     this.facing = facing;
@@ -607,6 +610,9 @@ export class Fighter {
       if (this.y >= GROUND_Y) {
         this.y = GROUND_Y; this.ownJump=false;
         const landing = this.vy > 0;
+        if (landing && !this.bromCaught && !this.aldricCaught && !this.bromCinematicPose && !this.ko) {
+          this.lastLanding = { at: this.animTime, x: this.x, speed: this.vy };
+        }
         this.vy = 0;
         if (landing && this.downPending) {
           this.downPending = false; this.wirePending=false;

@@ -1,3 +1,4 @@
+import { motionActing } from "./airActing";
 import { defenseShear } from "./defenseArt";
 import { anchoredStrike, strikeShear } from "./strikeArt";
 import { gaitFrame, gaitPhase } from "./locomotionArt";
@@ -132,7 +133,7 @@ export function slashFrame(f: Fighter, time: number, acting?:RoundActing): numbe
     const seq = SHEETS[f.char.id].winAnim;
     return seq ? seq[Math.floor(time * 5) % seq.length] : SHEETS[f.char.id].win ?? 0;
   }
-  if (f.roll > 0) return 20;
+  if (f.roll > 0) return motionActing(f)?.kind==="roll"&&NEUTRAL_CROUCH.has(f.char.id)?sd.idle??0:20;
   const m = f.move;
   if (m) {
     const t = Math.max(0, f.moveTime);
@@ -191,7 +192,7 @@ export function slashFrame(f: Fighter, time: number, acting?:RoundActing): numbe
     return f.vy < -450 ? 21 : f.vy < -150 ? 22 : f.vy < 180 ? 23 : 24;
   }
   if (f.crouching) return NEUTRAL_CROUCH.has(f.char.id)?sd.idle??0:20;
-  if (time - (lastAir.get(f) ?? -1) < 0.12) return 25;
+  if (motionActing(f)?.kind==="land" || ((!cinematicEnabled()||reducedEffects()) && time - (lastAir.get(f) ?? -1) < 0.12)) return 25;
   if (f.dash > 0 || Math.abs(f.vx) > 18) {
     // Al retroceder, el ciclo de pasos se reproduce al revés.
     const upgraded=cinematicEnabled()&&isRosterArtId(f.char.id);
@@ -252,10 +253,12 @@ export function drawSprite(
   const drawW=bw*scale, drawH=bh*scale;
   const planted=!acting&&!reflection&&anchoredStrike(f);
   const brace=!acting&&!reflection?defenseShear(f):null;
+  const motion=!acting?motionActing(f):null;
   const lowPose=!acting&&f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
   const syntheticLow=lowPose&&(guardPose(f)||NEUTRAL_CROUCH.has(f.char.id))&&!f.move;
   const lowAttack=cinematicEnabled()&&isRosterArtId(f.char.id)&&lowPose&&f.move?.stance==="crouch"&&f.move.button!=="super";
-  const crouchH=syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):lowAttack?Math.min(drawH,standingH*.80):drawH;
+  // No volver a aplastar los cuadros de agachado ya dibujados.
+  const crouchH=motion?.dip?Math.min(drawH,Math.max(drawH*(1-motion.dip),standingH*.72)):syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):lowAttack?Math.min(drawH,standingH*.80):drawH;
 
   // Animación procedural: da peso e inercia a las poses dibujadas.
   const air = Math.max(0, GROUND_Y - f.y);
@@ -264,7 +267,7 @@ export function drawSprite(
   const forward = Math.sign(f.vx) * f.facing;
   const step = Math.sin(cinematicEnabled()&&!reducedEffects()?gaitPhase(f)*Math.PI*2:time * (f.dash > 0 ? 24 : 15));
   let dx = 0, dy = 0, rot = 0, sx2 = 1, sy2 = 1;
-  if(acting||brace!==null){rot=0;}
+  if(acting||brace!==null||motion){rot=0;}
   else if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
   else if(f.aldricCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.105);dx=f.aldricRecoil*8*recoil;rot=(f.grounded?0:-.15)+f.aldricRecoil*.16*recoil;}
   else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
@@ -328,8 +331,8 @@ export function drawSprite(
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
   ctx.translate(dx, dy);
-  if (!reflection) {if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,drawH),1,0,0);else applyPoseLean(ctx,f,time);}
-  if (!acting&&f.roll > 0) {
+  if (!reflection) {if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,drawH),1,0,0);else if(motion)ctx.transform(1,0,motion.shear,1,0,0);else applyPoseLean(ctx,f,time);}
+  if (!acting&&f.roll > 0&&!motion) {
     ctx.translate(0, -drawH * 0.45);
     ctx.rotate(rot);
     ctx.translate(0, drawH * 0.45);
@@ -374,12 +377,12 @@ export function drawSprite(
     }else ctx.drawImage(art.image,bx,by,bw,bh,left+offset,-drawH,drawW,drawH);
   };
 
-  // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.
-  if(!acting&&!reflection&&f.dash>0&&!f.move&&!reducedEffects()){
+  // El cuerpo del golpe debe ser legible. Solo desplazamientos evasivos y carrera dejan estela.
+  if(!acting&&!reflection&&(f.dash>0||motion?.kind==="roll")&&!f.move&&!reducedEffects()){
     const alpha=ctx.globalAlpha;
-    if(cinematicEnabled()&&isRosterArtId(f.char.id)){
+    if(cinematicEnabled()&&(isRosterArtId(f.char.id)||motion?.kind==="roll"||motion?.kind==="dodge")){
       // The trail follows true displacement, including a retreating dodge.
-      const dir=Math.sign((f.vx||f.dashVx)*f.facing)||1;
+      const dir=Math.sign((f.vx||(motion?.kind==="roll"?f.rollVx:f.dashVx))*f.facing)||1;
       const trails=getQuality()==="high"?2:1;
       for(let i=trails;i>=1;i--){ctx.globalAlpha=alpha*(i===1?.13:.055);paint(-dir*(11+i*7));}
     }else{ctx.globalAlpha=alpha*.10;paint(-12);}

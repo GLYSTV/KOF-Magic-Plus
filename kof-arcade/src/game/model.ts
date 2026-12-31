@@ -1,3 +1,4 @@
+import { motionActing, motionRigPose } from "./airActing";
 import { defenseShear } from "./defenseArt";
 import { bossCombatActing, bossActingPose, type BossActing } from "./bossCombatActing";
 import { bossArtProfile, drawBossHelm, drawBossSegment, drawBossJoint, drawBossCuirass, drawBossShoulder, drawBossSword, drawBossPresence, drawBossCapeEmblem, drawBossBoot, drawBossGauntlet, drawBossBelt } from "./bossArt";
@@ -1043,13 +1044,14 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   }
 
   const lying = f.downTimer > 0 || f.ko;
+  const movement=!acting?motionActing(f):null;
   ctx.save();
   ctx.translate(f.x, f.y);
   const stature=statureFactor(f.char);
   ctx.scale(f.facing*stature, stature);
   if(!reflection&&f.char.boss){
     const brace=acting?null:defenseShear(f);
-    if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else applyPoseLean(ctx,f,t);
+    if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(movement)ctx.transform(1,0,movement.shear,1,0,0);else applyPoseLean(ctx,f,t);
     if(brace===null&&!acting&&cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
       const a=attackActing(f.char.id,f.move,f.moveTime);ctx.translate(a.offset*.7,0);
     }
@@ -1063,7 +1065,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
       ctx.rotate((-Math.PI / 2) * k);
     } else ctx.rotate(-Math.PI / 2);
   }
-  if (f.roll > 0) {
+  if (f.roll > 0&&!movement) {
     const prog = 1 - f.roll / 0.4;
     ctx.translate(0, -60);
     ctx.rotate(prog * Math.PI * 2);
@@ -1072,8 +1074,8 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   if (painted) drawBody(ctx, f, { lost, t, reflection });
   else {
     const motion=bossCombatActing(f,!acting&&!reflection&&animeEnabled()&&cinematicEnabled()&&!reducedEffects());
-    const pose=acting?ceremonialRigPose(f.pose,f.char.id,acting):bossActingPose(f.pose,motion);
-    drawCharacter(ctx,f.char,pose,{grounded:f.grounded&&!lying&&f.roll<=0,t,flash:reflection?0:f.flash,bossActing:motion});
+    const pose=acting?ceremonialRigPose(f.pose,f.char.id,acting):motionRigPose(bossActingPose(f.pose,motion),movement);
+    drawCharacter(ctx,f.char,pose,{grounded:f.grounded&&!lying&&(f.roll<=0||movement?.kind==="roll"),t,flash:reflection?0:f.flash,bossActing:motion});
   }
   ctx.restore();
 }

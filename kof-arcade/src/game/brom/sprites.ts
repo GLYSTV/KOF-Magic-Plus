@@ -1,3 +1,4 @@
+import { motionActing } from "../airActing";
 import { defenseShear } from "../defenseArt";
 import { anchoredStrike, strikeShear } from "../strikeArt";
 import { gaitFrame } from "../locomotionArt";
@@ -171,10 +172,11 @@ export function bromPose(f:Fighter,time:number,lost=false,acting?:RoundActing):P
   if(f.defense?.type==="dodge")return {frame:walk[3-tick(time,16,4)],angle:-.15};
   // La transformación se muestra mediante su aura, sin cambiar los píxeles del cuerpo.
   if(f.blocking||f.blockStun>0)return {frame:"salto_03",guard:true,crouch:f.crouching};
-  if(f.stun>0||f.flash>0)return {frame:"reposo_02",angle:f.flash>0?-.16:-.04,dx:f.flash>0?-8:0};
+  if(f.stun>0||f.flash>0)return {frame:!f.grounded&&motionActing(f)?.kind==="hurt"?"salto_02":"reposo_02",angle:f.flash>0?-.16:-.04,dx:f.flash>0?-8:0};
   if(f.move)return actionPose(f);
-  if(f.roll>0)return {frame:"salto_03",angle:(1-f.roll/.4)*Math.PI*2,scale:.72};
+  if(f.roll>0)return motionActing(f)?.kind==="roll"?{frame:"reposo_01",rest:true}:{frame:"salto_03",angle:(1-f.roll/.4)*Math.PI*2,scale:.72};
   if(!f.grounded)return {frame:f.vy< -200?"salto_01":f.vy<130?"salto_02":"salto_03"};
+  if(motionActing(f)?.kind==="land")return {frame:"reposo_01",rest:true};
   if(f.crouching)return {frame:"reposo_01",rest:true,crouch:true};
   if(f.dash>0||Math.abs(f.vx)>18){
     if(cinematicEnabled()&&!reducedEffects())return {frame:walk[gaitFrame(f,4)],angle:f.dash>0?.07:0};
@@ -226,21 +228,22 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   const w=720*scale,h=600*scale;
   const planted=!acting&&!reflection&&!state.guard&&anchoredStrike(f);
   const brace=!acting&&!reflection&&state.guard?defenseShear(f):null;
+  const motion=!acting?motionActing(f):null;
   if(!reflection){
     const air=Math.max(0,GROUND_Y-f.y);
     ctx.save();ctx.fillStyle=`rgba(0,0,0,${Math.max(.12,.42-air*.002)})`;
     ctx.beginPath();ctx.ellipse(f.x,GROUND_Y+2,Math.max(19,42-air*.12),7,0,0,Math.PI*2);ctx.fill();ctx.restore();
   }
   ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
-  ctx.translate(planted||brace!==null?0:state.dx??0,0);
+  ctx.translate(planted||brace!==null||motion?0:state.dx??0,0);
   if(!planted&&!acting&&!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
-  if (!reflection){if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,h),1,0,0);else applyPoseLean(ctx,f,time);}
-  if(state.angle&&!planted&&brace===null){
+  if (!reflection){if(acting)ctx.transform(1,0,ceremonyShear(f.char.id,acting),1,0,0);else if(brace!==null)ctx.transform(1,0,brace,1,0,0);else if(planted)ctx.transform(1,0,strikeShear(f,h),1,0,0);else if(motion)ctx.transform(1,0,motion.shear,1,0,0);else applyPoseLean(ctx,f,time);}
+  if(state.angle&&!planted&&brace===null&&!motion){
     // Mantiene el centro de una caída/rodada cerca del suelo.
     if(f.ko||f.downTimer>0||f.roll>0){ctx.translate(0,-25);ctx.rotate(state.angle);ctx.translate(0,25);}
     else ctx.rotate(state.angle);
   }
-  if (state.crouch&&!state.rest&&!state.guard) ctx.scale(1,.76);
+  if (state.crouch&&!state.rest&&!state.guard&&!motion) ctx.scale(1,.76);
   const anchor=(ANCHOR[frame]??360)*scale;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=spriteSampling();
   if(f.transTime>0&&!reflection) {ctx.shadowColor="#a626f5";ctx.shadowBlur=7;}
@@ -254,11 +257,15 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
         const composed=selected.im===lower.im?composedStance(selected,lower,!!state.guard,!!state.crouch):undefined;
         if(composed){
           const art=fighterArt("f2",{image:composed.canvas,x:0,y:0,w:420,h:composed.h});
-          ctx.drawImage(art.image,art.x,art.y,420,composed.h,-420*scale,-composed.h*2*scale,840*scale,composed.h*2*scale);
+          const height=composed.h*2*scale;
+          if(motion?.dip){const split=Math.round(composed.h*.53),upper=split*2*scale,lower=(height-upper)*(1-motion.dip);
+            ctx.drawImage(art.image,art.x,art.y,420,split,-420*scale,-upper-lower,840*scale,upper);
+            ctx.drawImage(art.image,art.x,art.y+split,420,composed.h-split,-420*scale,-lower,840*scale,lower);
+          }else ctx.drawImage(art.image,art.x,art.y,420,composed.h,-420*scale,-height,840*scale,height);
           return;
         }
         const split=state.guard?145:170,foot=300,lowerScale=state.crouch?.72:1;
-        const lo=(foot-split)*2*scale*lowerScale;
+        const lo=(foot-split)*2*scale*lowerScale*(1-(motion?.dip??0));
         const top=state.guard?135:175;
         const upperH=top*2*scale;
         const baseAnchor=(ANCHOR.puno_tirano??336)*scale;
@@ -271,7 +278,10 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     const cut=cleanFrame(im,sx,sy,sw,sh);
     // El recorte no altera el tamaño: se conserva el lienzo original.
     const art=fighterArt("f2",cut);
-    ctx.drawImage(art.image,art.x,art.y,sw,sh,-anchor,-h,w,h);
+    if(motion?.dip){const split=Math.round(sh*.52),upper=h*split/sh,lower=(h-upper)*(1-motion.dip);
+      ctx.drawImage(art.image,art.x,art.y,sw,split,-anchor,-upper-lower,w,upper);
+      ctx.drawImage(art.image,art.x,art.y+split,sw,sh-split,-anchor,-lower,w,lower);
+    }else ctx.drawImage(art.image,art.x,art.y,sw,sh,-anchor,-h,w,h);
   };
   paint();
   if(!acting&&f.flash>0&&!reflection&&!reducedEffects()){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}

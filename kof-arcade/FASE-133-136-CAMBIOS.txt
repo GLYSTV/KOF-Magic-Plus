@@ -1,0 +1,39 @@
+MAGIC BATTLE ARENA — Fases 133–136 / versión 1.0.136
+Base: F132 / commit ffabcd7. Aplicar el ZIP sobre F132 en la raíz del
+repositorio; contiene sólo rutas nuevas/modificadas (kof-arcade/...).
+
+F133 — Aire y reacciones: inclinación horizontal según dirección y velocidad
+real del salto/caída. Se conservan los cuadros aéreos existentes, la altura
+vertical y los ataques en aire; no se deforma la escala global. Reacciones
+a golpes en piso/aire dependientes de stun, flash y retroceso; se conserva el
+anclaje, sin desplazar el dibujo fuera de su posición de combate. Brom muestra
+su cuadro aéreo de reacción en el aire. Jefes usan su rig articulado.
+
+F134 — Aterrizaje: Fighter guarda sólo un dato visual (reloj de simulación,
+punto de contacto y velocidad vertical) al cruzar físicamente el piso;
+se reinicia al entrar en ronda. La presentación de aterrizaje de .16 s
+no bloquea el control; se omite cuando hay otro movimiento prioritario.
+Flexión localizada de piernas, sin cambiar talla base ni comprimir el torso.
+Los jefes flexionan articulaciones por copia del rig. La caída fuerte usa
+la presentación de derribo existente. Las capturas especiales conservan
+sus secuencias. La vista no escribe campos de simulación.
+
+F135 — Esquivas: el perfil anime usa una postura evasiva más compacta y
+una inclinación direccional, en lugar de girar 360 grados una imagen plana
+contra el suelo. Se mantiene el giro en modo clásico/reducido. Se mantiene
+exactamente el desplazamiento, duración e invulnerabilidad de la rodada.
+La estela de los atlas generales acompaña el desplazamiento real y respeta
+el ajuste de calidad. La compresión de piernas está limitada para no
+aplastar dos veces los cuadros ya agachados. Las defensas de esquiva siguen
+su dirección y reloj propios. Clásico y efectos reducidos conservan su ruta.
+
+F136 — Efecto de aterrizaje puntual ligado al contacto de piso, con partículas
+según material (piedra, arena, calle, lona, hielo, basalto) en 20 escenarios.
+4/6/10 partículas según calidad; no emite impactos ni modifica reglas.
+Android release 1.0.136 y pruebas nuevas de movimiento. No modifica LAN,
+catálogo de técnicas, controles, daño, estatura base, físicos ni audio.
+
+Dragón de Aldric 20 (12+8), Espadas 25, Juicio Brom 26.
+Usa ilustraciones existentes; la salida UHD no implica texturas nativas 4K.
+No se incluyen nuevas ilustraciones ni audio en este parche.
+No se ha compilado/firmado un APK ni se ha publicado en GitHub.

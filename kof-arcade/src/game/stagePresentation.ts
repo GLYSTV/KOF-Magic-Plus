@@ -1,3 +1,4 @@
+import { landingCue, LAND_FX_DURATION } from "./airActing";
 // F81–88: dirección ambiental por escenario. Sólo presentación; sin física.
 import { animeEnabled } from "./animeVisual";
 import { getQuality } from "./quality";
@@ -140,6 +141,24 @@ export function drawStageAtmosphere(ctx:Ctx,stage:StageDef,t:number,pan:number,m
   ctx.restore();
 }
 const groundColors:Record<GroundMaterial,string>={stone:"189,174,150",sand:"238,193,115",street:"181,178,173",canvas:"134,180,237",ice:"173,232,255",basalt:"231,126,75"};
+/** Ground-specific landing debris, anchored at the actual physics crossing. */
+export function drawStageLanding(ctx:Ctx,stage:StageDef,f:Fighter){
+  const cue=landingCue(f);if(!cue)return false;
+  const m=stageArt(stage.id).floor,col=groundColors[m],p=cue.age/LAND_FX_DURATION;
+  const n={low:4,medium:6,high:10}[getQuality()];
+  ctx.save();ctx.translate(cue.x,GROUND_Y);
+  for(let i=0;i<n;i++){
+    const dir=i%2?1:-1,u=(i+1)/n;
+    const x=dir*(8+p*(22+40*u)*cue.strength),y=-2-Math.sin(Math.PI*p)*(4+14*u)*cue.strength;
+    ctx.fillStyle=rgba(col,(1-p)*cue.strength*(m==="canvas"?.16:.52));
+    ctx.beginPath();
+    if(m==="ice"||m==="basalt"){ctx.moveTo(x,y-3);ctx.lineTo(x+dir*5,y);ctx.lineTo(x,y+2);ctx.closePath();}
+    else ctx.ellipse(x,y,2+4*p,1.1+2*p,0,0,TAU);
+    ctx.fill();
+  }
+  ctx.restore();return true;
+}
+
 /** Efecto de contacto añadido sólo cuando ya existe desplazamiento en suelo. */
 export function drawStageFootwork(ctx:Ctx,stage:StageDef,f:Fighter,t:number){
   if(!animeEnabled()||!f.grounded||f.ko||f.downTimer>0||f.move||f.blocking||Math.abs(f.vx)<65||f.bromCaught||f.aldricCaught)return;

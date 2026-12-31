@@ -1,0 +1,39 @@
+MAGIC BATTLE ARENA F136 — pruebas reales, 31 dic 2026
+Linux, Node v24.24.0; repositorio base cotejado contra el ZIP F129–132:
+los 15 archivos del parche previo coinciden con HEAD ffabcd7.
+
+Prueba original: npm run check:release (validación, TypeScript, suites
+generales, compilación, suites Canvas, HTTP y offline).
+Tras inspeccionar la galería se limitó la compresión de cuadros ya bajos,
+sin modificar simulación. Se repitió la prueba gráfica nueva, la compilación
+Vite, HTTP y offline sobre la fuente final. La prueba nueva se amplió para
+usar entradas reales de los 29 personajes.
+
+F136 Canvas real (@napi-rs/canvas) — ejecución final:
+- 406 renders (29 identidades × 7 estados × 2 direcciones): ascenso, descenso,
+  aterrizaje, rodada, esquiva especial, golpe recibido en suelo y en aire.
+  Verifica matriz horizontal, ausencia de mutación del luchador, misma
+  transparencia y contexto al terminar, resultado repetible, exclusiones
+  en clásico, efectos reducidos y captura de Aldric.
+- 29 personajes con comandos reales de salto, contacto con piso y evasión
+  (segundo caso adicional: dos motores con mismas entradas, sólo uno
+  renderizado, hash de combate idéntico paso a paso).
+- 60 variantes de aterrizaje (20 escenarios × 3 calidades): presencia de
+  partículas, determinismo y contexto. Caducidad del dato de contacto y
+  reinicio de entrada; render UHD de 3840 × 2160.
+- Inspección visual de la galería de las poses evasivas y captura UHD.
+  Reutilizan ilustraciones existentes; no son nuevos dibujos nativos 4K.
+- Las pruebas de F61/F89 confirman 20 contactos de dragón y 25 de Espadas,
+  ambos lados; F59/F62 confirman 26 de Juicio. Secuencias intactas.
+
+Distribución final: Vite correcto. HTTP: 20 escenarios byte a byte, JS/CSS,
+HTML y recursos; offline VM: 250 recursos (95.844.916 bytes) cotejados con
+SHA-256, corrupción rechazada, descarga retomada, acceso sin red.
+Android: cap add android y cap sync android sobre copia temporal de dist,
+configure-android-version 136, 251 archivos idénticos por SHA-256,
+appId com.glystv.kofarcade, versión 1.0.136 y versionCode 136 confirmados.
+No prueba en Android físico, APK/AAB compilado o firmado, ni medida FPS
+real de móvil. Sin publicación remota. La prueba de worker es en VM.
+
+Resultado: 26/26 suites generales y 17/17 suites gráficas aprobadas (43/43).
+Validación estática, TypeScript, Vite, HTTP y offline aprobados.

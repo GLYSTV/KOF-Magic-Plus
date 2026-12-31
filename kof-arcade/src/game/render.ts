@@ -15,7 +15,7 @@ import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
 import { INTRO_TURN } from "./engine";
 import { drawStage, drawStageForeground } from "./stage";
-import { drawStageLighting, drawStageAtmosphere, drawStageFootwork, drawStageImpactLight } from "./stagePresentation";
+import { drawStageLighting, drawStageAtmosphere, drawStageFootwork, drawStageLanding, drawStageImpactLight } from "./stagePresentation";
 import { stageMotionEnabled } from "./animatedStage";
 import { drawFighter } from "./model";
 
@@ -168,7 +168,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawImpactSummons(ctx, e.fighters, e.effects, time);
   drawShadows(ctx, e);
   for (const f of e.fighters) {
-    if(cinematicEnabled())drawStageFootwork(ctx,e.config.stage,f,time);
+    if(cinematicEnabled()){if(!drawStageLanding(ctx,e.config.stage,f))drawStageFootwork(ctx,e.config.stage,f,time);}
     drawCinematicActions(ctx,f,time,false);
   }
   // Capa 3: luchadores.
