@@ -1,0 +1,74 @@
+MAGIC BATTLE ARENA — FASE 63 | PRUEBAS EJECUTADAS
+Entorno: Node v24.24.0, npm 11.21.3, Linux.
+Base: archivo recibido (SHA-256 en FASE-63-CAMBIOS.txt).
+
+COMPARACIÓN DE LA BASE SIN PARCHES FRENTE AL PARCHE
+                               Base recibida   Fase 63
+npm test (motor/render mock)   8/13            9/14
+Canvas RGBA real               4/4             5/5
+TypeScript tsc --noEmit        15 errores      0 errores
+Vite build                     salida 0        salida 0
+Validación estática            mismatch lock   salida 0, lock coherente
+npm ci --offline               sin caché inicial / mismatch
+                               (instalación npm real posterior)
+                                               salida 0 (caché lista)
+npm run check                  no existía      se detiene en npm test
+                                               por 5 fallos heredados
+
+Se ejecutó npm install en la base para conseguir dependencias, y después
+npm ci --offline --no-audit --no-fund --ignore-scripts con el lock final:
+194 paquetes instalados. No equivale a probar CI remoto ni instalar
+desde una máquina con caché completamente vacía. npm avisó sobre tar/glob
+deprecados y el parámetro http-proxy del entorno: no fueron errores de
+instalación. Vite conserva un aviso por tamaño del bundle >500 kB.
+
+5 SUITES FALLIDAS YA EN EL ZIP ORIGINAL, SIN CAMBIOS EN SUS ASSERTS:
+- test-brom-desperation.ts: 7.920000000000016 != 9.9
+- test-f55-combat.ts: 0.17 != 0.2125
+- test-f58-powers.ts: 19.799999999999997 != 24.75
+- test-f61-aldric.ts: comparación de daño esperado 0.25 * 0.35.
+- test-f62-brom.ts: comparación de daño esperado 25% de la vida máxima.
+Los mismos cinco nombres fallan antes y después. Se conserva la lógica
+recibida; no se altera el balance para adaptar el código a informes antiguos.
+No se afirma que la suite completa esté aprobada.
+
+NUEVA SUITE AUTOMÁTICA
+test-f63-visual.ts: pasó. Comprueba 4 perfiles, escalas móvil/escritorio,
+resolución UHD 3840×2160, muestreo y constantes 960×540, CAM_ZOOM 1.5,
+GROUND_Y 440.
+
+SUITES CANVAS RGBA REAL (extra @napi-rs/canvas 0.1.100)
+- test-f57-visual.mjs: pasó; 26 luchadores, imágenes del cuerpo idénticas
+  al transformar y guardias/agachados/golpes con cambios de pose.
+- test-f58-render.mjs: pasó; seis fases de poderes de Brom.
+- test-f59-render.mjs: pasó; grosor de Rayo del Abismo y persistencia.
+- test-f61-render.mjs: pasó; dragón y espadas en las dos orientaciones;
+  motor verificó 35 y 25 impactos dentro de esta suite de render.
+- test-f63-render.mjs: pasó; color día/noche diferente, restauración del
+  contexto, impacto localizado y direccional con expiración, fotogramas
+  completos clásico/anime/UHD, buffer 3840×2160 y estado de luchadores igual.
+Se generaron capturas Canvas reales con Rey Aldric y Brom. Son pruebas
+sintéticas en el motor, no grabaciones de una partida en Android.
+
+REPRODUCIR
+Desde kof-arcade/:
+  npm ci
+  node scripts/validate-project.mjs
+  npm run typecheck
+  npm run build
+  npm test
+Para Canvas real instalar el extra fuera del repositorio (Linux):
+  npm install --prefix /tmp/mba-canvas --no-save --package-lock=false @napi-rs/canvas@0.1.100
+  NODE_PATH=/tmp/mba-canvas/node_modules npm run test:render
+  NODE_PATH=/tmp/mba-canvas/node_modules F63_PREVIEW=/tmp/mba-f63-previews npm run test:visual
+El directorio de capturas opcional contiene clasico.png, anime.png,
+anime-4k.png, impacto-clasico.png, impacto-anime.png sin incluirlos
+en el ZIP de actualización.
+
+PENDIENTES
+Navegador: el ejecutable Chromium no estuvo disponible; no se verificó
+la interacción de la interfaz en navegador/WebView. No se probó APK,
+Android físico, FPS, sonido, multitáctil, vibración, LAN físico ni GitHub.
+La generación de arte nuevo no estuvo disponible (el servicio no aceptó la
+solicitud). No se reemplazaron los atlas existentes. El 4K aumenta
+resolución de rasterizado pero no mejora el detalle intrínseco del sprite.

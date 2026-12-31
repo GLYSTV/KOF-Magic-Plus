@@ -1,0 +1,72 @@
+MAGIC BATTLE ARENA — FASE 63 | BASE VISUAL ANIME CINEMATOGRÁFICA
+Base exacta: KOF-Magic-Plus-main (3).zip
+SHA-256: 9b39e75063baf95b06e57fc2001a9458d20bc3ca4ee86f750f60059d82e43708
+
+1. INSPECCIÓN
+   El ZIP ya mostraba "Fase 63" en FightScreen, pero sus informes llegaban
+   hasta Fase 62. Se usó el código recibido, sin rebajar ni restaurar mecánicas
+   a partir de los informes antiguos. Canvas 2D es la ruta activa de combate;
+   los módulos Three.js existentes se mantienen, sin activarlos ni modificar
+   su comportamiento. Los gráficos tienen resoluciones y estilos distintos.
+
+2. NUEVA PRESENTACIÓN (PREDETERMINADA)
+   - Anime equilibrado: conserva el tamaño del buffer anterior (960x540 en
+     móvil táctil; 1440x810 en escritorio) y añade color cinematográfico
+     diferenciado día/noche SOLO detrás de luchadores, HUD y poderes.
+   - Viñeta existente más ligera: los bordes no quedan tan oscuros.
+   - Contactos de golpe normales: estrellas con línea de tinta, núcleo de
+     color plano y trazos de acción afilados, orientados por el golpe.
+     Conserva posición, duración de 0,16 s y escala lógica del contacto.
+   - Clásico: conserva la presentación y resolución originales.
+   - Anime Full HD: buffer 1920x1080 (2×).
+   - Anime Ultra 4K: buffer 3840x2160 (4×). Mayor resolución de render,
+     no una reilustración nativa 4K de los sprites.
+   - Full HD y UHD: interpolación de mayor calidad para los sprites.
+   - Las cuatro opciones se eligen en Pausa > Calidad visual. Se guardan
+     localmente. En LAN no se cambia el menú de red: ajustar previamente en
+     una pelea local. No existe comunicación del perfil por el protocolo.
+     UHD usa 16× los píxeles de 960x540: volver a equilibrado si hay lentitud.
+     El perfil no depende de la simulación ni crea contactos de daño.
+
+3. CONSERVACIÓN
+   Se mantuvieron intactos engine.ts, fighter.ts, characters.ts, damage.ts,
+   combatRules.ts, input.ts, types.ts, stature.ts, moves.json, pose.ts, rig.ts,
+   stage.ts, animatedStage.ts, vfx.ts, modules de poderes y src/net.
+   No se alteraron recursos originales ni se sustituyeron sprites.
+   Cámara, zoom, suelo y mundo siguen en 960x540; cambian los píxeles del
+   buffer y no las proporciones físicas. No se cambiaron posiciones de
+   controles, accesos a poderes, animaciones, colisiones, daño ni LAN.
+
+4. CONFIGURACIÓN
+   El package.json recibido no coincidía con package-lock.json. Se sincronizó
+   el bloqueo con el manifiesto real (React 18, Capacitor 6, Three.js 0.188,
+   Vite 7), sin migrar las familias del motor. Se recuperaron clsx y
+   tailwind-merge referenciados por src/utils/cn.ts; se declararon esbuild,
+   @types/node y @types/three. vite-env.d.ts referencia los tipos de Vite.
+   Se restauraron los scripts typecheck, check y test:render y se agregó
+   test:visual. El comando check conserva la señal de fallo de las suites
+   antiguas; NO se deben cambiar los asserts para forzar una luz verde.
+   Los workflows GitHub y la configuración Android permanecen intactos.
+
+5. INSTALACIÓN
+   Guardar un respaldo del repositorio. Este parche tiene solo archivos
+   nuevos/modificados, con rutas kof-arcade/. No contiene node_modules,
+   dist, recursos duplicados ni el proyecto completo.
+   a) Renombrar el ZIP descargado a KOF-Magic-Plus.zip.
+   b) Subirlo a la raíz del repositorio original (rama main).
+   c) Actions > Descomprimir > Run workflow. Esperar el commit y la
+      ejecución de Deploy to GitHub Pages o iniciarla manualmente si hace falta.
+   d) Para APK: Actions > Build Android APK (con la firma configurada).
+   Alternativa: extraer y mezclar kof-arcade/ sin eliminar la carpeta
+   anterior. Aceptar reemplazos. Abrir una pelea local, Pausa, Calidad visual.
+   Para una prueba móvil, empezar en Anime equilibrado y luego probar HD.
+
+6. LÍMITES
+   Esta es una primera fase de presentación, no la conversión total de los
+   26 luchadores a dibujos anime. No hay nuevos sprites ni animaciones
+   ilustradas fotograma por fotograma; la generación de arte nuevo no estuvo
+   disponible. El detalle nativo de los atlas originales sigue limitado.
+   No se ha compilado ni firmado APK ni probado un Android físico, navegador
+   real, multitáctil físico, vibración o LAN físico. Las comprobaciones de
+   Canvas real no garantizan 60 FPS ni rendimiento de UHD en Android.
+   Consultar FASE-63-PRUEBAS.txt para resultados antes/después.

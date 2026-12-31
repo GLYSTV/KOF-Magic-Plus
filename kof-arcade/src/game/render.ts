@@ -1,6 +1,7 @@
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
 import { getQuality } from "./quality";
+import { animeEnabled, drawAnimeStageGrade, drawAnimeContact } from "./animeVisual";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
 import type { Fighter, Projectile } from "./fighter";
 import type { Effect, FightEngine, Popup } from "./engine";
@@ -43,13 +44,14 @@ function getVignette(): HTMLCanvasElement {
 
 
 
-/** Cinematic finishing: cooler shadows, desaturation, film grain and vignette. */
+/** Acabado de escena: viñeta (más ligera en anime) y aviso de vida baja. */
 function postFX(ctx: Ctx, e: FightEngine, time: number) {
   ctx.save();
   // Vignette.
   ctx.globalCompositeOperation = "source-over";
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = animeEnabled() ? 0.48 : 1;
   ctx.drawImage(getVignette(), 0, 0);
+  ctx.globalAlpha = 1;
 
   // Danger pulse when someone is almost dead.
   if (e.phase === "fight" && !e.config.training) {
@@ -126,6 +128,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.scale(camZoom, camZoom);
   ctx.translate(-camX, -GROUND_Y);
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
+  if (animeEnabled()) drawAnimeStageGrade(ctx, WIDTH, HEIGHT, e.config.stage.night);
 
   // Piso mate: sin reflejo invertido de los luchadores.
 
@@ -584,6 +587,7 @@ function burst(ctx: Ctx, seed: number, r: number, points: number, color: string)
 }
 
 function drawContact(ctx: Ctx, fx: FightEngine["effects"][number]) {
+  if (animeEnabled()) { drawAnimeContact(ctx, fx); return; }
   const k = Math.min(1, fx.t / 0.16);
   const size = Math.min(1.7, fx.size || 1);
   const r = (34 + 26 * Math.sqrt(k)) * size;

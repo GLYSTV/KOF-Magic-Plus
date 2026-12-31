@@ -1,3 +1,4 @@
+import { spriteSampling } from "./animeVisual";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
 import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
@@ -285,7 +286,7 @@ export function drawSprite(
   } else ctx.rotate(rot);
   ctx.scale(sx2, sy2);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "low";
+  ctx.imageSmoothingQuality = spriteSampling();
   const left = -footX * scale;
   const paint = (offset: number) => {
     if(guardPose(f)&&!lying){

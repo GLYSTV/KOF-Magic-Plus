@@ -1,3 +1,4 @@
+import { spriteSampling } from "../animeVisual";
 import type { Fighter } from "../fighter";
 import { GROUND_Y } from "../types";
 import { cleanFrame } from "../frameCleanup";
@@ -187,7 +188,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   }
   if (state.crouch&&!state.rest&&!state.guard) ctx.scale(1,.76);
   const anchor=(ANCHOR[frame]??360)*scale;
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="low";
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=spriteSampling();
   if(f.transTime>0&&!reflection) {ctx.shadowColor="#a626f5";ctx.shadowBlur=7;}
   const paint=()=>{
     // Se reutilizan partes del atlas original: torso con ambos puños

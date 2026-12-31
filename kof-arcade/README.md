@@ -1,3 +1,32 @@
+# MAGIC BATTLE ARENA — Fase 63 · Base anime cinematográfica
+
+Parche incremental sobre el ZIP recibido. La fase agrega cuatro perfiles en
+**Pausa → Calidad visual**: Clásico, Anime equilibrado (predeterminado),
+Anime Full HD (1920×1080) y Anime Ultra 4K (3840×2160). El 4K es resolución
+del buffer de dibujo, no redibujo de los sprites; consume más memoria y
+potencia. Para Android se recomienda Anime equilibrado de inicio.
+
+Se añade iluminación de escena específica para día/noche, viñeta más ligera
+y contactos de golpe con trazos angulares estilo anime. Sin cambiar las
+mecánicas, los controles, poderes, estaturas, posiciones ni protocolo LAN.
+Para elegir el perfil antes de jugar LAN, entrar en una pelea local y
+ajustarlo en la pausa.
+
+**Importante:** la copia recibida ya llevaba etiqueta Fase 63 y traía cinco
+suites de daño fallidas. La fase no modifica damage.ts ni sus expectativas.
+El historial Fase 62 de abajo describe otra revisión, no certifica los
+resultados del ZIP recibido. Consultar `FASE-63-CAMBIOS.txt` y
+`FASE-63-PRUEBAS.txt` para la instalación y resultados verificados.
+La nueva base sincroniza package.json / lock y recupera tipos faltantes.
+
+Desde `kof-arcade/`: `npm ci`, `npm run typecheck`, `npm run build`,
+`npm test` (incluye los cinco fallos preexistentes) y, con el extra Canvas
+instalado, `npm run test:render`. El comando `npm run check` se detiene
+cuando una suite falla; usar `npm run build` por separado para comprobar la
+compilación. Fase visual no publicada ni probada en Android físico.
+
+---
+
 # MAGIC BATTLE ARENA — Fase 62
 
 Juego de combate con React + TypeScript + Canvas 2D, Vite y Capacitor. El

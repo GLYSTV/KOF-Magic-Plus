@@ -6,6 +6,7 @@ import { FightEngine } from "../game/engine";
 import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene, drawTransBars } from "../game/render";
+import { getVisualProfile, setVisualProfile, visualScale, type VisualProfile } from "../game/animeVisual";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites } from "../game/sprite";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
@@ -117,8 +118,13 @@ export default function FightScreen({
   const [editingControls, setEditingControls] = useState(false);
 
 
-  // En celulares se dibuja a resolución base: menos de la mitad de píxeles por cuadro.
-  const scale = isTouchDevice() ? 1 : 1.5;
+  // Cambia únicamente el buffer de Canvas; las coordenadas y los controles se mantienen.
+  const [visual, setVisual] = useState(getVisualProfile);
+  const scale = visualScale(visual, isTouchDevice());
+  const changeVisual = (value: VisualProfile) => {
+    setVisualProfile(value);
+    setVisual(value);
+  };
 
   const changeLayout = (next: ControlsLayout) => {
     setLayout(next);
@@ -427,6 +433,18 @@ export default function FightScreen({
         {paused && winner === null && !showMoves && (
           <Overlay>
             <h2 className="text-4xl font-black text-stone-200">Pausa</h2>
+            <label className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold text-slate-100">
+              Calidad visual
+              <select aria-label="Calidad visual" value={visual}
+                onChange={(event) => changeVisual(event.target.value as VisualProfile)}
+                className="rounded-lg border border-white/25 bg-slate-900 px-3 py-2 text-white">
+                <option value="classic">Clásico · {isTouchDevice() ? "960×540" : "1440×810"}</option>
+                <option value="anime">Anime equilibrado · {isTouchDevice() ? "960×540" : "1440×810"}</option>
+                <option value="hd">Anime Full HD · 1920×1080</option>
+                <option value="uhd">Anime Ultra 4K · 3840×2160 (alto consumo)</option>
+              </select>
+            </label>
+            {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Vuelve a Anime equilibrado si notas lentitud.</p>}
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
             }}>{stageMotion ? "Escenario animado: sí" : "Escenario animado: no"}</button>}
