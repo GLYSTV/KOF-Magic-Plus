@@ -7,6 +7,8 @@ import type { MatchConfig } from "../game/engine";
 import { InputManager } from "../game/input";
 import { drawScene, drawTransBars } from "../game/render";
 import { getVisualProfile, setVisualProfile, visualScale, type VisualProfile } from "../game/animeVisual";
+import { getCinematicEnabled, setCinematicEnabled } from "../game/cinematicVisual";
+import { getQuality, setQuality, type Quality } from "../game/quality";
 import { getKingArtEnabled, setKingArtEnabled } from "../game/animeFighterArt";
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites } from "../game/sprite";
@@ -122,6 +124,8 @@ export default function FightScreen({
   // Cambia únicamente el buffer de Canvas; las coordenadas y los controles se mantienen.
   const [visual, setVisual] = useState(getVisualProfile);
   const [kingArt, setKingArt] = useState(getKingArtEnabled);
+  const [cinematic, setCinematic] = useState(getCinematicEnabled);
+  const [effects, setEffects] = useState(getQuality);
   const scale = visualScale(visual, isTouchDevice());
   const changeVisual = (value: VisualProfile) => {
     setVisualProfile(value);
@@ -453,6 +457,16 @@ export default function FightScreen({
                 }} className="h-4 w-4 accent-amber-400" />
                 Sombreado cel y tinta · Aldric / Brom
               </label>}
+            {visual !== "classic" && <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={cinematic} onChange={event=>{const v=event.target.checked;setCinematicEnabled(v);setCinematic(v);}} className="h-4 w-4 accent-amber-400" />
+              Movimiento y efectos cinematográficos
+            </label>}
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              Calidad de efectos
+              <select aria-label="Calidad de efectos" value={effects} onChange={event=>{const q=event.target.value as Quality;setQuality(q);setEffects(q);}} className="rounded-lg bg-slate-900 px-3 py-2 text-white">
+                <option value="low">Baja · ahorro</option><option value="medium">Media</option><option value="high">Alta</option>
+              </select>
+            </label>
             {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Vuelve a Anime equilibrado si notas lentitud.</p>}
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
@@ -577,7 +591,7 @@ export default function FightScreen({
             ⛶ Pantalla completa
           </button>
         )}
-        {winner === null && <span className="mobile-build-label">Fase 64</span>}
+        {winner === null && <span className="mobile-build-label">Fase 72</span>}
         <p className={`text-xs text-slate-400 ${isTouch ? "hidden" : ""}`}>
           {hint}
           <span className="ml-2 text-slate-500">

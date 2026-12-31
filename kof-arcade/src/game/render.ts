@@ -1,5 +1,6 @@
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
+import { drawCinematicAtmosphere, drawCinematicActions, drawTransformationPortraits, cinematicEnabled } from "./cinematicVisual";
 import { getQuality } from "./quality";
 import { animeEnabled, drawAnimeStageGrade, drawAnimeContact } from "./animeVisual";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
@@ -130,6 +131,8 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   drawStage(ctx, e.config.stage, time, (camX - WIDTH / 2) * camZoom, camZoom);
   if (animeEnabled()) drawAnimeStageGrade(ctx, WIDTH, HEIGHT, e.config.stage.night);
 
+  drawCinematicAtmosphere(ctx,time,(camX-WIDTH/2)*camZoom,e.config.stage.night);
+
   // Piso mate: sin reflejo invertido de los luchadores.
 
   // Capa 1: escenario (atenuado como mucho un 20%) y destello, sin teñir a nadie.
@@ -150,6 +153,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   ctx.restore();
   drawImpactSummons(ctx, e.fighters, e.effects, time);
   drawShadows(ctx, e);
+  for (const f of e.fighters) drawCinematicActions(ctx,f,time);
   // Capa 3: luchadores.
   const talking = e.speech();
   for (const f of e.fighters) {
@@ -168,6 +172,7 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
 
   postFX(ctx, e, time);
   drawComboRush(ctx, e, time);
+  if(e.phase==="fight" && !e.aldricSequence && !e.bromDesperation && e.comboShow.every(x=>x<=0)) drawTransformationPortraits(ctx,e.fighters);
   drawHUD(ctx, e, dt);
   drawPowerTitle(ctx, e);
   drawMessage(ctx, e);
@@ -800,6 +805,11 @@ function drawPanel(ctx: Ctx, e: FightEngine, idx: 0 | 1, dt: number) {
   ctx.lineWidth = 1.6;
   ctx.strokeStyle = "rgba(205,190,150,0.8)";
   ctx.stroke();
+
+  if (cinematicEnabled()) {
+    ctx.fillStyle=idx===0?"#f2b963":"#8bcfff";
+    ctx.fillRect(x0+12,by-3,W-24,1);
+  }
 
   // power stocks
   const gap = 5;

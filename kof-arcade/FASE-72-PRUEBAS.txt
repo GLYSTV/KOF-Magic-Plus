@@ -1,0 +1,45 @@
+MAGIC BATTLE ARENA | FASES 65–72 · Pruebas reales
+Linux, Node v24.24.0, npm 11.21.3, @napi-rs/canvas 0.1.100.
+
+RESULTADOS
+- node scripts/validate-project.mjs: OK.
+- npm run typecheck: OK.
+- npm run build: OK. Advertencia no fatal: chunk JS > 500 kB (Vite).
+- npm test: 14/14 suites aprobadas, incluyendo las 5 anteriormente
+  fallidas por expectativas antiguas de % de daño. Ver CAMBIOS.
+- npm run test:render: 7/7 suites aprobadas, Canvas real.
+  F57: 26 luchadores, poses y transformación sin crecimiento.
+  F58: poderes de Brom.
+  F59: Rayo del Abismo.
+  F61: dragón, ascenso, caída, espadas, ambos lados.
+  F63: perfiles de render, contacto y buffer UHD 3840×2160.
+  F64: 52 combinaciones de poses, RGBA y caché; prueba aislada del
+       nuevo sesgo corporal activando su opción de apagado.
+  F72: movimiento, contexto, paletas, dragón, transformación y UHD.
+
+NUEVA SUITE test-f72-cinematic.mjs
+- Continuidad al inicio/fin de cada fase del golpe y dirección de marcha,
+  incluidas ambas orientaciones de Aldric y Brom.
+- Comprueba la matriz real de Canvas: no cambia coordenada vertical
+  de los puntos ni anclaje. Comparación de píxeles con/sin movimiento;
+  Clásico no se altera al cambiar la preferencia.
+- Presupuestos distintos de efectos, capas con contexto restaurado,
+  desactivación limpia, arco solo al bloquear, retrato dentro de
+  la ventana de transformación y paletas diferentes de impacto.
+- Dragón: imagen real; cola cambia entre dos instantes y zona
+  de cabeza es idéntica píxel a píxel. Clásico no deforma la imagen.
+- Entrada real "trans" inicia transformación y "sup" inicia el
+  dragón en el motor. Se dibuja secuencia real en Clásico, Anime y
+  UHD; hash del estado del motor idéntico antes/después de dibujar.
+  Se verifican píxeles no vacíos y dimensiones 3840×2160.
+- Captura de dos escenas reales de Canvas, no arte conceptual:
+  F72_PREVIEW=/ruta/captura.png NODE_PATH=/tmp/mba-canvas/node_modules \
+    node scripts/test-f72-cinematic.mjs
+
+NOTAS
+Las suites de Fase 60 históricas no se ejecutan en el runner de F63
+en adelante porque la lógica de Aldric quedó sustituida por F61; se
+mantiene esa exclusión preexistente. El selector se verifica por
+compilación/estructura, no por un navegador interactivo.
+La prueba Canvas es rasterización headless de escritorio: no acredita
+FPS, consumo, latencia táctil, Android real ni revalidación LAN física.

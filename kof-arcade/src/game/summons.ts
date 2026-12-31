@@ -1,4 +1,5 @@
 /** Criaturas visibles al lanzar un súperpoder. */
+import { drawBendingDragon } from "./cinematicVisual";
 import type { Fighter, Projectile } from "./fighter";
 import { GROUND_Y } from "./types";
 
@@ -211,7 +212,7 @@ export function drawAldricDragonSprite(ctx:Ctx,x:number,y:number,dir:1|-1,angle:
   ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.rotate(angle);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
   const img=customImage("Rey Aldric");
   ctx.shadowColor="#8fdcff";ctx.shadowBlur=32;
-  if(img)ctx.drawImage(img,-270,-55,304,152);
+  if(img)drawBendingDragon(ctx,img,t);
   else {ctx.translate(-115,0);ctx.scale(.8,.8);beast(ctx,"dragon","#51bdff",t);}
   ctx.restore();
 }

@@ -1,3 +1,4 @@
+import { applyPoseLean } from "./cinematicVisual";
 import { spriteSampling } from "./animeVisual";
 import { fighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
@@ -283,6 +284,7 @@ export function drawSprite(
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
   ctx.translate(dx, dy);
+  if (!reflection) applyPoseLean(ctx,f,time);
   if (f.roll > 0) {
     ctx.translate(0, -drawH * 0.45);
     ctx.rotate(rot);

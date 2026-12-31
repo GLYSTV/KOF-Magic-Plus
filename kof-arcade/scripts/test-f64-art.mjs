@@ -14,13 +14,15 @@ globalThis.Image=class extends Image{
 let allocations=0;
 globalThis.document={createElement(){allocations++;return createCanvas(1,1);}};
 const code=await build({stdin:{contents:`
+export {setCinematicEnabled} from "./src/game/cinematicVisual.ts";
 export {drawSprite,preloadSprites,prepareSprites} from "./src/game/sprite.ts";
 export {Fighter} from "./src/game/fighter.ts";
 export {CHARACTERS,NORMALS} from "./src/game/characters.ts";
 export {GROUND_Y} from "./src/game/types.ts";
 export {setVisualProfile} from "./src/game/animeVisual.ts";
 export {celInkPixels,fighterArt,getKingArtEnabled,setKingArtEnabled} from "./src/game/animeFighterArt.ts";`,resolveDir:root},bundle:true,write:false,format:"esm",platform:"node",plugins:[{name:"assets",setup(b){b.onResolve({filter:/\.(webp|png|jpg|mp3|ogg|wav)(\?inline)?$/},a=>({path:path.resolve(a.resolveDir,a.path.split("?")[0]),namespace:"f64"}));b.onLoad({filter:/.*/,namespace:"f64"},a=>({contents:"export default "+JSON.stringify(a.path),loader:"js"}));}}]});
-const {drawSprite,preloadSprites,prepareSprites,Fighter,CHARACTERS,NORMALS,GROUND_Y,setVisualProfile,celInkPixels,fighterArt,getKingArtEnabled,setKingArtEnabled}=await import("data:text/javascript;base64,"+Buffer.from(code.outputFiles[0].text).toString("base64"));
+const {setCinematicEnabled,drawSprite,preloadSprites,prepareSprites,Fighter,CHARACTERS,NORMALS,GROUND_Y,setVisualProfile,celInkPixels,fighterArt,getKingArtEnabled,setKingArtEnabled}=await import("data:text/javascript;base64,"+Buffer.from(code.outputFiles[0].text).toString("base64"));
+setCinematicEnabled(false); // Aísla el shader F64 de la deformación visual F65.
 const source=new Uint8ClampedArray([80,70,60,0,196,113,45,190,39,38,43,255,100,180,245,128]);
 const sourceBefore=new Uint8ClampedArray(source);
 for(const id of ["f1","f2"]){

@@ -1,0 +1,82 @@
+MAGIC BATTLE ARENA | FASES 65–72 · Evolución cinematográfica 2D
+Base: Fase 64 entregada en esta conversación (F63 → F64 → F65–72).
+Fecha del usuario: 2026-12-30, Colombia.
+
+ALCANCE REAL
+65. Movimiento corporal: inclinación horizontal sutil de marcha, reposo,
+    saltos, guardia, anticipación, extensión y recuperación. Usa estados y
+    relojes existentes, sin cambiar y, talla vertical, pies, hitboxes ni
+    posiciones del motor. No interviene en caídas, rodadas o capturas.
+66. Guardia y golpes: arco breve solo al bloqueo efectivo, trazos de acción
+    limitados a la ventana activa, partículas de suelo al desplazarse.
+    No son ataques, colisiones, escudos ni nuevos objetos interactivos.
+67. Transformación: retratos propios del proyecto de Aldric y Brom al
+    comienzo de su transformación real de 12 s; dos anillos detrás del
+    cuerpo. El retrato dura como máximo .85 s, no desplaza la cámara ni
+    cambia la forma o talla del luchador. Se omite durante combos/secuencias.
+68. Dragón: deformación determinista de la cola mediante segmentos afines
+    sobre la imagen RGBA existente. Desde el 68% horizontal hacia la
+    cabeza no hay desplazamiento; se conserva la trayectoria y anclaje
+    del motor. Las estelas de anime son 1/2/3 según calidad.
+69. Impacto: tonos azul/celeste para Aldric y carmesí/rosa para Brom;
+    se conserva el destello anterior para los demás, su zona y duración.
+70. Escenario: motas de luz de dos profundidades, parallax suave en
+    pantalla, detrás de los luchadores, adaptadas a día y noche.
+71. Interfaz: nombres legibles en el roster, foco de teclado, estado
+    aria-pressed, acento superior de HUD y retratos de transformación.
+    No se alteraron controles táctiles, selección de equipos o red.
+72. Presupuesto de efectos bajo/medio/alto: por fotograma hasta 3/5/8
+    trazos/motas por acción, 8/16/24 partículas ambientales y 7/11/15
+    segmentos del dragón incluidos los de cabeza. Sin partículas nuevas
+    en el motor, ni lectura de píxeles por fotograma. No implica una
+    garantía de rendimiento para un dispositivo concreto.
+
+USO
+Pausa → Calidad visual → Anime equilibrado / Full HD / Ultra 4K.
+Pausa → Movimiento y efectos cinematográficos: activo por defecto,
+independiente del acabado cel de F64. El perfil Clásico siempre desactiva
+los nuevos efectos y deformaciones (conserva los efectos originales).
+El perfil Anime conserva la paleta de impacto F69 aunque se desactive
+el movimiento cinematográfico; la opción controla las nuevas capas.
+Pausa → Calidad de efectos → Baja, Media o Alta (preferencia local).
+Esta calidad también afecta las cantidades ya reguladas en los VFX de
+fases anteriores. Para teléfono comenzar por Anime equilibrado + Baja.
+Para LAN, ajustar antes en un combate local.
+En UHD el buffer es 3840×2160; los recursos no se convierten en dibujos
+nativos 4K y la resolución física depende del dispositivo.
+
+INSTALACIÓN
+1. Verificar que están aplicadas las Fases 63 y 64.
+2. Extraer el ZIP en la raíz del repositorio, aceptando reemplazo de los
+   archivos coincidentes. Se mantienen rutas desde kof-arcade/.
+3. Dentro de kof-arcade ejecutar npm ci, npm run check.
+4. Para pruebas de Canvas real instalar @napi-rs/canvas como extra en
+   una ubicación fuera del repo; NODE_PATH apuntando a node_modules
+   de esa ubicación, ejecutar npm run test:render.
+   Ejemplo Linux:
+     npm install --prefix /tmp/mba-canvas @napi-rs/canvas@0.1.100
+     NODE_PATH=/tmp/mba-canvas/node_modules npm run test:render
+5. npm run dev para revisión local o npm run build para dist.
+
+SIN CAMBIOS EN
+engine.ts, fighter.ts, damage.ts, inputs, hitboxes, comandos, secuencias,
+balance, valores de estatura, sprites originales, música, protocolos LAN,
+dependencias del proyecto ni Android nativo. No se incorporan assets nuevos.
+
+DECISIÓN DE PRUEBAS
+Las cinco suites que fallaban desde F63 y F64 conservaban expectativas de
+daño anteriores (25%, 35%, 43%). Ahora verifican el contrato documentado en
+damage.ts preexistente: límite 20%, MAX neutral 17%, Eclipse bloqueado 2%,
+25 golpes físicos del Juicio 8% y remate 12%. Se mantienen los recuentos
+de golpes (35/25/26), tiempos, posiciones, KO, protección y determinismo.
+Se cambió el HP inicial de la prueba del rival débil de 10 a 7 para que
+siga comprobando realmente el mínimo de 1 HP antes del rayo. No se cambió
+el motor para hacer pasar una prueba.
+
+LÍMITES
+Estas fases son una primera implementación de render y presentación:
+reutilizan los atlas originales; no son nuevas ilustraciones anime, ni
+animación cuadro por cuadro redibujada, ni esqueletos nuevos de capa.
+No hay prueba con Android físico, WebView/táctil real, FPS, temperatura,
+memoria en un teléfono ni LAN entre equipos físicos. No se creó APK ni
+se publicó en GitHub. Consultar FASE-72-PRUEBAS.txt.

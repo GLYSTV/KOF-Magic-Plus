@@ -1,3 +1,4 @@
+import { applyPoseLean } from "../cinematicVisual";
 import { animeEnabled, spriteSampling } from "../animeVisual";
 import { fighterArt, getKingArtEnabled } from "../animeFighterArt";
 import type { Fighter } from "../fighter";
@@ -209,6 +210,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   }
   ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
   ctx.translate(state.dx??0,0);
+  if (!reflection) applyPoseLean(ctx,f,time);
   if(state.angle){
     // Mantiene el centro de una caída/rodada cerca del suelo.
     if(f.ko||f.downTimer>0||f.roll>0){ctx.translate(0,-25);ctx.rotate(state.angle);ctx.translate(0,25);}

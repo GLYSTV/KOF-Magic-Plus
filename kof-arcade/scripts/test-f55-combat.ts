@@ -6,7 +6,7 @@ import { DIFFICULTIES, STAGES, GROUND_Y, RIGHT_WALL, noCommand, type Action } fr
 import type { InputSource } from "../src/game/input";
 import { BROM_MOVES } from "../src/game/brom/config";
 import { DOUBLE_BACK, DOUBLE_FORWARD, matchesRotation } from "../src/game/motion";
-import { totalDamage } from "../src/game/damage";
+import { totalDamage, MAX_POWER_DAMAGE } from "../src/game/damage";
 
 const brom=CHARACTERS.find(c=>c.id==="f2")!, ice=CHARACTERS.find(c=>c.id==="f13")!;
 let passed=0;
@@ -45,9 +45,9 @@ test("Doble adelante activa carrera; soltar la cancela",()=>{const {a,dir}=arena
 test("Salto pequeño y supersalto tienen alturas distintas",()=>{const x=arena();x.dir("U",1);x.dir("N",3);const small=x.a.vy;const y=arena();y.dir("D",3);y.dir("U",1);assert(y.a.vy<small-300)});
 test("MAX consume una barra y reduce daño normal",()=>{const {a,tap,tick}=arena();a.power=200;tap("b","c");assert(a.maxMode);assert.equal(a.power,100);tick(7);tap("a");assert(a.move?.damageMultiplier===.85);near(totalDamage(a.move!),.03*.85)});
 test("Quick MAX cancela un normal confirmado",()=>{const {a,tap}=arena();a.move=NORMALS.hook;a.connected=true;a.moveTime=.19;a.power=200;tap("b","c");assert(a.maxMode&&a.move===null);assert.equal(a.power,100)});
-test("SDM en MAX neutral es gratis y no termina MAX",()=>{const {a,gesture}=arena();a.maxTime=8;a.power=0;gesture(DOUBLE_FORWARD,"a");assert.equal(a.move?.id,BROM_MOVES.super);assert.equal(a.move?.cost,0);assert(a.maxMode);near(totalDamage(a.move!),.25*.85)});
-test("MAX SDM cobra 1 POW, termina MAX y causa 35%",()=>{const {a,b,e,gesture,tick}=arena();a.maxTime=8;a.power=200;gesture(DOUBLE_BACK,"a");assert.equal(a.move?.tier,"max");assert.equal(a.power,100);assert(!a.maxMode);tick(630);assert.equal(e.comboHits[0],26);near((b.maxHp-b.hp)/b.maxHp,.35)});
-test("HSDM cobra 1 POW, termina MAX y causa 43%",()=>{const {a,b,e,gesture,low,tick}=arena();low();gesture(DOUBLE_BACK,"c","d");assert.equal(a.move?.tier,"hidden");assert.equal(a.move?.name,"Apocalipsis Carmesí");assert.equal(a.power,100);assert(!a.maxMode);tick(630);assert.equal(e.comboHits[0],26);near((b.maxHp-b.hp)/b.maxHp,.43)});
+test("SDM en MAX neutral es gratis y no termina MAX",()=>{const {a,gesture}=arena();a.maxTime=8;a.power=0;gesture(DOUBLE_FORWARD,"a");assert.equal(a.move?.id,BROM_MOVES.super);assert.equal(a.move?.cost,0);assert(a.maxMode);near(totalDamage(a.move!),.20*.85)});
+test("MAX SDM cobra 1 POW, termina MAX y respeta el límite 20%",()=>{const {a,b,e,gesture,tick}=arena();a.maxTime=8;a.power=200;gesture(DOUBLE_BACK,"a");assert.equal(a.move?.tier,"max");assert.equal(a.power,100);assert(!a.maxMode);tick(630);assert.equal(e.comboHits[0],26);near((b.maxHp-b.hp)/b.maxHp,.20)});
+test("HSDM cobra 1 POW, termina MAX y respeta el límite 20%",()=>{const {a,b,e,gesture,low,tick}=arena();low();gesture(DOUBLE_BACK,"c","d");assert.equal(a.move?.tier,"hidden");assert.equal(a.move?.name,"Apocalipsis Carmesí");assert.equal(a.power,100);assert(!a.maxMode);tick(630);assert.equal(e.comboHits[0],26);near((b.maxHp-b.hp)/b.maxHp,.20)});
 test("MAX2 acepta HP y HK en fotogramas consecutivos",()=>{const {a,dir,low,tap}=arena();low();for(const d of DOUBLE_BACK)dir(d);tap("c");assert.equal(a.move,null);tap("d");assert.equal(a.move?.tier,"hidden")});
 test("MAX2 no gasta POW si la salud supera el 20%",()=>{const {a,gesture}=arena();a.maxTime=8;a.power=200;gesture(DOUBLE_BACK,"c","d");assert.notEqual(a.move?.tier,"hidden");assert.equal(a.power,200)});
 test("MAX2 sin MAX o sin POW no sale",()=>{const x=arena();x.a.hp=10;x.gesture(DOUBLE_BACK,"c","d");assert.notEqual(x.a.move?.tier,"hidden");const y=arena();y.low();y.a.power=0;y.gesture(DOUBLE_BACK,"c","d");assert.notEqual(y.a.move?.tier,"hidden")});
@@ -80,3 +80,5 @@ test("La carga no acumula segmentos separados",()=>{const t=arena({gap:200});t.d
 test("Puño del Abismo neutraliza un proyectil normal durante la caja activa",()=>{const {e,a,tick}=arena({gap:220});a.move=brom.specials[0];a.moveTime=a.move.startup+.01;const shot={...brom.specials[3],cost:0,projectile:{...brom.specials[3].projectile!,speed:0}};e.projectiles=[new Projectile(shot,1,a.x+65,-1)];tick();assert.equal(e.projectiles.length,0)});
 test("SDM y desesperación clásica cuestan 1 y 2 POW en todo el reparto",()=>{for(const char of CHARACTERS){assert.equal(char.super.cost,100);assert.equal(char.desperation.cost,200)}});
 console.log(passed+" pruebas nuevas Fase 55 correctas.");
+
+assert.equal(MAX_POWER_DAMAGE,.20); // Contrato independiente de la implementación.

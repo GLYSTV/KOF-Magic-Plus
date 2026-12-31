@@ -1,3 +1,4 @@
+import { cinematicEnabled, visualBudget } from "./cinematicVisual";
 import { ALDRIC_MOVES, isAldricPower } from "./aldric/config";
 import { DRAGON, SWORD_HITS, dragonTarget, dragonHead, swordsTarget, swordRay, type AldricSequence } from "./aldric/sequence";
 import { drawAldricDragonSprite } from "./summons";
@@ -557,9 +558,9 @@ function dragonCinematic(ctx:Ctx,seq:AldricSequence){
     }
   }
   // Estela: copias del dragón en instantes anteriores, para dar velocidad.
-  for(let i=3;i>=1;i--){
+  for(let i=cinematicEnabled()?visualBudget().trails:3;i>=1;i--){
     const past=dragonHead(seq,Math.max(0,time-i*.07));
-    drawAldricDragonSprite(ctx,past.x,past.y,seq.dir,past.angle,past.scale*DRAGON_SIZE,.30/i,time);
+    drawAldricDragonSprite(ctx,past.x,past.y,seq.dir,past.angle,past.scale*DRAGON_SIZE,.30/i,Math.max(0,time-i*.07));
   }
   // Relámpagos que caen del cielo sobre el rival, cambiando de forma.
   for(let i=0;i<many(3);i++){

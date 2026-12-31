@@ -56,7 +56,7 @@ for(const facing of [1,-1] as const){
    z.shortcut("neutral");z.tick(30);assert.equal(z.a.move,null);assert(z.a.novaReady);
    z.shortcut("back");assert.equal(z.a.move?.id,BROM_MOVES.ultimate);assert.equal(z.a.move?.cost,0);assert(!z.a.novaReady);
    z.wait(()=>!!z.e.bromDesperation);z.wait(()=>!z.e.bromDesperation);
-   assert.equal(z.e.comboHits[0],26);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.25)<1e-6);
+   assert.equal(z.e.comboHits[0],26);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.20)<1e-6);
    // Otro intento sin POW no repite el Juicio gratis.
    z.a.power=0;z.shortcut("back");z.tick(30);assert.equal(z.a.move,null);assert(!z.a.novaReady);
  });
@@ -104,8 +104,8 @@ for(const facing of [1,-1] as const){
    for(const which of ["neutral","down"] as const){
      const z=arena(0,facing,245);z.a.power=100;z.shortcut(which);
      z.wait(()=>z.e.comboHits[0]===1);
-     assert(!z.e.bromDesperation);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.25)<1e-6);
-     z.tick(100);assert.equal(z.e.comboHits[0],1);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.25)<1e-6);
+     assert(!z.e.bromDesperation);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.20)<1e-6);
+     z.tick(100);assert.equal(z.e.comboHits[0],1);assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.20)<1e-6);
    }
  });
  test("CPU conserva Eclipse como técnica distante, orientación "+facing,()=>{
@@ -115,7 +115,7 @@ for(const facing of [1,-1] as const){
      z.b.move=NORMALS.kick;z.b.moveTime=z.b.move.startup+z.b.move.active+.02;
      z.tick();assert.equal(z.a.move?.id,BROM_MOVES.eclipse);assert.equal(z.a.power,0);
      z.wait(()=>z.e.comboHits[1]===1);assert(!z.e.bromDesperation);
-     assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.25)<1e-6);
+     assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*.20)<1e-6);
    }finally{Math.random=previous;}
  });
  test("CPU ejecuta Juicio real pagado, transformado gratis y MAX, orientación "+facing,()=>{
@@ -131,7 +131,7 @@ for(const facing of [1,-1] as const){
        if(mode==="free")assert(!z.a.novaReady);
        if(mode==="max")assert.equal(z.a.move?.tier,"max");
        z.wait(()=>!!z.e.bromDesperation);z.wait(()=>!z.e.bromDesperation);
-       assert.equal(z.e.comboHits[1],26);const damage=mode==="max"?.35:.25;
+       assert.equal(z.e.comboHits[1],26);const damage=.20;
        assert(Math.abs(z.b.maxHp-z.b.hp-z.b.maxHp*damage)<1e-6);
      }
    }finally{Math.random=previous;}

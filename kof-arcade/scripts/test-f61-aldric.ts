@@ -30,17 +30,17 @@ for(const side of [0,1] as const)test("Dragón levanta y derriba con 35 impactos
  wait(()=>!!e.aldricDragon);const pause=e.timeLeft, initial=b.hp;
  assert(initial<hp&&b.aldricCaught);assert(stateHash(e).includes("aldric:"));
  wait(()=>e.aldricDragon!.time>=DRAGON.rise);
- assert(b.y<=GROUND_Y-DRAGON.height+1);assert(b.hp<initial);assert.equal(e.aldricDragon!.hits,20);assert.equal(e.comboHits[side],20);assert(Math.abs(hp-b.hp-b.maxHp*.25*.35)<1e-6);assert.equal(e.timeLeft,pause);
+ assert(b.y<=GROUND_Y-DRAGON.height+1);assert(b.hp<initial);assert.equal(e.aldricDragon!.hits,20);assert.equal(e.comboHits[side],20);assert(Math.abs(hp-b.hp-b.maxHp*.20*.35)<1e-6);assert.equal(e.timeLeft,pause);
  wait(()=>e.aldricDragon!.slammed);
  assert.equal(b.y,GROUND_Y);assert(b.downTimer>0);assert.equal(e.comboHits[side],35);
- assert(Math.abs(hp-b.hp-b.maxHp*.25)<1e-6);assert(e.effects.some(x=>x.kind==="aldricSlam"));
+ assert(Math.abs(hp-b.hp-b.maxHp*.20)<1e-6);assert(e.effects.some(x=>x.kind==="aldricSlam"));
  wait(()=>!e.aldricDragon);assert(!b.aldricCaught&&b.downTimer>0&&a.move===null);
 });
 test("Flechas abajo + F activa espadas sin transformar y sin usar atlas transformado",()=>{
  const {e,a,b,tap,wait}=arena();a.power=100;const hp=b.hp;
  tap(true);assert.equal(a.move?.id,ALDRIC_MOVES.swords);assert.equal(a.power,0);assert.equal(a.transTime,0);assert(!a.crouching);assert(slashFrame(a,0)<100);
  wait(()=>e.projectiles.length>0);assert.equal(e.projectiles[0].move.projectile?.shape,"aldricSwords");
- wait(()=>!!e.aldricSwords);assert.equal(e.comboHits[0],1);assert(!e.aldricDragon);wait(()=>e.effects.some(x=>x.kind==="aldricSwordsHit"));assert.equal(e.comboHits[0],25);assert(Math.abs(hp-b.hp-b.maxHp*.25)<1e-6);
+ wait(()=>!!e.aldricSwords);assert.equal(e.comboHits[0],1);assert(!e.aldricDragon);wait(()=>e.effects.some(x=>x.kind==="aldricSwordsHit"));assert.equal(e.comboHits[0],25);assert(Math.abs(hp-b.hp-b.maxHp*.20)<1e-6);
 });
 test("Sin POW, abajo+F no transforma ni lanza ni otro súper",()=>{
  const {e,a,tap,tick}=arena();a.power=0;tap(true);for(let i=0;i<100;i++)tick();assert(!a.move&&!e.projectiles.length&&!e.aldricDragon);
@@ -93,7 +93,7 @@ for(const side of [0,1] as const)for(const alt of [false,true])test("Cada contac
  }
  assert.equal(indices.length,alt?25:35);assert.deepEqual(indices,Array.from({length:indices.length},(_,i)=>i));
  assert.equal(sounds.filter(k=>k===(alt?"aldricBlade":"aldricTick")).length,alt?24:34);assert.equal(sounds.filter(k=>k===(alt?"aldricSwords":"aldricSlam")).length,1);
- assert(Math.abs(hp-b.hp-b.maxHp*.25)<1e-6);assert(Math.abs(e.comboDamage[side]-(hp-b.hp))<1e-6);assert.equal(e.comboHits[side],indices.length);
+ assert(Math.abs(hp-b.hp-b.maxHp*.20)<1e-6);assert(Math.abs(e.comboDamage[side]-(hp-b.hp))<1e-6);assert.equal(e.comboHits[side],indices.length);
  assert(!a.move&&!b.aldricCaught&&b.downTimer>0);
 });
 test("La hélice asciende continuamente, da vuelta y acelera al suelo",()=>{

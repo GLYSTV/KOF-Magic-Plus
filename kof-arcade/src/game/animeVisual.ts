@@ -56,7 +56,7 @@ export function drawAnimeStageGrade(ctx: CanvasRenderingContext2D, width: number
   ctx.restore();
 }
 
-interface Contact { x: number; y: number; t: number; size?: number; color?: string; hitDir?: 1 | -1 }
+interface Contact { x: number; y: number; t: number; size?: number; color?: string; who?: string; hitDir?: 1 | -1 }
 
 function star(ctx: CanvasRenderingContext2D, radius: number, inner: number, rotation: number) {
   ctx.beginPath();
@@ -87,11 +87,12 @@ export function drawAnimeContact(ctx: CanvasRenderingContext2D, fx: Contact) {
   ctx.strokeStyle = "#251429";
   ctx.lineWidth = 2.5;
   star(ctx, r * 1.1, 0.30, 0);
-  ctx.fillStyle = "#f59c24";
+  const king=fx.who==="Rey Aldric"||fx.who==="f1", brom=fx.who==="Brom"||fx.who==="f2";
+  ctx.fillStyle = king?"#38aee8":brom?"#e44883":"#f59c24";
   ctx.fill();
   ctx.stroke();
   star(ctx, r * 0.66, 0.38, Math.PI / 8);
-  ctx.fillStyle = "#fff1a1";
+  ctx.fillStyle = king?"#dbf8ff":brom?"#ffc5e6":"#fff1a1";
   ctx.fill();
   star(ctx, r * 0.37, 0.44, 0);
   ctx.fillStyle = "#ffffff";

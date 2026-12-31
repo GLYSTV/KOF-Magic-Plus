@@ -41,3 +41,14 @@
 
 .sel-stage-head { display:flex; justify-content:space-between; align-items:center; gap:4px; }
 .sel .sel-stage-switch { font-size:.78em; color:#ffd23c; border:1px solid #ffd23c80; border-radius:4px; padding:2px 5px; white-space:nowrap; }
+
+/* F71: retain the grid dimensions and click/touch targets. */
+.sel .sel-roster .sel-card { isolation: isolate; }
+.sel .sel-roster .sel-card .sel-name {
+  background: linear-gradient(transparent, #070918ed 36%);
+  padding: 7px 2px 2px; color: #fff; text-shadow: 0 1px 2px #000;
+}
+.sel .sel-roster .sel-card:focus-visible {
+  outline: 2px solid #f7e2aa; outline-offset: 1px; z-index: 1;
+}
+.sel .sel-roster .sel-card[aria-pressed="true"] .sel-name { color: #ffe2a4; }

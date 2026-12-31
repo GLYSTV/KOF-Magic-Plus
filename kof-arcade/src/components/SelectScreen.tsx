@@ -293,9 +293,10 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
             const o1 = team1.indexOf(i), o2 = team2.indexOf(i);
             const art = ART[c.id];
             return (
-              <button key={c.id} type="button" title={c.name} aria-label={c.name} onClick={() => pick(i)}
+              <button key={c.id} type="button" title={c.name} aria-label={c.name} aria-pressed={o1 >= 0 || o2 >= 0} onClick={() => pick(i)}
                 className={`sel-card ${o1 >= 0 ? "p1" : o2 >= 0 ? "p2" : ""}`}
                 style={{ ...thumbStyle(i), ...(art ? { backgroundSize: "175%", backgroundPosition: c.id === "f31" ? "90% 9%" : "center 9%" } : {}) }}>
+                <span className="sel-name">{c.name}</span>
                 {(o1 >= 0 || o2 >= 0) && <span className="tag">{o1 >= 0 ? `1P·${o1 + 1}` : `2P·${o2 + 1}`}</span>}
               </button>
             );

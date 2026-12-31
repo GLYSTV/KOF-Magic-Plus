@@ -57,10 +57,10 @@ test("Una sola media luna sigue produciendo Esfera, no Eclipse",()=>{
   z.held[0].add("down");z.tick(4);z.held[0].add("right");z.tick(4);z.held[0].delete("down");z.tick(4);z.tap("b");
   assert.equal(z.a.move?.id,BROM_MOVES.orb);
 });
-test("Eclipse cae exactamente en la zona marcada, 25% de daño un solo impacto y derribo",()=>{
+test("Eclipse cae exactamente en la zona marcada, 20% de daño un solo impacto y derribo",()=>{
   const z=arena(),hp=z.b.hp;z.eclipse();const x=z.a.bromEclipseX;
-  z.wait(()=>!!z.explosion());assert.equal(z.explosion()!.x,x);near(hp-z.b.hp,z.b.maxHp*.25);
-  assert.equal(z.e.comboHits[0],1);assert(z.b.downPending);z.tick(40);near(hp-z.b.hp,z.b.maxHp*.25);
+  z.wait(()=>!!z.explosion());assert.equal(z.explosion()!.x,x);near(hp-z.b.hp,z.b.maxHp*.20);
+  assert.equal(z.e.comboHits[0],1);assert(z.b.downPending);z.tick(40);near(hp-z.b.hp,z.b.maxHp*.20);
 });
 test("Si el rival sale del marcador, la detonación NO le persigue ni le daña",()=>{
   const z=arena(),hp=z.b.hp;z.eclipse();const x=z.a.bromEclipseX;z.b.x+=160;z.tick(20);
@@ -70,20 +70,20 @@ test("Alcance de marcado limitado a 420 y no golpea a distancia imposible",()=>{
   const z=arena(0,650),hp=z.b.hp,initial=z.a.x;z.eclipse();near(z.a.bromEclipseX!,initial+BROM_ECLIPSE_RANGE);z.wait(()=>!!z.explosion());near(z.b.hp,hp);
 });
 test("Se bloquea y solo causa chip; no captura al rival",()=>{
-  const z=arena(),hp=z.b.hp;z.held[1].add("right");z.held[1].add("down");z.eclipse();z.wait(()=>!!z.explosion());near(hp-z.b.hp,z.b.maxHp*.025);assert(!z.e.bromDesperation);assert(!z.b.downPending);
+  const z=arena(),hp=z.b.hp;z.held[1].add("right");z.held[1].add("down");z.eclipse();z.wait(()=>!!z.explosion());near(hp-z.b.hp,z.b.maxHp*.020);assert(!z.e.bromDesperation);assert(!z.b.downPending);
 });
 test("Sin POW no se activa ni usa la transformación gratuita del otro remate",()=>{
   const z=arena();z.a.power=0;z.a.transTime=9;z.a.novaReady=true;z.eclipse();z.tick(40);assert.equal(z.a.move,null);assert(z.a.novaReady);assert(!z.explosion());
 });
 test("MAX neutral permite Eclipse sin gastar barra, mantiene reducción del MAX",()=>{
   const z=arena();z.a.maxTime=5;z.a.power=0;z.eclipse();assert.equal(z.a.move?.id,BROM_MOVES.eclipse);assert.equal(z.a.move?.cost,0);
-  z.wait(()=>!!z.explosion());near(z.b.maxHp-z.b.hp,z.b.maxHp*.25*.85);assert(z.a.maxTime>0);
+  z.wait(()=>!!z.explosion());near(z.b.maxHp-z.b.hp,z.b.maxHp*.20*.85);assert(z.a.maxTime>0);
 });
 test("Atrás + F conserva Juicio; el estallido se inicia en contacto 26, nunca antes",()=>{
   const z=arena(0,85);z.juicio();assert.equal(z.a.move?.id,BROM_MOVES.ultimate);z.wait(()=>!!z.e.bromDesperation);
   z.wait(()=>z.e.bromDesperation!.time>=BROM_SEQUENCE.beamHit-.055);assert(!z.e.effects.some(f=>f.kind==="bromBlast"));assert.equal(z.e.bromDesperation!.hits,25);
   z.wait(()=>z.e.bromDesperation!.hits===26);const blast=z.e.effects.filter(f=>f.kind==="bromBlast");
-  assert.equal(blast.length,1);assert.equal(blast[0].x,z.e.bromDesperation!.landingX);assert(z.e.shake>=20);near(z.b.maxHp-z.b.hp,z.b.maxHp*.25);
+  assert.equal(blast.length,1);assert.equal(blast[0].x,z.e.bromDesperation!.landingX);assert(z.e.shake>=20);near(z.b.maxHp-z.b.hp,z.b.maxHp*.20);
   z.wait(()=>!z.e.bromDesperation);assert.equal(z.e.comboHits[0],26);assert.equal(z.b.y,GROUND_Y);
 });
 test("Interrumpir Eclipse antes de soltarlo cancela la detonación",()=>{

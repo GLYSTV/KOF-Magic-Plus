@@ -1,3 +1,24 @@
+# MAGIC BATTLE ARENA — Fases 65–72 · Movimiento y cine anime
+
+Parche incremental **sobre Fase 64**. Añade movimiento horizontal con
+altura y anclaje conservados, señales de ataque/guardia, retratos de
+transformación, cola animada del dragón, paletas de impacto, atmósfera,
+roster más claro y presupuesto de efectos configurable desde Pausa.
+No altera el motor de combate ni sustituye los dibujos originales.
+
+En Pausa: elegir Anime equilibrado, Full HD o Ultra 4K; dejar marcado
+**Movimiento y efectos cinematográficos** y seleccionar **Calidad de
+efectos**. Para teléfonos, empezar con Anime equilibrado y Baja.
+Clásico mantiene el render original. El buffer UHD no añade detalle
+nativo a las ilustraciones existentes.
+
+Resultados: 14/14 suites generales y 7/7 de Canvas real. Se corrigieron
+solo las expectativas antiguas de daños de las cinco suites heredadas,
+manteniendo el límite de 20 % ya existente en el motor. No se probó
+Android físico. Ver `FASE-72-CAMBIOS.txt` y `FASE-72-PRUEBAS.txt`.
+
+---
+
 # MAGIC BATTLE ARENA — Fase 64 · Acabado anime de Aldric y Brom
 
 Parche incremental **sobre Fase 63**. Rey Aldric (f1) y Brom (f2) reciben
