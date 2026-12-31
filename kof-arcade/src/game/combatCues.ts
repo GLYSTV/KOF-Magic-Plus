@@ -2,7 +2,7 @@
  * Pure deterministic PCM: no recordings, network, melodies or external model.
  * The same function is used in-game and in the audible regression showcase. */
 import type { MotionStyle } from "./rosterPresentation";
-export type CombatCue="step"|"jump"|"land"|"dash"|"roll"|"punch"|"kick"|"power"|"guard"|"contact"|"awakening"|"resolve"|"guardBreak"|"parry"|"shield"|"riposte"|"armor";
+export type CombatCue="step"|"jump"|"land"|"dash"|"roll"|"punch"|"kick"|"power"|"guard"|"contact"|"awakening"|"resolve"|"guardBreak"|"parry"|"shield"|"riposte"|"armor"|"impactPunch"|"impactKick";
 type Shape={length:number;start:number;end:number;noise:number;cutoff:number;gain:number;attack:number};
 const SHAPES:Record<CombatCue,Shape>={
   step:{length:.085,start:120,end:53,noise:.44,cutoff:550,gain:.31,attack:.006},
@@ -21,6 +21,8 @@ const SHAPES:Record<CombatCue,Shape>={
   shield:{length:.21,start:320,end:870,noise:.65,cutoff:1350,gain:.42,attack:.004},
   riposte:{length:.19,start:1700,end:310,noise:.64,cutoff:3100,gain:.43,attack:.002},
   armor:{length:.12,start:170,end:74,noise:.48,cutoff:800,gain:.44,attack:.003},
+  impactPunch:{length:.13,start:190,end:52,noise:.74,cutoff:1700,gain:.65,attack:.001},
+  impactKick:{length:.20,start:240,end:38,noise:.68,cutoff:1050,gain:.72,attack:.002},
   contact:{length:.15,start:170,end:43,noise:.55,cutoff:1100,gain:.51,attack:.003},
 };
 const STYLE:Record<MotionStyle,{pitch:number;length:number;cutoff:number;noise:number}> = {

@@ -160,7 +160,7 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar", characterId?: string, strength?: number) => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar", characterId?: string, strength?: number, attack?: "punch" | "kick") => void) | null = null;
   onMagic: ((kind: "transform" | "power", identity?:{id:string;side:0|1}) => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
@@ -259,7 +259,7 @@ export class FightEngine {
     this.comboMoveKey = ["", ""];
     this.comboShow = [0, 0];
     this.popups = [];
-    this.message = this.battleLabel();
+    this.message = ""; // F153: sin contador visual al inicio
     const rivalry = rivalryLine(a.char.name, b.char.name);
     this.messageSub = rivalry
       ? `¡RIVALIDAD! ${rivalry}`
@@ -309,7 +309,7 @@ export class FightEngine {
     this.shake = Math.max(0, this.shake - dt * 30);
 
     if (this.phase === "intro") {
-      this.message = this.phaseTime < INTRO_TURN * 2 ? this.battleLabel() : "¡PELEA!";
+      this.message = this.phaseTime < INTRO_TURN * 2 ? "" : "¡PELEA!";
       this.presentFighters(dt);
       this.updateFighters(dt, noCommand(), noCommand());
       if (this.phaseTime >= INTRO_TIME) {
@@ -748,7 +748,7 @@ export class FightEngine {
       // Los ataques de varios impactos usan una pausa corta para no trabarse.
       this.hitstop = (move.hits ?? 1) > 1 ? 0.05 : [0.07, 0.12, 0.17][strength] + (move.cost >= 200 ? 0.05 : 0);
       if(aldricPower)this.onSound?.(move.id===ALDRIC_MOVES.swords?"aldricBlade":"aldricTick",att.char.id,2);
-      else if(move.id!==BROM_MOVES.eclipse)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength);
+      else if(move.id!==BROM_MOVES.eclipse&&!armored)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength, move.button==="kick"?"kick":"punch");
       this.practiceFeedback(attIdx,move,armored?"armor":counter?"counter":missedGuard?(move.level==="low"?"low":"overhead"):move.grab?"grab":"hit");
       this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,armored?"armor":"strike",armored?def.char.id:att.char.id,armored?def.facing:dir,move), contactAccent:signatureFinish?"signature":counter?"counter":undefined, moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });

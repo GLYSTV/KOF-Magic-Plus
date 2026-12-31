@@ -298,7 +298,7 @@ export class ArcadeSound {
     }catch{/* Audio opcional. */}
   }
 
-  play(kind: SoundKind, characterId = "", strength = 0) {
+  play(kind: SoundKind, characterId = "", strength = 0, attack: "punch" | "kick" = "punch") {
     if (!this.canPlay() || typeof window === "undefined") return;
     if(kind==="bromBlast"||kind==="eclipseBlast"){this.detonation(kind==="eclipseBlast");return;}
     if(kind==="aldricRoar"){
@@ -319,9 +319,13 @@ export class ArcadeSound {
       this.elemental(characterId);
       return this.sample("superhit");
     }
-    if (kind === "hit" && strength > 1) this.elemental(characterId, 0.5);
-    if(kind==="hit"&&characterId!=="f1"&&characterId!=="f2")this.cue("contact",characterId,2,strength>0?.76:.44);
-    if (kind === "hit") return this.sample((["hit1", "hit2", "hit3"] as const)[strength] ?? "hit1");
+    // F153: un único sonido inmediato por contacto confirmado. No MP3 tardío.
+    if (kind === "hit") {
+      const heavy = strength > 0;
+      const cue = attack === "kick" ? "impactKick" : "impactPunch";
+      this.cue(cue, characterId, attack === "kick" ? 1 : 0, heavy ? 1 : .72);
+      return;
+    }
     try {
       const AudioCtor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) return;
