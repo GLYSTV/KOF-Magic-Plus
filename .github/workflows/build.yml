@@ -36,7 +36,7 @@ jobs:
           node-version: 22
 
       - name: Instalar dependencias
-        run: npm install
+        run: npm ci
         working-directory: kof-arcade
 
       - name: Validar estructura del proyecto
@@ -44,7 +44,7 @@ jobs:
         working-directory: kof-arcade
 
       - name: Compilar proyecto
-        run: npm run build
+        run: npm run check:release
         working-directory: kof-arcade
 
       - uses: actions/upload-pages-artifact@v3

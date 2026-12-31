@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_bundle:
+        description: "Generar APK y AAB firmados de lanzamiento (requiere secretos RELEASE_*)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -36,7 +41,7 @@ jobs:
           java-version: 21
 
       - name: Instalar dependencias
-        run: npm install
+        run: npm ci
         working-directory: kof-arcade
 
       - name: Validar estructura del proyecto
@@ -44,7 +49,7 @@ jobs:
         working-directory: kof-arcade
 
       - name: Compilar el juego
-        run: npm run build
+        run: npm run check:release
         working-directory: kof-arcade
 
       - name: Crear el proyecto Android
@@ -110,6 +115,7 @@ jobs:
           sed -i 's/<application/<application android:largeHeap="true"/' android/app/src/main/AndroidManifest.xml
 
       - name: Usar siempre la misma firma
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
         env:
           FIRMA: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
@@ -120,16 +126,71 @@ jobs:
           mkdir -p "$HOME/.android"
           echo "$FIRMA" | base64 -d > "$HOME/.android/debug.keystore"
 
-      - name: Sincronizar y compilar la APK
+      - name: Sincronizar Android y activar LAN
         run: |
           npx cap sync android
+          node scripts/setup-lan.mjs
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          chmod +x android/gradlew
+          mkdir -p "$RUNNER_TEMP/mba-lan"
+          javac -d "$RUNNER_TEMP/mba-lan" native/android/LanSocket.java scripts/LanLoopbackSmoke.java
+          timeout 20 java -cp "$RUNNER_TEMP/mba-lan" com.glystv.kofarcade.LanLoopbackSmoke
+        working-directory: kof-arcade
+
+      - name: Compilar la APK de pruebas
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
+        run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
         working-directory: kof-arcade
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_bundle) }}
         with:
           name: KOF-Arcade-Android-debug
           path: kof-arcade/android/app/build/outputs/apk/debug/app-debug.apk
+
+
+      - name: Firmar APK y AAB de lanzamiento
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
+        working-directory: kof-arcade
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          for name in RELEASE_KEYSTORE RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "Falta el secreto $name"; exit 1; }
+          done
+          export MBA_KEYSTORE="$RUNNER_TEMP/mba-release.jks"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 -d > "$MBA_KEYSTORE"
+          chmod 600 "$MBA_KEYSTORE"
+          trap 'rm -f "$MBA_KEYSTORE"' EXIT
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("MBA_KEYSTORE"))
+                      storePassword System.getenv("RELEASE_STORE_PASSWORD")
+                      keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                      keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release { signingConfig signingConfigs.release }
+              }
+          }
+          GRADLE
+          sed -i 's/versionName "1.0"/versionName "1.0.103"/' android/app/build.gradle
+          cd android
+          ./gradlew assembleRelease bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_bundle }}
+        with:
+          name: Magic-Battle-Arena-release
+          path: |
+            kof-arcade/android/app/build/outputs/apk/release/*.apk
+            kof-arcade/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
