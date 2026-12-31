@@ -1,0 +1,24 @@
+MAGIC BATTLE ARENA — RESULTADOS REALES F105–108
+Base 70ea84d (F104). Entorno Node 24.24.0, TypeScript, Vite y @napi-rs/canvas.
+Comando: npm run check:release
+RESULTADO: APROBADO.
+
+- Validación estática, TypeScript sin errores y compilación Vite.
+- 22/22 suites generales (incluye controles, reglas, combos, Aldric, Brom, IA, audio, LAN, PWA, UI, resolución).
+- 10/10 suites de renderizado real RGBA, incluidas escenas de salida 3840×2160, todas las 20 arenas, 26 retratos, 29 formas de luchador, modo clásico y reducido.
+- HTTP: HTML, JS, CSS, 20 escenarios byte a byte, manifest y recursos públicos.
+- Worker offline en VM: 250 recursos, 95.801.529 bytes, verificados SHA-256; rechazo de corrupción, descarga retomable y acceso offline simulado.
+- Nueva actuación: 700 movimientos en 29 luchadores/formas, límites y continuidad cerca de fronteras de inicio, activo y recuperación. No altera el reloj del movimiento.
+- Nueva resolución adaptable: reducción con carga artificial, recuperación, techo, resolución fija y no calibración bajo pausa/fondo.
+- Tarjetas: 29 identidades visualmente distintas × 2 orientaciones, acotadas, contexto Canvas restaurado y ausencia en modo reducido/clásico/captura/ataques normales.
+- Caché recortes: presión artificial (28 recortes de 512×512); mantiene 24 MiB en baja, expulsa LRU y libera a cero.
+- Se volvió a ejecutar la nueva suite Canvas tras adaptar el cargador de imágenes del guion de video: aprobada.
+- Estado determinista sin mutación por dibujar o cambiar presentación.
+- Aldric: 20 impactos exactos (12 ascenso + 8 descenso incluyendo remate), ambas orientaciones, guardia, invulnerabilidad, daño, reloj y sincronización LAN.
+- Espadas: 25; Brom: 26, incluyendo peso del rayo final, daño y niveles de POW.
+
+- Demostración dirigida desde el motor a 24 cuadros/s: secuencias ejecutadas mediante entradas reales y verificación de 20 y 26 impactos; 22,5 segundos, 540 cuadros, 57 efectos no musicales sincronizados. MP4 separado del ZIP. No es una grabación de teléfono ni una prueba del FPS del juego.
+LIMITACIONES:
+No se probó en teléfono real, WebView, navegador físico, ni se construyó APK firmado (no disponible SDK/JDK de Android). LAN se comprobó en simulación, no entre teléfonos. El FPS de Android y la RAM total no se midieron: la resolución adaptativa se probó con intervalos simulados; la caché se midió por bytes RGBA reservados. Salida Ultra 4K no transforma todos los recursos en arte nativo 4K. Las animaciones son mejoras de composición de recursos existentes, no un redibujado fotograma a fotograma. No se añadieron ataques que alteraran la jugabilidad. Inventario de 270 medios locales: derechos pendientes de verificar antes de publicación (no acredita licencias).
+
+Ver docs/QA-ANDROID-F108.md para el siguiente control en equipos físicos.

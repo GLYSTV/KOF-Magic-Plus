@@ -1,3 +1,6 @@
+import { attackActing } from "./actionMotion";
+import { reducedEffects } from "./comfort";
+import { cinematicEnabled } from "./cinematicVisual";
 import { animeEnabled } from "./animeVisual";
 import { applyPoseLean } from "./cinematicVisual";
 import { drawSprite } from "./sprite";
@@ -1067,7 +1070,12 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   ctx.translate(f.x, f.y);
   const stature=statureFactor(f.char);
   ctx.scale(f.facing*stature, stature);
-  if(!reflection&&f.char.boss)applyPoseLean(ctx,f,t);
+  if(!reflection&&f.char.boss){
+    applyPoseLean(ctx,f,t);
+    if(cinematicEnabled()&&!reducedEffects()&&f.move&&!lying&&!f.blocking&&!f.stun&&!f.bromCaught&&!f.aldricCaught){
+      const a=attackActing(f.char.id,f.move,f.moveTime);ctx.translate(a.offset*.7,0);
+    }
+  }
   const painted = cellOf(f.char) >= 0;
   if (lying) {
     if (painted) {

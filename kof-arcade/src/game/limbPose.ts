@@ -102,3 +102,6 @@ export function guardArtwork(id:string,img:HTMLImageElement,rect:[number,number,
     guardRigs.set(key,body);return body;
   }catch{return;}
 }
+
+export function releaseLimbPoses(){rigs.clear();guardRigs.clear();}
+export function limbPoseStats(){return {legs:rigs.size,guards:guardRigs.size};}

@@ -1,6 +1,7 @@
 import { reducedEffects, setReducedEffects } from "../game/comfort";
 import { originalEffortsEnabled, setOriginalEffortsEnabled } from "../game/fighterVoice";
 import { storage } from "../game/storage";
+import { AdaptiveResolution, adaptiveResolutionEnabled, setAdaptiveResolutionEnabled } from "../game/adaptiveResolution";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { moveList } from "../game/characters";
@@ -149,7 +150,10 @@ export default function FightScreen({
   const [effortVoices,setEffortVoices]=useState(originalEffortsEnabled);
   const [vibration,setVibration]=useState(storage.vibration.get);
   const [effects, setEffects] = useState(getQuality);
-  const scale = visualScale(visual, isTouchDevice());
+  const [adaptive,setAdaptive]=useState(()=>adaptiveResolutionEnabled(isTouchDevice()));
+  const [renderInfo,setRenderInfo]=useState(()=>({scale:visualScale(visual,isTouchDevice()),fps:0}));
+  const rendering=useRef({visual,adaptive});
+  rendering.current={visual,adaptive};
   const changeVisual = (value: VisualProfile) => {
     setVisualProfile(value);
     setVisual(value);
@@ -204,6 +208,8 @@ export default function FightScreen({
     input.attach();
 
     let raf = 0;
+    const resolution=new AdaptiveResolution();
+    let lastDraw=-Infinity,lastReport=-Infinity;
     let last = performance.now();
     let acc = 0;
     const music = new ArcadeMusic(config.stage.id);
@@ -216,14 +222,24 @@ export default function FightScreen({
     const combat = createCombatAudio(sound);
     const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
-      const rawDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      const rawMs=now-last;
+      const rawDt = Math.max(0, Math.min(0.1, rawMs / 1000));
       acc = Math.min(STEP * 8, acc + rawDt * 1.45);
       last = now;
-      if(replayingRef.current){sound.setMuted(true);acc=0;raf=requestAnimationFrame(frame);return;}
+      if(replayingRef.current){sound.setMuted(true);acc=0;resolution.resetSamples();raf=requestAnimationFrame(frame);return;}
+      const settings=rendering.current;
+      resolution.configure(settings.visual,isTouchDevice(),settings.adaptive);
+      const r=resolution.sample(rawMs,ready&&!engine.paused&&engine.phase==="fight"&&!document.hidden);
+      const w=Math.round(WIDTH*r.scale),h=Math.round(HEIGHT*r.scale);
+      const resized=canvas.width!==w||canvas.height!==h;
+      if(resized){canvas.width=w;canvas.height=h;lastDraw=-Infinity;}
+      if(resized||now-lastReport>=1000){lastReport=now;setRenderInfo(old=>old.scale===r.scale&&old.fps===r.fps?old:{scale:r.scale,fps:r.fps});}
       sound.setMuted(engine.paused || document.hidden);
       // En red no se espera aquí, para no desincronizar a los dos jugadores.
       if (!ready && !lockstep) {
         acc = 0;
+        if(document.hidden||now-lastDraw<80){raf=requestAnimationFrame(frame);return;}
+        lastDraw=now;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = "#07080d";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -288,8 +304,11 @@ export default function FightScreen({
         if (announced === "¡PELEA!") music.stinger(false);
         else if (announced.includes("K.O")) music.stinger(true);
       }
-      drawScene(ctx, engine, now / 1000);
-      drawTransBars(ctx, engine.fighters, now / 1000);
+      // Background and paused menus don't need a full-speed Canvas. Simulation above remains unchanged.
+      if(!document.hidden&&(!engine.paused||now-lastDraw>=80)){
+        lastDraw=now;drawScene(ctx, engine, now / 1000);
+        drawTransBars(ctx, engine.fighters, now / 1000);
+      }
       const mine = engine.fighters[me];
       document.body.classList.toggle("trans-ready", mine.trans >= 100);
       document.body.classList.toggle("ult-ready", mine.transTime > 0 && mine.novaReady);
@@ -471,7 +490,7 @@ export default function FightScreen({
 
   const arena = (
       <div className={`relative w-full max-w-[960px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ${full("mobile-combat-arena landscape:h-full landscape:w-full landscape:max-w-none landscape:rounded-none landscape:border-0")}`}>
-        <canvas ref={canvasRef} width={WIDTH * scale} height={HEIGHT * scale} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
+        <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className={`block h-auto w-full ${full("landscape:h-full landscape:w-full landscape:object-fill")}`} />
 
 
         {net && winner === null && (
@@ -500,6 +519,11 @@ export default function FightScreen({
                 <option value="uhd">Anime Ultra 4K · 3840×2160 (alto consumo)</option>
               </select>
             </label>
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={adaptive} onChange={e=>{setAdaptiveResolutionEnabled(e.target.checked);setAdaptive(e.target.checked);}} className="h-4 w-4 accent-amber-400" />
+              Resolución adaptable (límite: calidad elegida)
+            </label>
+            <p className="text-xs text-slate-300" role="status">Salida actual: {Math.round(WIDTH*renderInfo.scale)} × {Math.round(HEIGHT*renderInfo.scale)}{renderInfo.fps>0? ` · ${renderInfo.fps} FPS observados en combate`:""}</p>
             {visual !== "classic" && config.teams.flat().some(c=>c.id==="f1"||c.id==="f2") &&
               <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
                 <input type="checkbox" checked={kingArt} onChange={(event)=>{
@@ -537,7 +561,7 @@ export default function FightScreen({
                 <option value="low">Baja · ahorro</option><option value="medium">Media</option><option value="high">Alta</option>
               </select>
             </label>
-            {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Vuelve a Anime equilibrado si notas lentitud.</p>}
+            {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Con resolución adaptable activa, 4K es el máximo, no una resolución garantizada.</p>}
             <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
               <input type="checkbox" checked={stageAudio} onChange={event=>{const v=event.target.checked;setStageAudioEnabled(v);setStageAudio(v);}} className="h-4 w-4 accent-amber-400" />
               Sonido ambiental del escenario

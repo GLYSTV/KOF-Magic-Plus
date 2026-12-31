@@ -1,4 +1,6 @@
-import { applyPoseLean } from "../cinematicVisual";
+import { attackActing } from "../actionMotion";
+import { reducedEffects } from "../comfort";
+import { cinematicEnabled, applyPoseLean } from "../cinematicVisual";
 import { animeEnabled, spriteSampling } from "../animeVisual";
 import { fighterArt, getKingArtEnabled } from "../animeFighterArt";
 import type { Fighter } from "../fighter";
@@ -53,14 +55,16 @@ export function preloadBromAssets() {
 }
 /** Precalcula el tratamiento del atlas al cargar el combate, no dentro del
  * bucle por cada fotograma. Las pausas entregan el hilo al navegador. */
-export async function prepareBromArt() {
+export async function prepareBromArt(current:()=>boolean=()=>true) {
   if(!animeEnabled()||!getKingArtEnabled()||typeof document==="undefined")return;
   const atlas=image(bodyAtlasUrl),trans=image(transformUrl),reserve=image(reserveUrl);
   for(const im of [atlas,trans,reserve]){
     try{await im.decode();}catch{continue;}
+    if(!current())return;
     if(!ready(im))continue;
     const frames=im===atlas?FRAME_NAMES:["reposo_01" as Frame];
     for(let i=0;i<frames.length;i++){
+      if(!current())return;
       const selected=cell(im,frames[i],i);
       const cut=cleanFrame(im,selected.sx,selected.sy,selected.sw,selected.sh);
       fighterArt("f2",cut);
@@ -68,7 +72,7 @@ export async function prepareBromArt() {
     }
   }
   // Guardias/quieto bajo tienen su composición original; también se prepara.
-  if(ready(atlas)){
+  if(current()&&ready(atlas)){
     const lower=cell(atlas,"puno_tirano",FRAME_NAMES.indexOf("puno_tirano"));
     for(const guard of [true,false])for(const low of [true,false]){
       const name=guard?"salto_03":"reposo_01";
@@ -168,6 +172,8 @@ export function bromPose(f:Fighter,time:number,lost=false):PoseState {
 // Poses compuestas con el propio arte de Brom. El empalme de cintura se
 // funde y se alinea por el eje del torso; los pies quedan sobre el suelo.
 const stanceCache=new Map<string,{canvas:HTMLCanvasElement,h:number}>();
+export function releaseBromAssets(){cache.clear();stanceCache.clear();}
+export function bromCacheStats(){return {images:cache.size,stances:stanceCache.size};}
 function composedStance(upper:Cut,lower:Cut,guard:boolean,low:boolean){
   if(typeof document==="undefined")return undefined;
   const key=guard+":"+low;
@@ -210,6 +216,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
   }
   ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing,1);
   ctx.translate(state.dx??0,0);
+  if(!reflection&&cinematicEnabled()&&!reducedEffects()&&f.move&&!f.move.motion&&f.move.button!=="super"&&!f.bromCinematicPose&&!f.aldricCaught&&!f.bromCaught&&!f.ko&&f.downTimer<=0&&!state.guard)ctx.translate(attackActing(f.char.id,f.move,f.moveTime).offset*.65,0);
   if (!reflection) applyPoseLean(ctx,f,time);
   if(state.angle){
     // Mantiene el centro de una caída/rodada cerca del suelo.
@@ -250,7 +257,7 @@ export function drawBromSprite(ctx:CanvasRenderingContext2D,f:Fighter,time:numbe
     ctx.drawImage(art.image,art.x,art.y,sw,sh,-anchor,-h,w,h);
   };
   paint();
-  if(f.flash>0&&!reflection){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
+  if(f.flash>0&&!reflection&&!reducedEffects()){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.14;ctx.shadowBlur=0;paint();}
   ctx.restore();
   return true;
 }

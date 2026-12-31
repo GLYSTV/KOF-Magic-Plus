@@ -1,0 +1,26 @@
+MAGIC BATTLE ARENA — FASES 105–108 (base F104)
+
+F105 — ACTUACIÓN DE LUCHADORES
+- Anticipación, extensión y recuperación suavizadas con el reloj original de cada movimiento (animación horizontal por estilo, no nuevos ataques).
+- Los perfiles ágil, equilibrado, pesado, místico y de hoja mantienen sus diferencias. Contactos múltiples recorren un ciclo visual continuo.
+- Conserva recortes, estaturas configuradas, poses específicas de Brom, trayectoria del dragón, cajas de impacto, costos, daño y entradas.
+- Se corrige acceso a índice fuera de rango de los fotogramas físicos. Se suprimen estelas de carrera y destellos de silueta en el modo confort.
+
+F106 — PRESENTACIÓN DE PODERES
+- Tarjeta breve de súper con nombre, técnica, nivel, retrato existente o emblema elemental, color y duración ligada a la animación.
+- Ocultación durante captura, transformación inicial, finisher, golpe recibido, modo reducido y clásico; no sustituye contadores de combo.
+- Retrato/emblema en las frases existentes, cámara independiente para cada motor incluso en repetición. No se inventan retratos, grabaciones ni nuevos poderes.
+
+F107 — RENDIMIENTO
+- Opción de resolución adaptable; activa de fábrica en táctiles y desactivable. El perfil de calidad es el techo: 960×540, 1440×810, 1920×1080, 2880×1620, 3840×2160.
+- Dos ventanas por debajo de 45 FPS reducen un nivel; ocho ventanas de 55 FPS o más recuperan uno. Pausa/carga/fondo no calibran. Pausa y carga se dibujan a unos 12 FPS, fondo no dibuja; el paso de combate no se cambia.
+- Pausa indica tamaño real del búfer y FPS observados en combate. Ultra 4K designa tamaño de salida, no resolución nativa de todos los recursos ni FPS garantizados.
+- Caché LRU de recortes RGBA: 24/40/64 MiB para baja/media/alta; no es un techo total de memoria. Preparación selectiva en baja y limpieza de recortes, poses, retratos y recursos de Brom al cerrar combate.
+
+F108 — PREPARACIÓN DE ENTREGA
+- Nuevas pruebas con todos los personajes y formas de jefe; Canvas real y pruebas de resolución simulada.
+- Inventario de medios locales, hashes, guía de QA físico y preparación de lanzamiento.
+- Guion para demostración de video desde el motor Canvas y audio de efectos originales sintetizados existentes; no usa música ni grabaciones de terceros nuevas.
+- No se cambia ningún archivo de engine, fighter, moves, hitboxes, estaturas, inputs, LAN o configuración de poderes. Dragón: 20 (12 + 8); espadas: 25; Brom: 26.
+
+INSTALACIÓN: aplicar este ZIP encima de F104 en la raíz del repositorio, conservando rutas. Contiene sólo los archivos nuevos/modificados. No contiene dist, node_modules, proyecto completo ni APK.

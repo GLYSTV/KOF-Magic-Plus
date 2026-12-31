@@ -2,7 +2,7 @@ import { reducedEffects } from "./comfort";
 import { aldricPhaseLabel } from "./aldric/sequence";
 import { drawBackFx, drawFrontFx, drawPowerTitle, drawStageDim } from "./vfx";
 import { drawImpactSummons, drawSummons } from "./summons";
-import { drawCinematicActions, drawTransformationPortraits, cinematicEnabled } from "./cinematicVisual";
+import { drawCinematicActions, drawTransformationPortraits, drawPowerCutin, drawIdentityPortrait, cinematicEnabled } from "./cinematicVisual";
 import { getQuality } from "./quality";
 import { animeEnabled, drawAnimeContact } from "./animeVisual";
 import { CAM_ZOOM, GROUND_Y, HEIGHT, POWER_STOCK, WIDTH } from "./types";
@@ -17,8 +17,8 @@ import { drawFighter } from "./model";
 type Ctx = CanvasRenderingContext2D;
 
 const lagHp = new WeakMap<Fighter, number>();
-let lastTime = 0;
-const seenEngines=new WeakSet<FightEngine>();
+type CameraState={x:number;lift:number;last:number};
+const cameras=new WeakMap<FightEngine,CameraState>();
 
 const DISPLAY = "Impact, 'Arial Narrow Bold', 'Arial Black', sans-serif";
 const UI = "'Segoe UI', Roboto, Arial, sans-serif";
@@ -79,23 +79,21 @@ function lostOf(e: FightEngine, f: Fighter): boolean {
   return !f.won && e.fighters.some((o) => o !== f && o.won);
 }
 
-let camX = WIDTH / 2;
 const camZoom = CAM_ZOOM;
-let camLift = 0;
 const CAM_ANCHOR = HEIGHT * 0.9; // altura de la pantalla donde quedan los pies
 
 /** Cámara de pelea con zoom fijo: los luchadores mantienen siempre su tamaño.
  *  Solo se desplaza a los lados y, en los saltos altos, baja un poco. */
-function updateCamera(e: FightEngine, dt: number) {
+function updateCamera(e: FightEngine, camera:CameraState, dt: number) {
   const [a, b] = e.fighters;
   const k = 1 - Math.exp(-dt * 7);
   const air = Math.max(0, GROUND_Y - Math.min(a.y, b.y));
   const lift = Math.min(40, Math.max(0, (210 + air) * camZoom - (CAM_ANCHOR - 60)));
-  camLift += (lift - camLift) * k;
+  camera.lift += (lift - camera.lift) * k;
   const half = WIDTH / (2 * camZoom);
   const target = Math.max(half, Math.min(WIDTH - half, (a.x + b.x) / 2));
-  camX += (target - camX) * k;
-  camX = Math.max(half, Math.min(WIDTH - half, camX));
+  camera.x += (target - camera.x) * k;
+  camera.x = Math.max(half, Math.min(WIDTH - half, camera.x));
 }
 
 /** Sombra en el suelo: se encoge y se aclara cuando el luchador salta. */
@@ -118,13 +116,15 @@ function drawShadows(ctx: Ctx, e: FightEngine) {
 }
 
 export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
-  if(!seenEngines.has(e)){seenEngines.add(e);camX=WIDTH/2;camLift=0;lastTime=time;}
-  const dt = Math.min(0.05, Math.max(0, time - lastTime));
-  lastTime = time;
+  let camera=cameras.get(e);
+  if(!camera){camera={x:WIDTH/2,lift:0,last:time};cameras.set(e,camera);}
+  const dt=Math.min(0.05,Math.max(0,time-camera.last));
+  camera.last=time;
 
   const res = ctx.canvas.width / WIDTH;
   ctx.setTransform(res, 0, 0, res, 0, 0);
-  updateCamera(e, dt);
+  updateCamera(e,camera,dt);
+  const camX=camera.x,camLift=camera.lift;
 
   ctx.save();
   const calm=reducedEffects();
@@ -183,6 +183,10 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
   postFX(ctx, e, time);
   if(!calm)drawComboRush(ctx, e, time);
   if(e.phase==="fight" && !e.aldricSequence && !e.bromDesperation && e.comboShow.every(x=>x<=0)) drawTransformationPortraits(ctx,e.fighters);
+  // Never cover the live hit counter, dedicated capture cinematics or airborne action.
+  if(e.phase==="fight"&&!e.finisher&&!e.aldricSequence&&!e.bromDesperation&&e.comboShow.every(x=>x<=0)&&e.fighters.every(f=>f.y>270&&f.transTime<=11.15)){
+    for(const f of e.fighters)drawPowerCutin(ctx,f);
+  }
   drawHUD(ctx, e, dt);
   drawPowerTitle(ctx, e);
   drawMessage(ctx, e);
@@ -221,7 +225,7 @@ function drawSpeech(ctx: Ctx, e: FightEngine) {
   const color = s.side === 0 ? "#ef4444" : "#3b82f6";
   const w = 430;
   const x = (WIDTH - w) / 2;
-  const y = 462 + (1 - k) * 20;
+  const y = 462 + (reducedEffects()?0:(1 - k) * 20);
   ctx.save();
   ctx.globalAlpha = k;
   ctx.fillStyle = "rgba(8,9,14,0.9)";
@@ -233,6 +237,11 @@ function drawSpeech(ctx: Ctx, e: FightEngine) {
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.fillRect(s.side === 0 ? x + 4 : x + w - 10, y + 8, 6, 46);
+  if(cinematicEnabled()&&!reducedEffects()){
+    const f=e.fighters[s.side],px=s.side===0?x-54:x+w+4;
+    drawIdentityPortrait(ctx,f,px,y+5,50,52);
+    ctx.strokeStyle=f.char.palette.glow;ctx.lineWidth=2;ctx.strokeRect(px,y+5,50,52);
+  }
   ctx.textBaseline = "middle";
   ctx.font = `600 13px ${UI}`;
   fitText(ctx, `${s.win ? "VICTORIA · " : ""}${s.name.toUpperCase()}`, WIDTH / 2, y + 18, "center", "#fbbf24");

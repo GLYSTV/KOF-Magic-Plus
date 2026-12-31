@@ -1,4 +1,5 @@
 // Fases 65–72: presentation only. No writes to a Fighter or FightEngine.
+import { reducedEffects } from "./comfort";
 import { animeEnabled } from "./animeVisual";
 import type { Fighter } from "./fighter";
 import { getQuality } from "./quality";
@@ -56,7 +57,7 @@ export function visualBudget() {
 /** Horizontal deformation, applied outside the old rotations/scales:
  * x' = x + shear*y, y' = y. Feet/vertical height stay unchanged. */
 export function poseLean(f: Fighter, time: number): number {
-  if (!cinematicEnabled() || f.ko || f.downTimer > 0 || f.roll > 0 ||
+  if (!cinematicEnabled() || reducedEffects() || f.ko || f.downTimer > 0 || f.roll > 0 ||
     f.bromCinematicPose || f.bromCaught || f.aldricCaught || f.presenting || f.won) return 0;
   const style=isRosterArtId(f.char.id)||f.char.boss?motionProfile(f.char.id):null;
   const lean=style?.lean??1;
@@ -224,4 +225,52 @@ export function drawBendingDragon(ctx:Ctx,img:HTMLImageElement,t:number){
     ctx.restore();
   }
   ctx.restore();
+}
+
+/** F106: original elemental crest for characters without an available portrait.
+ * This is presentation only; no generated or substituted character artwork. */
+export function drawIdentityPortrait(ctx:Ctx,f:Pick<Fighter,"char">,x:number,y:number,w:number,h:number){
+  const id=f.char.id,color=ELEMENT_COLORS[presentationOf(id).element].core;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.fillStyle="#111827";ctx.fillRect(x,y,w,h);
+  const im=portraits.get(id);
+  if(im?.complete&&im.naturalWidth>0&&im.naturalHeight>0){
+    const scale=Math.max(w/im.naturalWidth,h/im.naturalHeight);
+    ctx.drawImage(im,x+(w-im.naturalWidth*scale)*.5,y+(h-im.naturalHeight*scale)*.32,im.naturalWidth*scale,im.naturalHeight*scale);
+  }else{
+    ctx.translate(x+w/2,y+h/2);const r=Math.min(w,h)*.35;
+    ctx.fillStyle=f.char.palette.main;ctx.beginPath();
+    for(let i=0;i<6;i++){const a=Math.PI*i/3-Math.PI/2;const px=Math.cos(a)*r,py=Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();
+    ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+    // Unique sigil uses the character's initial, not an invented portrait.
+    ctx.fillStyle=color;ctx.font="bold 19px sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillText(f.char.name.slice(0,1),0,0);
+  }
+  ctx.restore();
+}
+const cutinDuration=(f:Fighter)=>Math.min(.76,Math.max(.34,(f.move?.startup??0)+Math.min(.18,f.move?.active??0)));
+export function powerCutinAlpha(f:Fighter){
+  if(!cinematicEnabled()||reducedEffects()||!f.move||f.move.button!=="super"||f.ko||f.stun>0||f.bromCaught||f.aldricCaught||f.bromCinematicPose||f.presenting||f.won||f.transTime>11.15)return 0;
+  const duration=cutinDuration(f),age=f.moveTime;
+  if(!Number.isFinite(age)||age<=0||age>=duration)return 0;
+  return Math.min(1,age/.085,(duration-age)/.16);
+}
+export function drawPowerCutin(ctx:Ctx,f:Fighter):boolean{
+  const alpha=powerCutinAlpha(f);if(alpha<=0||!f.move)return false;
+  const w=180,h=60,side=f.side===0?0:1;
+  const x=side?WIDTH-w-14:14,y=106;
+  const accent=ELEMENT_COLORS[presentationOf(f.char.id).element];
+  const label=f.move.tier==="hidden"?"TÉCNICA SECRETA":f.move.tier==="max"?"MODO MAX":f.move.cost>=200?"DESESPERACIÓN":"SÚPER";
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.beginPath();ctx.moveTo(x+8,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w-8,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.clip();
+  const grad=ctx.createLinearGradient(x,y,x+w,y+h);grad.addColorStop(0,"#101422");grad.addColorStop(.72,"#22263a");grad.addColorStop(1,accent.edge);
+  ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
+  const ix=side?x+w-54:x;
+  drawIdentityPortrait(ctx,f,ix,y,54,h);
+  ctx.fillStyle=accent.edge;ctx.fillRect(side?ix-2:ix+54,y,2,h);
+  const tx=side?x+7:x+61;
+  ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=accent.core;ctx.font="bold 10px sans-serif";ctx.fillText(label,tx,y+12,110);
+  ctx.font="bold 12px sans-serif";ctx.fillStyle="#ffffff";ctx.fillText(f.char.name,tx,y+29,110);
+  ctx.font="bold 10px sans-serif";ctx.fillStyle="#e4eaf6";ctx.fillText(f.move.name,tx,y+44,110);
+  ctx.fillStyle=accent.core;ctx.fillRect(x,y+h-3,w*clamp(1-f.moveTime/cutinDuration(f)),3);
+  ctx.restore();return true;
 }

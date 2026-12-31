@@ -1,3 +1,5 @@
+import { attackActing } from "./actionMotion";
+import { reducedEffects } from "./comfort";
 import { getQuality } from "./quality";
 import { motionProfile, isRosterArtId } from "./rosterPresentation";
 import { cinematicEnabled, applyPoseLean, prepareCinematicPortraits, releaseCinematicPortraits } from "./cinematicVisual";
@@ -5,10 +7,10 @@ import { spriteSampling } from "./animeVisual";
 import { fighterArt, releaseFighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
 import { SHEETS } from "./sheets";
-import { drawArticulatedKick, hasArticulatedKick, guardArtwork } from "./limbPose";
-import { cleanFrame } from "./frameCleanup";
+import { drawArticulatedKick, hasArticulatedKick, guardArtwork, releaseLimbPoses } from "./limbPose";
+import { cleanFrame, releaseCleanFrames } from "./frameCleanup";
 import { statureFactor } from "./stature";
-import { preloadBromAssets, prepareBromArt, drawBromSprite } from "./brom/sprites";
+import { preloadBromAssets, prepareBromArt, drawBromSprite, releaseBromAssets } from "./brom/sprites";
 import { BROM_ID } from "./brom/config";
 import type { Fighter } from "./fighter";
 import { GROUND_Y } from "./types";
@@ -18,7 +20,7 @@ let preparation = 0;
 export function releaseSprites(){
   preparation++;
   for(const url of Object.keys(cache))delete cache[url];
-  releaseCinematicPortraits();releaseFighterArt();
+  releaseCinematicPortraits();releaseFighterArt();releaseCleanFrames();releaseLimbPoses();releaseBromAssets();
 }
 export function spriteCacheEntries(){return Object.keys(cache).length;}
 
@@ -58,13 +60,16 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
   for (const id of list) {
     if(token!==preparation)return;
     const sheet = SHEETS[id];
-    if (id === BROM_ID) await prepareBromArt();
+    if (id === BROM_ID) await prepareBromArt(()=>token===preparation);
     if (sheet && id !== BROM_ID) {
       for (const atlas of [sheet, sheet.ex]) {
         if (!atlas) continue;
         const img = load(atlas.url);
         try { await img.decode(); } catch { continue; }
-        for (let i = 0; i < atlas.frames.length; i++) {
+        // Prioritize frequent poses; less common poses are cached on demand.
+        const hot = getQuality()==="low" ? [...new Set([sheet.idle??0,1,3,6,12,20,23,26,27,28,30,32,33,34])] : atlas.frames.map((_,i)=>i);
+        for (const i of hot) {
+          if(i>=atlas.frames.length)continue;
           if(token!==preparation)return;
           const [x, y, w, h] = atlas.frames[i];
           const cut = cleanFrame(img, x, y, w, h);
@@ -136,7 +141,7 @@ export function slashFrame(f: Fighter, time: number): number {
       : undefined;
     if (physicalFrames?.length) {
       if (t < m.startup) return physicalFrames[0];
-      if (t <= m.startup + m.active) return multi ? (attackPhase>.64?physicalFrames[0]:physicalFrames[Math.min(physicalFrames.length-1,1+part(attackPhase,2))]) : physicalFrames[1 + part((t - m.startup) / Math.max(0.01, m.active), 2)];
+      if (t <= m.startup + m.active) return multi ? (attackPhase>.64?physicalFrames[0]:physicalFrames[Math.min(physicalFrames.length-1,1+part(attackPhase,2))]) : physicalFrames[Math.min(physicalFrames.length-1,1 + part((t - m.startup) / Math.max(0.01, m.active), 2))];
       return physicalFrames[physicalFrames.length - 1];
     }
     // Todo golpe aéreo se anima incluso si el personaje está en salto.
@@ -262,7 +267,10 @@ export function drawSprite(
     // Anticipación, extensión y retirada en cada golpe (también en combos).
     // Solo desplazamiento/inclinación: jamás aumentar la talla.
     const identity=cinematicEnabled()?motionProfile(f.char.id):null;
-    const weight=identity?.lean??1;
+    if(identity&&!f.bromCaught&&!f.aldricCaught&&!f.bromCinematicPose&&!reducedEffects()){
+      dx=attackActing(f.char.id,m,t).offset;rot=0;
+    }else if(identity){dx=0;rot=0;}else {
+    const weight=1;
     if(t<m.startup){
       const k=t/Math.max(.01,m.startup);dx=-5*Math.sin(k*Math.PI/2)*weight;rot=-.045*k*weight;
     }else if(t<m.startup+m.active){
@@ -274,7 +282,8 @@ export function drawSprite(
       rot=(-.045*(1-k)+(m.button==="kick"?-.05:.065)*pulse)*weight;
     }else{
       const k=Math.max(0,1-(t-m.startup-m.active)/Math.max(.01,m.recovery));
-      const ease=k*k*(3-2*k);dx=4*ease*weight;rot=.02*ease*(identity?.recovery??1);
+      const ease=k*k*(3-2*k);dx=4*ease*weight;rot=.02*ease;
+    }
     }
   } else if (!f.grounded && chosen < 0) {
     rot = Math.max(-0.16, Math.min(0.16, f.vy * 0.00018 + forward * 0.08));
@@ -352,7 +361,7 @@ export function drawSprite(
   };
 
   // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.
-  if(!reflection&&f.dash>0&&!f.move){
+  if(!reflection&&f.dash>0&&!f.move&&!reducedEffects()){
     const alpha=ctx.globalAlpha;
     if(cinematicEnabled()&&isRosterArtId(f.char.id)){
       // The trail follows true displacement, including a retreating dodge.
@@ -365,7 +374,7 @@ export function drawSprite(
   paint(0);
 
   // Destello corto al recibir un impacto, solo sobre la silueta.
-  if (!reflection && f.flash > 0) {
+  if (!reflection && f.flash > 0 && !reducedEffects()) {
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = Math.min(0.3, f.flash * 1.5);
     paint(0);
