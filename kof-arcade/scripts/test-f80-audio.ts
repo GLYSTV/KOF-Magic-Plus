@@ -19,8 +19,8 @@ for(const cue of COMBAT_CUES)for(const style of styles){
   assert.deepEqual(pcm,makeCombatCue(cue,style,rate));
   signatures.add(pcm.length+":"+max.toFixed(8)+":"+sum.toFixed(8));
 }
-assert.equal(signatures.size,60);
-console.log("OK 60 variantes PCM originales (12 sonidos × 5 estilos), distintas, deterministas, sin clipping, extremos a cero.");
+assert.equal(signatures.size,COMBAT_CUES.length*styles.length);
+console.log("OK 85 variantes PCM originales (17 sonidos × 5 estilos), distintas, deterministas, sin clipping, extremos a cero.");
 const f=new Fighter(CHARACTERS.find(c=>c.id==="f3")!,0,340,1);
 const b=new Fighter(CHARACTERS.find(c=>c.id==="f13")!,1,660,-1);
 const events:string[]=[];

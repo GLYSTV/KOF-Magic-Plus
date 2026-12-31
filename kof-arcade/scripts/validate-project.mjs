@@ -32,7 +32,10 @@ try {
 
 const required = [
   'src/game/characters.ts', 'src/game/engine.ts', 'src/game/fx.ts',
-  'src/game/pose.ts', 'src/game/rig.ts', 'src/game/ai.ts'
+  'src/game/pose.ts', 'src/game/rig.ts', 'src/game/ai.ts',
+  'src/game/strikeArt.ts', 'src/game/transformationArt.ts', 'src/game/awakeningAudio.ts',
+  'src/game/bracket.ts', 'src/components/BracketSummary.tsx', 'scripts/f108-canvas.mjs',
+  'scripts/test-f128-render.mjs', 'scripts/test-f152-render.mjs', 'scripts/test-f152-systems.ts'
 ];
 for (const file of required) {
   if (fs.existsSync(path.join(root, file))) console.log(`OK módulo: ${file}`);

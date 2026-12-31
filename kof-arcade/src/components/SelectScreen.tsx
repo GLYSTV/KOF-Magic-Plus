@@ -264,6 +264,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
                   </button>
                 ))}
               </div>
+              <p className="sel-note">Juegas los cruces de tu equipo; los demás se simulan.</p>
             </>
           ) : isDuel || isSurvival ? (
             <>
@@ -347,7 +348,7 @@ export default function SelectScreen({ mode, onBack, onStart, unlockedSecretBoss
             <>
               <h2>Jefes secretos</h2>
               {availableBosses.length === 0 ? (
-                <p className="sel-note">Gana 10 combates o consigue 3 títulos para desbloquearlos.</p>
+                <p className="sel-note">Gana 10 combates o consigue 3 títulos del Torneo Arcade para desbloquearlos.</p>
               ) : (
                 <div className="sel-fill">
                   {availableBosses.map((b) => (

@@ -18,6 +18,8 @@ try{
  import Select from '${root}/components/SelectScreen';
  import Versus from '${root}/components/VersusScreen';
  import Fight from '${root}/components/FightScreen';
+ import End from '${root}/components/EndScreen';
+ import {createBracket,resolveBracket} from '${root}/game/bracket';
  import {CHARACTERS} from '${root}/game/characters';
  import {CHAPTERS,campaignConfig} from '${root}/game/campaign';
  import {EMPTY_CHAMPIONSHIP_STATS as stats} from '${root}/game/championship';
@@ -34,10 +36,16 @@ try{
  const cfg=campaignConfig(team,2);
  const versus=renderToStaticMarkup(<Versus team1={cfg.teams[0]} team2={cfg.teams[1]} rivalLabel="CPU" stage={cfg.stage} chapter={CHAPTERS[2]} onFight={noop} onBack={noop}/>);assert(versus.includes(CHAPTERS[2].title));
  const practice=renderToStaticMarkup(<Fight config={{...cfg,training:true,player2:"dummy"}} mode="entrenamiento" tourIndex={0} tourTotal={1} championshipStats={stats} runWins={0} runLosses={0} onTournamentResult={noop} onRestart={noop} onNext={noop} onMenu={noop}/>);
- assert(practice.includes("Posición de práctica")&&practice.includes("Rival · esquina izquierda")&&practice.includes("Combo propio")&&practice.includes("confirmados")&&practice.includes("Remate: "));
+ assert(practice.includes("Posición de práctica")&&practice.includes("Rival · esquina izquierda")&&practice.includes("Combo propio")&&practice.includes("confirmados")&&practice.includes("Remate: ")&&practice.includes("ÚLTIMO CONTACTO"));
  const match=renderToStaticMarkup(<Fight config={{...cfg,training:false}} mode="duelo" tourIndex={0} tourTotal={1} championshipStats={stats} runWins={0} runLosses={0} onTournamentResult={noop} onRestart={noop} onNext={noop} onMenu={noop}/>);
- assert(!match.includes("Posición de práctica")&&!match.includes("Cambiar ejercicio de combo"));
- console.log("OK 8 pantallas React renderizadas a HTML, entrada a práctica y ausencia de atajos en duelo.");
+ assert(!match.includes("Posición de práctica")&&!match.includes("Cambiar ejercicio de combo")&&!match.includes("ÚLTIMO CONTACTO"));
+ const bracketSelect=renderToStaticMarkup(<Select mode="eliminatorias" onBack={noop} onStart={noop}/>);assert(bracketSelect.includes("los demás se simulan"));
+ const bracket=createBracket(team,Array.from({length:7},(_,i)=>[CHARACTERS[i+3]]));
+ const lost=renderToStaticMarkup(<End title="Derrota" subtitle="Eliminado" buttons={[]} lost mode="eliminatorias" tourIndex={0} tourTotal={3} stats={stats} runWins={0} runLosses={1} bracket={resolveBracket(bracket,0,false,()=>.3)}/>);
+ assert(lost.includes("Eliminado")&&lost.includes("Sin disputar")&&lost.includes("Simulación CPU")&&!lost.includes("EN CURSO"));
+ const win=renderToStaticMarkup(<End title="Victoria" subtitle="Avanzas" buttons={[]} lost={false} mode="eliminatorias" tourIndex={0} tourTotal={3} stats={stats} runWins={1} runLosses={0} bracket={resolveBracket(bracket,0,true,()=>.3)}/>);
+ assert(win.includes("Superada")&&win.includes("Pendiente")&&win.includes("Títulos de eliminatorias"));
+ console.log("OK 11 pantallas/estados React renderizados a HTML, práctica, duelo y resultados del cuadro de eliminatorias.");
  `);
  const out=join(temp,"smoke.cjs");
  await build({entryPoints:[entry],bundle:true,platform:"node",format:"cjs",outfile:out,jsx:"automatic",define:{"import.meta.env.PROD":"false"},banner:{js:"globalThis.Image=class {src='';complete=false;naturalWidth=0;};"},nodePaths:[resolve("node_modules")],loader:{".webp":"dataurl",".png":"dataurl",".gif":"dataurl",".mp3":"dataurl",".css":"empty",".jpg":"dataurl"}});

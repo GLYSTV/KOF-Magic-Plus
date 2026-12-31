@@ -1,3 +1,5 @@
+import { makeElementAwakening } from "./awakeningAudio";
+import { CueCache } from "./cueCache";
 import { EFFORT_RATE, originalEffortsEnabled, synthEffort, type Effort } from "./fighterVoice";
 import { makeCombatCue, getEnhancedSfxEnabled, type CombatCue } from "./combatCues";
 import { presentationOf } from "./rosterPresentation";
@@ -62,7 +64,7 @@ export type Clip = keyof typeof CLIPS;
 // Luchadoras (ids del elenco): Lyra, Glacia, Carmesí, Sombra Letal, Reina del Hielo, Cyra, Hechicera, Serena, Ángel, Psíquica y Nayra.
 const FEMALE = new Set(["f5", "f7", "f9", "f11", "f13", "f17", "f19", "f22", "f26", "f28", "f31"]);
 
-type SoundKind = "hit" | "block" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar";
+type SoundKind = "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar";
 
 /** Tiny synthesized arcade SFX: no external files, network or Android permissions. */
 export class ArcadeSound {
@@ -100,7 +102,7 @@ export class ArcadeSound {
 
 
   private buffers = new Map<Clip, Promise<AudioBuffer>>();
-  private cueBuffers=new Map<string,AudioBuffer>();
+  private cueBuffers=new CueCache<AudioBuffer>();
   private cueLast=new Map<string,number>();
   private cueSources=new Set<AudioBufferSourceNode>();
   /** Original Foley, mixed only on the existing SFX bus. Bounded polyphony. */
@@ -111,12 +113,12 @@ export class ArcadeSound {
       if(ctx.state!=="running"||this.cueSources.size>=8)return;
       const now=ctx.currentTime,key=kind+":"+side;
       if(now-(this.cueLast.get(key)??-10)<(kind==="step"?.12:.065))return;
-      const style=presentationOf(id).motion,cacheKey=kind+":"+style;
+      const {motion:style,element}=presentationOf(id),cacheKey=kind+":"+style+(kind==="awakening"?":"+element:"");
       let buffer=this.cueBuffers.get(cacheKey);
       if(!buffer){
-        const pcm=makeCombatCue(kind,style,ctx.sampleRate);
+        const pcm=kind==="awakening"?makeElementAwakening(element,style,ctx.sampleRate):makeCombatCue(kind,style,ctx.sampleRate);
         buffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);
-        buffer.getChannelData(0).set(pcm);this.cueBuffers.set(cacheKey,buffer);
+        buffer.getChannelData(0).set(pcm);this.cueBuffers.set(cacheKey,buffer,pcm.byteLength);
       }
       const src=ctx.createBufferSource(),gain=ctx.createGain();
       src.buffer=buffer;gain.gain.value=Math.max(0,Math.min(1,volume))*.64;
@@ -234,8 +236,16 @@ export class ArcadeSound {
   }
 
   /** Transformación (tono que sube) o lanzamiento de un poder (ráfaga). */
-  magic(kind: "transform" | "power") {
+  magic(kind: "transform" | "power",identity?:{id:string;side:0|1}) {
     if (!this.canPlay()) return;
+    if(kind==="transform"&&identity&&getEnhancedSfxEnabled()){
+      try{
+        const ctx=this.context??=audioContext(),generation=this.generation;
+        if(ctx.state==="running")this.cue("awakening",identity.id,identity.side,.9);
+        else void ctx.resume().then(()=>{if(this.generation===generation&&this.context===ctx)this.cue("awakening",identity.id,identity.side,.9);}).catch(()=>{});
+      }catch{/* optional sound */}
+      return;
+    }
     try {
       this.context ??= audioContext();
       const ctx = this.context;
@@ -300,6 +310,10 @@ export class ArcadeSound {
     if(kind==="aldricSlam"){this.detonation(false);this.fx(720,64,.28,"sawtooth",.11);return;}
     if(kind==="aldricSwords"){this.fx(960,240,.23,"triangle",.18);this.fx(540,130,.30,"triangle",.12);return this.sample("superhit");}
     // Golpes grabados; el resto de efectos sigue sintetizado.
+    if(kind==="armor"){this.cue("armor",characterId,2,.55);return;}
+    if(kind==="guardBreak"||kind==="parry"||kind==="shield"||kind==="riposte"){
+      this.cue(kind,characterId,2,.78);return this.sample("block");
+    }
     if (kind === "block") {this.cue("guard",characterId,2,.6);return this.sample("block");}
     if (kind === "super") {
       this.elemental(characterId);

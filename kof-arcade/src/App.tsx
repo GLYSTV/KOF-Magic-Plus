@@ -10,8 +10,9 @@ import SelectScreen from "./components/SelectScreen";
 import type { Setup } from "./components/SelectScreen";
 import VersusScreen from "./components/VersusScreen";
 import { CHAPTERS, loadCampaign, saveCampaign, campaignTeam, campaignOpponents, campaignConfig, completeChapter, type CampaignSave } from "./game/campaign";
-import { loadChampionshipStats, recordChampionshipMatch, getUnlockedSecretBosses } from "./game/championship";
+import { loadChampionshipStats, recordChampionshipMatch, saveChampionshipStats, getUnlockedSecretBosses } from "./game/championship";
 import type { ChampionshipStats } from "./game/championship";
+import { createBracket, bracketOpponent, bracketRoundName, resolveBracket, type BracketRun } from "./game/bracket";
 
 const FightScreen = lazy(()=>import("./components/FightScreen"));
 const LanScreen = lazy(()=>import("./components/LanScreen"));
@@ -25,6 +26,8 @@ type FightState = {
   tourIndex: number;
   playerTeam: CharacterDef[];
   opponents: CharacterDef[][];
+  bracket?: BracketRun;
+  bracketStart?: Pick<MatchConfig,"stage"|"difficulty">;
 };
 
 type Screen = { name: "menu" } | { name: "campaign" } | { name:"codex" } | { name: "lan" } | { name: "select"; mode: Mode } | FightState;
@@ -90,6 +93,7 @@ function AppInner() {
   const [run, setRun] = useState(0);
   const [intro, setIntro] = useState(false);
   const [championshipStats, setChampionshipStats] = useState<ChampionshipStats>(() => loadChampionshipStats());
+  const statsRef=useRef(championshipStats);
   const [runWins, setRunWins] = useState(0);
   const [runLosses, setRunLosses] = useState(0);
 
@@ -121,15 +125,16 @@ function AppInner() {
       });
     } else if (setup.mode === "eliminatorias") {
       const count = setup.bracketSize ?? 8;
-      const totalMatches = Math.log2(count);
+
       const opponents = Array.from({ length: count - 1 }, () => randomTeam());
       setRunWins(0); setRunLosses(0);
-      launch({ name: "fight", mode: "eliminatorias", config: { teams: [setup.team1, opponents[0]], stage: setup.stage, difficulty: setup.difficulty, player2: "cpu" }, tourIndex: 0, playerTeam: setup.team1, opponents });
-      // El número de rondas se deriva del tamaño del cuadro (8 o 16 equipos).
-      void totalMatches;
+      const bracket=createBracket(setup.team1,opponents);
+      launch({ name: "fight", mode: "eliminatorias", bracket, bracketStart:{stage:setup.stage,difficulty:setup.difficulty}, config: { teams: [setup.team1, opponents[0]], stage: setup.stage, difficulty: setup.difficulty, player2: "cpu" }, tourIndex: 0, playerTeam: setup.team1, opponents });
+
     } else if (setup.mode === "jefes") {
       const boss = SECRET_BOSSES.find((b) => b.id === setup.secretBossId);
       if (!boss || !getUnlockedSecretBosses(championshipStats).includes(boss.name)) return;
+      setRunWins(0);setRunLosses(0);
       launch({ name: "fight", mode: "jefes", config: { teams: [setup.team1, [boss]], stage: setup.stage, difficulty: setup.difficulty, player2: "cpu" }, tourIndex: 0, playerTeam: setup.team1, opponents: [[boss]] });
     } else if (setup.mode === "supervivencia") {
       const first = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
@@ -224,6 +229,7 @@ function AppInner() {
         rivalLabel={s.config.player2 === "human" ? "JUGADOR 2" : "CPU RIVAL"}
         stage={s.config.stage}
         chapter={s.mode==="historia"?CHAPTERS[s.tourIndex]:undefined}
+        roundLabel={s.bracket?bracketRoundName(s.bracket.size,s.tourIndex):s.mode==="torneo"?`Torneo · Ronda ${s.tourIndex+1} de ${TOURNAMENT_TOTAL}`:undefined}
         onFight={() => setIntro(false)}
         onBack={() => setScreen({ name: "menu" })}
       />
@@ -237,21 +243,35 @@ function AppInner() {
       tourIndex={s.tourIndex}
       tourTotal={s.mode === "historia" ? CHAPTERS.length : s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : s.mode === "torneo" ? TOURNAMENT_TOTAL : 1}
       championshipStats={championshipStats}
+      bracket={s.bracket}
       runWins={runWins}
       runLosses={runLosses}
       onCampaignWin={() => {const save=campaignRef.current;if(save&&s.mode==="historia")updateCampaign(completeChapter(save,s.tourIndex));}}
       onTournamentResult={(playerWon, isFinalBoss, playerTeam, rivalTeam) => {
-        setChampionshipStats((current) => recordChampionshipMatch(current, playerWon, isFinalBoss, playerTeam, rivalTeam));
+        const bracket=s.bracket?resolveBracket(s.bracket,s.tourIndex,playerWon):undefined;
+        if(s.bracket&&bracket===s.bracket)return;
+        if(bracket)setScreen({...s,bracket});
+        const nextStats=recordChampionshipMatch(statsRef.current,playerWon,isFinalBoss,playerTeam,rivalTeam,bracket?.status==="won");
+        statsRef.current=nextStats;setChampionshipStats(nextStats);saveChampionshipStats(nextStats);
         if (playerWon) setRunWins((n) => n + 1); else setRunLosses((n) => n + 1);
       }}
-      onRestart={() => { launch({ ...s }); setIntro(false); }}
+      onRestart={() => {
+        if(s.bracket&&s.bracket.status==="lost"){
+          const opponents=Array.from({length:s.bracket.size-1},()=>randomTeam());
+          setRunWins(0);setRunLosses(0);
+          launch({...s,tourIndex:0,opponents,bracket:createBracket(s.playerTeam,opponents),config:{...s.config,...s.bracketStart,teams:[s.playerTeam,opponents[0]]}});
+          return;
+        }
+        launch({ ...s }); setIntro(false);
+      }}
       onNext={() => {
         if(s.mode==="historia"){const save=campaignRef.current;if(save)beginCampaign(save);return;}
         const nextIndex = s.tourIndex + 1;
         const total = s.mode === "eliminatorias" ? Math.log2(s.opponents.length + 1) : TOURNAMENT_TOTAL;
-        const opponent = s.mode === "eliminatorias" ? s.opponents[nextIndex] : s.opponents[nextIndex];
-        launch({ ...s, config: { ...s.config, teams: [s.playerTeam, opponent ?? [BOSS]], stage: s.mode === "eliminatorias" ? STAGES[nextIndex % STAGES.length] : tournamentConfig(s.playerTeam, s.opponents, nextIndex).stage, difficulty: DIFFICULTIES[Math.min(nextIndex, DIFFICULTIES.length - 1)] }, tourIndex: nextIndex });
-        void total;
+        if(nextIndex>=total)return;
+        const opponent = s.bracket?bracketOpponent(s.bracket,nextIndex)?.fighters:s.opponents[nextIndex];
+        if(!opponent)return;
+        launch({ ...s, config: { ...s.config, teams: [s.playerTeam, opponent], stage: s.mode === "eliminatorias" ? STAGES[nextIndex % STAGES.length] : tournamentConfig(s.playerTeam, s.opponents, nextIndex).stage, difficulty: DIFFICULTIES[Math.min(nextIndex, DIFFICULTIES.length - 1)] }, tourIndex: nextIndex });
       }}
       onMenu={() => setScreen(s.mode==="historia"?{name:"campaign"}:{name:"menu"})}
     />

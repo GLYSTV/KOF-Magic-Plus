@@ -68,3 +68,13 @@ export function comboGuides(c:CharacterDef):ComboGuideDef[] {
 export function comboGuideProgress(guide:ComboGuideDef, hits:readonly string[]):number {
   let i=0;while(i<guide.ids.length&&hits[i]===guide.ids[i])i++;return i;
 }
+
+
+/** Last resolved contact in local practice. No prediction from input or animation. */
+export type PracticeResult = "hit"|"guard"|"break"|"parry"|"shield"|"riposte"|"armor"|"counter"|"low"|"overhead"|"grab";
+export type PracticeFeedback = {side:0|1;move:string;result:PracticeResult};
+export const PRACTICE_RESULT_LABEL:Record<PracticeResult,string> = {
+  hit:"Conectó",guard:"Bloqueado",break:"Guardia rota",parry:"Defensa perfecta",shield:"Barrera",
+  riposte:"Parada / represalia",armor:"Absorbido por armadura",counter:"Contragolpe",low:"Guardia alta vencida",
+  overhead:"Guardia baja vencida",grab:"Agarre",
+};

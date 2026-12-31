@@ -175,7 +175,7 @@ export function drawStageFootwork(ctx:Ctx,stage:StageDef,f:Fighter,t:number){
   ctx.restore();
 }
 
-interface ExistingContact {x:number;y:number;t:number;kind:string;size?:number;color?:string;ult?:boolean}
+interface ExistingContact {x:number;y:number;t:number;kind:string;size?:number;color?:string;ult?:boolean;contact?:{x:number;y:number;type:string}}
 /** Reflejo de luz localizado en el piso durante contactos poderosos ya
  * registrados. No agrega daño, luz sobre cuerpos, avisos ni colisiones. */
 export function drawStageImpactLight(ctx:Ctx,stage:StageDef,contacts:readonly ExistingContact[]){
@@ -184,16 +184,24 @@ export function drawStageImpactLight(ctx:Ctx,stage:StageDef,contacts:readonly Ex
   const n=q==="low"?1:q==="medium"?2:3;
   let count=0;
   for(let i=contacts.length-1;i>=0&&count<n;i--){
-    const fx=contacts[i],heavy=fx.ult||fx.kind==="super"||fx.kind==="bromBlast"||fx.kind==="aldricSlam"||fx.kind==="aldricSwordsHit"||(fx.kind==="hit"&&(fx.size??1)>=1.35);
+    const fx=contacts[i],defensive=fx.contact?.type==="break"||fx.contact?.type==="parry",heavy=defensive||fx.ult||fx.kind==="super"||fx.kind==="bromBlast"||fx.kind==="aldricSlam"||fx.kind==="aldricSwordsHit"||(fx.kind==="hit"&&(fx.size??1)>=1.35);
     if(!heavy||fx.t<0||fx.t>=.23)continue;
-    const h=GROUND_Y-fx.y;
+    const point=fx.contact??fx;
+    const h=GROUND_Y-point.y;
     if(h>175||h< -15)continue; // golpes aéreos altos no iluminan la pista
     const match=/^#([0-9a-f]{6})$/i.exec(fx.color??"");
     const hex=match?parseInt(match[1],16):null;
-    const rgb=hex===null?stageArt(stage.id).light:[hex>>16&255,hex>>8&255,hex&255].join(",");
+    const rgb=fx.contact?.type==="break"?"255,133,83":fx.contact?.type==="parry"?"118,238,255":hex===null?stageArt(stage.id).light:[hex>>16&255,hex>>8&255,hex&255].join(",");
     const decay=(1-fx.t/.23)**2,rough=material==="canvas"||material==="sand"?.62:1;
     ctx.save();ctx.beginPath();ctx.rect(0,GROUND_Y-1,WIDTH,45);ctx.clip();
-    glow(ctx,fx.x,GROUND_Y+5,52+fx.t*180,8+fx.t*20,rgb,.28*decay*rough);
+    const power=(1-h/220)*decay*rough*(defensive?.70:1);
+    glow(ctx,point.x,GROUND_Y+5,52+fx.t*180,8+fx.t*20,rgb,.28*power);
+    // A short matte pressure trace follows the actual contact, not the legacy
+    // torso location. Ice/stone take a thin trace; loose sand/canvas do not.
+    if(q!=="low"&&material!=="sand"&&material!=="canvas"){
+      ctx.strokeStyle=rgba(rgb,.22*power);ctx.lineWidth=material==="ice"?1.6:1;
+      ctx.beginPath();ctx.ellipse(point.x,GROUND_Y+5,26+fx.t*130,3.5+fx.t*8,0,.15,Math.PI-.15);ctx.stroke();
+    }
     ctx.restore();count++;
   }
 }

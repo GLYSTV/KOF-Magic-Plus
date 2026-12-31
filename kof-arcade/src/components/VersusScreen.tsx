@@ -8,6 +8,7 @@ interface Props {
   team2: CharacterDef[];
   stage: StageDef;
   rivalLabel: string;
+  roundLabel?:string;
   chapter?: { title:string; story:string };
   onFight: () => void;
   onBack: () => void;
@@ -26,13 +27,13 @@ function FighterCard({ character, index }: { character: CharacterDef; index: num
   );
 }
 
-export default function VersusScreen({ team1, team2, stage, rivalLabel, chapter, onFight, onBack }: Props) {
+export default function VersusScreen({ team1, team2, stage, rivalLabel, chapter, roundLabel, onFight, onBack }: Props) {
   return (
     <main className="mi">
       <header>
         <p>MAGIC BATTLE ARENA · MATCH INTRO</p>
         <div className="mi-logo"><em>V</em>S</div>
-        <span>PREPÁRATE PARA COMBATIR</span>
+        <span>{roundLabel??"PREPÁRATE PARA COMBATIR"}</span>
       </header>
       {chapter && <section className="mx-auto my-2 max-w-3xl rounded-lg border border-amber-300/30 bg-slate-950/90 p-3 text-center"><h2 className="font-bold text-amber-200">{chapter.title}</h2><p className="text-sm text-slate-200">{chapter.story}</p></section>}
       <section className="mi-teams">

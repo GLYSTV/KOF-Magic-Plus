@@ -35,3 +35,16 @@
 .end-bar{height:5px;background:#ffffff22;border-radius:9px;overflow:hidden}
 .end-bar div{height:100%;background:linear-gradient(90deg,#f59e0b,#fde68a)}
 .end small{display:block;font-size:.85em;opacity:.8}
+
+/* Bracket route stays compact; optional detail scrolls inside the results. */
+.bracket-summary{display:grid;gap:3px;margin:4px 0!important;text-align:left}
+.bracket-route{display:grid;gap:4px}
+.bracket-route>div{min-width:0;display:grid;gap:2px;padding:3px!important;border:1px solid #475569;border-radius:5px;background:#171e2a;text-align:center}
+.bracket-route b{color:#a5d9fa}.bracket-route span{font-size:.93em}
+.bracket-route .passed{background:#123727;border-color:#55c78e;color:#adf7ce}
+.bracket-route .eliminated{background:#481b29;border-color:#dc627b;color:#ffc2cc}
+.bracket-route .current{border-color:#e8b521}
+.bracket-details summary{cursor:pointer;color:#f6d877;padding:4px!important}
+.bracket-details ul{max-height:124px;overflow:auto;list-style:none;display:grid;gap:4px}
+.bracket-details li{display:grid;gap:2px;padding:4px!important;background:#151b28;border-radius:4px}
+.bracket-details .bracket-winner{color:#86efac;font-weight:bold}

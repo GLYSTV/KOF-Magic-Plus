@@ -19,9 +19,10 @@ import { getKingArtEnabled, setKingArtEnabled, getRosterArtEnabled, setRosterArt
 import { isAnimatedStage, stageMotionEnabled, setStageMotionEnabled } from "../game/animatedStage";
 import { prepareSprites, releaseSprites } from "../game/sprite";
 import { prepareStage, releaseStageResources } from "../game/stage";
+import { createStageAmbience, getStageAudioEnabled, setStageAudioEnabled } from "../game/stageAudio";
 import { ArcadeMusic, musicEnabled, saveMusicEnabled } from "../game/music";
 import { getEnhancedSfxEnabled,setEnhancedSfxEnabled } from "../game/combatCues";
-import { DUMMY_MODES, PRACTICE_POSITIONS, comboGuides, comboGuideProgress, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode, type PracticePosition, type ComboGuideDef } from "../game/training";
+import { DUMMY_MODES, PRACTICE_POSITIONS, PRACTICE_RESULT_LABEL, type PracticeFeedback, comboGuides, comboGuideProgress, loadDrillRecord, improveDrillRecord, saveDrillRecord, type DummyMode, type PracticePosition, type ComboGuideDef } from "../game/training";
 import { createCombatAudio } from "../game/combatAudio";
 import { ArcadeSound, type Clip } from "../game/sound";
 import { HEIGHT, WIDTH } from "../game/types";
@@ -32,6 +33,7 @@ import { loadLayout, saveLayout, type ControlsLayout } from "../game/controlsLay
 import EndScreen from "./EndScreen";
 import InstantReplay from "./InstantReplay";
 import { ReplayRecorder, type ReplayData } from "../game/replay";
+import type { BracketRun } from "../game/bracket";
 import type { ChampionshipStats } from "../game/championship";
 import type { LanSession } from "../net/session";
 
@@ -41,6 +43,7 @@ interface FightScreenProps {
   tourIndex: number;
   tourTotal: number;
   championshipStats: ChampionshipStats;
+  bracket?: BracketRun;
   runWins: number;
   runLosses: number;
   onCampaignWin?: () => void;
@@ -96,6 +99,7 @@ export default function FightScreen({
   tourIndex,
   tourTotal,
   championshipStats,
+  bracket,
   runWins,
   runLosses,
   onTournamentResult,
@@ -117,6 +121,7 @@ export default function FightScreen({
   const [paused, setPaused] = useState(false);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [stageMotion, setStageMotion] = useState(stageMotionEnabled);
+  const [stageAudio,setStageAudio]=useState(getStageAudioEnabled);
   const musicRef = useRef<ArcadeMusic | null>(null);
   const [winner, setWinner] = useState<0 | 1 | null>(null);
   const tournamentRecorded = useRef(false);
@@ -126,6 +131,7 @@ export default function FightScreen({
   const [drillRecord, setDrillRecord] = useState(() => loadDrillRecord(config.teams[0][0].id));
   const drillRef = useRef(drillRecord);
   const [trainingStats, setTrainingStats] = useState({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
+  const [feedback,setFeedback]=useState<PracticeFeedback|null>(null);
   const [guide, setGuide] = useState(0);
   const [practicePosition, setPracticePosition] = useState<PracticePosition>("classic");
   const [comboMoves, setComboMoves] = useState<string[]>([]);
@@ -166,11 +172,13 @@ export default function FightScreen({
     if (!canvas || !ctx) return;
 
     let ready = false;
+    let progress = 0;
+    let stageReady = false;
     const start = () => { ready = true; };
     // Si algo tarda demasiado, la pelea empieza igual.
     const limit = window.setTimeout(start, 15000);
-    Promise.allSettled([prepareSprites(config.teams.flat().map((c) => c.id), () => {}),
-      prepareStage(config.stage.id)]).then(start);
+    Promise.allSettled([prepareSprites(config.teams.flat().map((c) => c.id), (p) => { progress = p; }),
+      prepareStage(config.stage.id).finally(()=>{stageReady=true;})]).then(start);
     const input = new InputManager();
     const engine = new FightEngine(config, lockstep ? lockstep.input : input);
     const tape=!lockstep&&!config.training&&!config.survival?new ReplayRecorder():null;
@@ -193,7 +201,7 @@ export default function FightScreen({
         onTournamentResult(ev.winner === 0, mode === "torneo" && tourIndex === tourTotal - 1, config.teams[0], config.teams[1]);
       }
     };
-    engine.onMagic = (kind) => sound.magic(kind);
+    engine.onMagic = (kind,identity) => sound.magic(kind,identity);
     engineRef.current = engine;
     inputRef.current = input;
     input.attach();
@@ -211,8 +219,8 @@ export default function FightScreen({
     const bossAudio=createBossPhaseAudio(sound);
     let lastAdvance = performance.now();
     let replayFinalized=false;
-    const combat = createCombatAudio(sound);
-    const ambience={sync:(_active:boolean)=>{},dispose:()=>{}}; // sin sonido ambiental
+    const combat = createCombatAudio(sound,false);
+    const ambience=createStageAmbience(config.stage.id);
     const frame = (now: number) => {
       const rawMs=now-last;
       const rawDt = Math.max(0, Math.min(0.1, rawMs / 1000));
@@ -238,7 +246,7 @@ export default function FightScreen({
         ctx.fillStyle = "#fbbf24";
         ctx.font = `700 ${Math.round(canvas.height / 16)}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText("¡PREPÁRATE!", canvas.width / 2, canvas.height / 2);
+        ctx.fillText(`CARGANDO COMBATE ${Math.round((progress*.85+(stageReady?.15:0)) * 100)}%`, canvas.width / 2, canvas.height / 2);
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -333,6 +341,7 @@ export default function FightScreen({
       const engine = engineRef.current;
       if (!engine) return;
       setComboMoves([...engine.comboMoves[0]]);
+      setFeedback(engine.trainingFeedback);
       const next = improveDrillRecord(drillRef.current, engine.comboHits[0], engine.comboDamage[0]);
       if (next.hits !== drillRef.current.hits || next.damage !== drillRef.current.damage) {
         drillRef.current = next; setDrillRecord(next); saveDrillRecord(engine.fighters[0].char.id, next);
@@ -414,9 +423,9 @@ export default function FightScreen({
             ];
       } else {
         title = "Derrota";
-        subtitle = "Tu equipo fue eliminado.";
+        subtitle = mode==="eliminatorias"?"Tu equipo quedó eliminado del cuadro.":"Tu equipo fue eliminado.";
         buttons = [
-          { label: "Reintentar", onClick: onRestart, primary: true },
+          { label: mode==="eliminatorias"?"Nuevo cuadro":"Reintentar", onClick: onRestart, primary: true },
           { label: "Menú", onClick: onMenu },
         ];
       }
@@ -541,6 +550,10 @@ export default function FightScreen({
               </select>
             </label>
             {visual === "uhd" && <p className="max-w-md text-xs text-amber-200">4K requiere más memoria y potencia. Con resolución adaptable activa, 4K es el máximo, no una resolución garantizada.</p>}
+            <label className="flex items-center justify-center gap-2 text-sm text-slate-100">
+              <input type="checkbox" checked={stageAudio} onChange={event=>{const v=event.target.checked;setStageAudioEnabled(v);setStageAudio(v);}} className="h-4 w-4 accent-amber-400" />
+              Sonido ambiental del escenario
+            </label>
             {isAnimatedStage(config.stage.id) && <button type="button" className={SECONDARY_BTN} onClick={() => {
               setStageMotionEnabled(!stageMotion); setStageMotion(!stageMotion);
             }}>{stageMotion ? "Escenario animado: sí" : "Escenario animado: no"}</button>}
@@ -594,6 +607,7 @@ export default function FightScreen({
             tourIndex={tourIndex}
             tourTotal={tourTotal}
             stats={championshipStats}
+            bracket={bracket}
             runWins={runWins}
             runLosses={runLosses}
             loserId={engineRef.current?.fighters[winner === 0 ? 1 : 0].char.id}
@@ -617,12 +631,13 @@ export default function FightScreen({
             <span><b className="text-amber-300">DAÑO</b> {trainingStats.damage}</span>
             <span><b className="text-emerald-300">TU VIDA</b> {trainingStats.playerHp}</span>
             <span><b className="text-rose-300">RIVAL</b> {trainingStats.dummyHp}</span>
+            <span><b className="text-sky-300">ÚLTIMO CONTACTO</b> {feedback ? `${feedback.side===0?"Tú":"Rival"} · ${feedback.move} · ${PRACTICE_RESULT_LABEL[feedback.result]}`:"—"}</span>
             <span><b className="text-yellow-300">RÉCORD</b> {drillRecord.hits} golpes · {drillRecord.damage} daño</span>
           </div>
           <ComboGuide combos={comboGuides(currentChar)} index={guide} done={comboMoves} onNext={() => setGuide(guide + 1)} onRemate={action=>{if(!paused&&winner===null){handleAction(action,true);handleAction(action,false);}}} />
           <div className="mobile-training-options flex flex-wrap items-center gap-1">
             <label className="flex items-center gap-1 text-cyan-100">Rival <select aria-label="Comportamiento del rival de entrenamiento" className="rounded-lg bg-zinc-900 p-2" value={dummyMode} onChange={e=>{const value=e.target.value as DummyMode;setDummyMode(value);engineRef.current?.setTrainingDummy(value);}}>{DUMMY_MODES.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
-            <label className="flex items-center gap-1 text-cyan-100">Posición <select aria-label="Posición de práctica" className="rounded-lg bg-zinc-900 p-2" value={practicePosition} onChange={e=>{const value=e.target.value as PracticePosition;setPracticePosition(value);engineRef.current?.setTrainingPosition(value);setComboMoves([]);setTrainingStats({hits:0,damage:0,playerHp:100,dummyHp:100});setPaused(false);}}>{PRACTICE_POSITIONS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+            <label className="flex items-center gap-1 text-cyan-100">Posición <select aria-label="Posición de práctica" className="rounded-lg bg-zinc-900 p-2" value={practicePosition} onChange={e=>{const value=e.target.value as PracticePosition;setPracticePosition(value);engineRef.current?.setTrainingPosition(value);setComboMoves([]);setFeedback(null);setTrainingStats({hits:0,damage:0,playerHp:100,dummyHp:100});setPaused(false);}}>{PRACTICE_POSITIONS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <button type="button" className="rounded-lg border border-amber-300/40 bg-amber-950 px-3 py-2 font-bold text-amber-100 active:scale-95"
               onClick={() => { const e = engineRef.current; if (e) e.setTrainingLowHealth(!e.trainingLowHealth); }}>Vida MAX2</button>
             <button
@@ -631,7 +646,7 @@ export default function FightScreen({
               onClick={() => {
                 engineRef.current?.resetTraining();
                 setTrainingStats({ hits: 0, damage: 0, playerHp: 100, dummyHp: 100 });
-                setComboMoves([]);
+                setComboMoves([]);setFeedback(null);
                 setPaused(false);
               }}
             >

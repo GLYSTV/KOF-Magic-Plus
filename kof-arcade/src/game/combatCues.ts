@@ -2,7 +2,7 @@
  * Pure deterministic PCM: no recordings, network, melodies or external model.
  * The same function is used in-game and in the audible regression showcase. */
 import type { MotionStyle } from "./rosterPresentation";
-export type CombatCue="step"|"jump"|"land"|"dash"|"roll"|"punch"|"kick"|"power"|"guard"|"contact"|"awakening"|"resolve";
+export type CombatCue="step"|"jump"|"land"|"dash"|"roll"|"punch"|"kick"|"power"|"guard"|"contact"|"awakening"|"resolve"|"guardBreak"|"parry"|"shield"|"riposte"|"armor";
 type Shape={length:number;start:number;end:number;noise:number;cutoff:number;gain:number;attack:number};
 const SHAPES:Record<CombatCue,Shape>={
   step:{length:.085,start:120,end:53,noise:.44,cutoff:550,gain:.31,attack:.006},
@@ -16,6 +16,11 @@ const SHAPES:Record<CombatCue,Shape>={
   guard:{length:.12,start:1450,end:620,noise:.51,cutoff:3200,gain:.37,attack:.003},
   awakening:{length:.42,start:90,end:530,noise:.79,cutoff:2900,gain:.38,attack:.055},
   resolve:{length:.24,start:185,end:56,noise:.83,cutoff:1600,gain:.34,attack:.012},
+  guardBreak:{length:.31,start:860,end:58,noise:.86,cutoff:2500,gain:.57,attack:.002},
+  parry:{length:.17,start:2200,end:1080,noise:.32,cutoff:3900,gain:.39,attack:.002},
+  shield:{length:.21,start:320,end:870,noise:.65,cutoff:1350,gain:.42,attack:.004},
+  riposte:{length:.19,start:1700,end:310,noise:.64,cutoff:3100,gain:.43,attack:.002},
+  armor:{length:.12,start:170,end:74,noise:.48,cutoff:800,gain:.44,attack:.003},
   contact:{length:.15,start:170,end:43,noise:.55,cutoff:1100,gain:.51,attack:.003},
 };
 const STYLE:Record<MotionStyle,{pitch:number;length:number;cutoff:number;noise:number}> = {

@@ -33,7 +33,7 @@ export * from "./src/game/projectileArt.ts";
 export * from "./src/game/strikeArt.ts";
 export * from "./src/game/defenseArt.ts";
 export * from "./src/game/airActing.ts";
-export {drawStageLanding} from "./src/game/stagePresentation.ts";
+export {drawStageLanding,drawStageImpactLight} from "./src/game/stagePresentation.ts";
 export * from "./src/game/contactArt.ts";
 export * from "./src/game/limbPose.ts";
 export * from "./src/game/defenses.ts";

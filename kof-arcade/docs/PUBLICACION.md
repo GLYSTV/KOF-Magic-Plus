@@ -1,6 +1,7 @@
 # Magic Battle Arena — preparación de publicación
 
 ## Instalar la actualización
+- Para F152, aplicar sobre F140 y consultar ENTREGA-F152.md. Las cuatro dependencias recuperadas del historial se incluyen en este paquete. El protocolo LAN permanece en 14.
 - Base: Fase 89 completa (parches 63, 64, 65–72, 73–80, 81–88 y 89 ya aplicados).
 - Extraer el ZIP incremental en la raíz del repositorio y conservar todas las rutas, incluyendo `.github/workflows/`.
 - **Importante:** el workflow Descomprimir anterior ejecuta `git reset -- .github/workflows`, por lo que no instalará los cambios nuevos de los workflows. Si se usa esa rutina, subir/confirmar manualmente los dos YAML nuevos a sus rutas originales desde GitHub (no hace falta sustituir Descomprimir).

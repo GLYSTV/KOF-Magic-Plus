@@ -1,18 +1,20 @@
-// Visual strike posture: no simulation, hitbox, or timing mutation.
-import type { Fighter } from './fighter';
-import { cinematicEnabled } from './cinematicVisual';
-import { reducedEffects } from './comfort';
-
-const clamp = (n:number) => Math.max(0, Math.min(1,n));
+// F125: foot-pivot acting for grounded, ordinary strikes.
+// The atlas pose, world coordinates and timing remain those of Fighter.
+import type { Fighter } from "./fighter";
+import { attackActing } from "./actionMotion";
+import { reducedEffects } from "./comfort";
+import { cinematicEnabled } from "./cinematicVisual";
 export function anchoredStrike(f:Fighter):boolean {
   const m=f.move;
-  if (!cinematicEnabled() || reducedEffects() || !m || !f.grounded || f.ko || f.won || f.presenting || f.downTimer>0 || f.roll>0 || f.stun>0 || f.iceLock>0 || f.bromDizzy || f.bromCaught || f.aldricCaught || f.bromCinematicPose || f.bromCounterTime>0 || f.blocking || f.blockStun>0 || f.defense || m.button==='super' || m.motion) return false;
-  return f.moveTime>=0 && f.moveTime<m.startup+m.active;
+  return cinematicEnabled()&&!reducedEffects()&&!!m&&m.kind==="strike"&&m.motion===null&&
+    m.stance==="stand"&&m.button!=="super"&&!m.grab&&f.grounded&&!f.crouching&&
+    !f.ko&&!f.won&&!f.presenting&&!f.stun&&!f.flash&&!f.blocking&&!f.blockStun&&!f.parryWindow&&
+    !f.defense&&!f.roll&&!f.dash&&!f.downTimer&&!f.iceLock&&!f.bromDizzy&&!f.bromCinematicPose&&!f.bromCaught&&!f.aldricCaught;
 }
+/** The point (0,0) at the sprite's original foot anchor is invariant.
+ * Every other point keeps its exact y; the force comes from the torso. */
 export function strikeShear(f:Fighter,height:number):number {
-  if(!anchoredStrike(f) || !f.move || height<=0)return 0;
-  const m=f.move, t=f.moveTime;
-  const q=t<m.startup ? .45*clamp(t/Math.max(.001,m.startup)) : .45+.55*clamp((t-m.startup)/Math.max(.001,m.active));
-  const low=m.stance==='crouch'?.72:1;
-  return -Math.min(.13,18/height)*low*Math.sin(Math.PI*q);
+  if (!anchoredStrike(f)||!Number.isFinite(height)||height<=0)return 0;
+  const a=attackActing(f.char.id,f.move!,f.moveTime);
+  return Math.max(-.12,Math.min(.12,-a.offset*1.18/height));
 }
