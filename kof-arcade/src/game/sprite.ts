@@ -1,4 +1,6 @@
-import { applyPoseLean } from "./cinematicVisual";
+import { getQuality } from "./quality";
+import { motionProfile, isRosterArtId } from "./rosterPresentation";
+import { cinematicEnabled, applyPoseLean, prepareCinematicPortraits } from "./cinematicVisual";
 import { spriteSampling } from "./animeVisual";
 import { fighterArt } from "./animeFighterArt";
 import { ALDRIC_ID, isAldricPower } from "./aldric/config";
@@ -26,6 +28,7 @@ function load(url: string): HTMLImageElement {
 
 /** Descarga por adelantado las hojas de los luchadores del combate. */
 export function preloadSprites(ids: string[]) {
+  prepareCinematicPortraits(ids);
   for (const id of ids) {
     if (id === BROM_ID) { preloadBromAssets(); continue; }
     const sheet = SHEETS[id];
@@ -55,7 +58,7 @@ export async function prepareSprites(ids: string[], onProgress: (p: number) => v
         for (let i = 0; i < atlas.frames.length; i++) {
           const [x, y, w, h] = atlas.frames[i];
           const cut = cleanFrame(img, x, y, w, h);
-          if (id === ALDRIC_ID) fighterArt(id, cut);
+          if (id === ALDRIC_ID || (!isRosterArtId(id)?false:atlas===sheet&&[sheet.idle??0,1,3,6,12,26,27,30].includes(i))) fighterArt(id, cut);
           if (i % 3 === 2) await pausa();
         }
       }
@@ -166,7 +169,10 @@ export function slashFrame(f: Fighter, time: number): number {
   if (time - (lastAir.get(f) ?? -1) < 0.12) return 25;
   if (f.dash > 0 || Math.abs(f.vx) > 18) {
     // Al retroceder, el ciclo de pasos se reproduce al revés.
-    const i = Math.floor(time * (f.dash > 0 ? 18 : 11)) % 8;
+    const upgraded=cinematicEnabled()&&isRosterArtId(f.char.id);
+    const speed=upgraded?motionProfile(f.char.id).cadence:1;
+    const hz=(f.dash>0?18:upgraded&&f.running?16:11)*speed;
+    const i = Math.floor(time * hz) % 8;
     return 12 + (f.vx * f.facing < 0 ? 7 - i : i);
   }
   const idle = SHEETS[f.char.id].idle;
@@ -219,7 +225,8 @@ export function drawSprite(
   const drawW=bw*scale, drawH=bh*scale;
   const lowPose=f.grounded&&f.crouching&&!f.ko&&f.downTimer<=0;
   const syntheticLow=lowPose&&(guardPose(f)||NEUTRAL_CROUCH.has(f.char.id))&&!f.move;
-  const crouchH=syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):drawH;
+  const lowAttack=cinematicEnabled()&&isRosterArtId(f.char.id)&&lowPose&&f.move?.stance==="crouch"&&f.move.button!=="super";
+  const crouchH=syntheticLow?Math.min(drawH*.88,Math.max(drawH*.78,standingH*.78)):lowAttack?Math.min(drawH,standingH*.80):drawH;
 
   // Animación procedural: da peso e inercia a las poses dibujadas.
   const air = Math.max(0, GROUND_Y - f.y);
@@ -317,7 +324,8 @@ export function drawSprite(
       // Flexión progresiva a partir de la cintura, sin aplastar el torso.
       const split=Math.round(bh*.51),upper=split*scale;
       const lower=Math.max(4,crouchH-upper);
-      ctx.drawImage(art.image,bx,by,bw,split,left+offset,-crouchH,drawW,upper);
+      const actualH=upper+lower;
+      ctx.drawImage(art.image,bx,by,bw,split,left+offset,-actualH,drawW,upper);
       const strips=8;
       for(let i=0;i<strips;i++){
         const a=Math.round((bh-split)*i/strips),b=Math.round((bh-split)*(i+1)/strips);
@@ -331,7 +339,14 @@ export function drawSprite(
 
   // El cuerpo del golpe debe ser legible. Solo la carrera deja una estela.
   if(!reflection&&f.dash>0&&!f.move){
-    const alpha=ctx.globalAlpha;ctx.globalAlpha=alpha*.10;paint(-12);ctx.globalAlpha=alpha;
+    const alpha=ctx.globalAlpha;
+    if(cinematicEnabled()&&isRosterArtId(f.char.id)){
+      // The trail follows true displacement, including a retreating dodge.
+      const dir=Math.sign((f.vx||f.dashVx)*f.facing)||1;
+      const trails=getQuality()==="high"?2:1;
+      for(let i=trails;i>=1;i--){ctx.globalAlpha=alpha*(i===1?.13:.055);paint(-dir*(11+i*7));}
+    }else{ctx.globalAlpha=alpha*.10;paint(-12);}
+    ctx.globalAlpha=alpha;
   }
   paint(0);
 

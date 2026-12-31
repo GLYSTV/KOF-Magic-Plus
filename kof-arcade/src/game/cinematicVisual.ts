@@ -3,8 +3,34 @@ import { animeEnabled } from "./animeVisual";
 import type { Fighter } from "./fighter";
 import { getQuality } from "./quality";
 import { WIDTH } from "./types";
-import aldricPortrait from "./f1_portrait.webp";
-import bromPortrait from "./f2_portrait.webp";
+import { motionProfile, isRosterArtId, presentationOf, ELEMENT_COLORS } from "./rosterPresentation";
+import { drawElementAccent } from "./rosterEffects";
+import portraitf1 from "./f1_portrait.webp";
+import portraitf2 from "./f2_portrait.webp";
+import portraitf3 from "./f3_portrait.webp";
+import portraitf4 from "./f4_portrait.webp";
+import portraitf5 from "./f5_portrait.webp";
+import portraitf6 from "./f6_portrait.webp";
+import portraitf8 from "./f8_portrait.webp";
+import portraitf9 from "./f9_portrait.webp";
+import portraitf11 from "./f11_portrait.webp";
+import portraitf12 from "./hideo_portrait.webp";
+import portraitf13 from "./f13_portrait.webp";
+import portraitf14 from "./f14_portrait.webp";
+import portraitf15 from "./arquero_portrait.webp";
+import portraitf16 from "./f16_portrait.webp";
+import portraitf17 from "./f17_portrait.webp";
+import portraitf18 from "./f18_portrait.webp";
+import portraitf19 from "./f19_portrait.webp";
+import portraitf20 from "./f20_portrait.webp";
+import portraitf21 from "./f21_portrait.webp";
+import portraitf22 from "./f22_portrait.webp";
+import portraitf23 from "./f23_portrait.webp";
+import portraitf24 from "./f24_portrait.webp";
+import portraitf25 from "./f25_portrait.webp";
+import portraitf26 from "./f26_portrait.webp";
+import portraitf30 from "./f30_portrait.webp";
+import portraitf31 from "./f31_art.webp";
 
 type Ctx = CanvasRenderingContext2D;
 const KEY = "mba_cinematic_motion";
@@ -32,23 +58,30 @@ export function visualBudget() {
 export function poseLean(f: Fighter, time: number): number {
   if (!cinematicEnabled() || f.ko || f.downTimer > 0 || f.roll > 0 ||
     f.bromCinematicPose || f.bromCaught || f.aldricCaught || f.presenting || f.won) return 0;
+  const style=isRosterArtId(f.char.id)||f.char.boss?motionProfile(f.char.id):null;
+  const lean=style?.lean??1;
   if (f.blocking || f.blockStun > 0) return .045 + .04 * clamp(f.blockStun / .25);
   if (f.stun > 0 || f.flash > 0) return .09 * clamp(f.flash / .12);
+  if(style&&f.defense?.type==="dodge"&&f.defTime>0){
+    const p=clamp(1-f.defTime/Math.max(.001,f.defense.duration));
+    const dir=Math.sign((f.dashVx||f.vx||-f.facing)*f.facing);
+    return -dir*.105*lean*Math.sin(Math.PI*p);
+  }
   if (f.move) {
     const m = f.move, t = f.moveTime;
     // Both endpoints of every interval are continuous; no gameplay clock changes.
-    if (t < m.startup) return .045 * Math.sin(Math.PI * clamp(t / Math.max(.001,m.startup)));
+    if (t < m.startup) return .045 * lean * Math.sin(Math.PI * clamp(t / Math.max(.001,m.startup)));
     if (t < m.startup + m.active) {
       const p = clamp((t - m.startup) / Math.max(.001,m.active));
-      return -(m.button === "kick" ? .09 : .065) * Math.sin(Math.PI * p);
+      return -(m.button === "kick" ? .09 : .065) * lean * Math.sin(Math.PI * (style&&(m.hits??1)>1?(p*(m.hits??1))%1:p));
     }
     const p = clamp((t-m.startup-m.active)/Math.max(.001,m.recovery));
-    return .023 * Math.sin(Math.PI*p);
+    return .023 * (style?.recovery??1) * Math.sin(Math.PI*p);
   }
   if (!f.grounded) return -.055 * Math.max(-1,Math.min(1,f.vx * f.facing / 300));
-  if (Math.abs(f.vx) > 18) return -Math.sign(f.vx*f.facing) * (.035 + .016*Math.sin(time*16));
+  if (Math.abs(f.vx) > 18) return -Math.sign(f.vx*f.facing) * (.035 + .016*Math.sin(time*16*(style?.cadence??1))) * lean * (style&&f.running?1.28:1);
   if (f.crouching) return 0;
-  return .012 * Math.sin(time*2.7);
+  return .012 * lean * Math.sin(time*2.7*(style?.cadence??1));
 }
 export function applyPoseLean(ctx: Ctx, f: Fighter, t: number) {
   const shear = poseLean(f,t);
@@ -113,12 +146,25 @@ export function drawCinematicActions(ctx: Ctx, f: Fighter, t: number) {
     ctx.beginPath();ctx.ellipse(0,-3,18+p*28,3+p*6,0,0,TAU);ctx.stroke();
   }
   ctx.restore();
+  // Small accents only for existing special/defense windows, away from the HUD.
+  if((isRosterArtId(f.char.id)||f.char.boss)&&!f.bromCaught&&!f.aldricCaught&&!f.bromCinematicPose){
+    const id=presentationOf(f.char.id);
+    if(m?.motion&&m.button!=="super"&&f.moveTime>=m.startup&&f.moveTime<m.startup+m.active){
+      const p=clamp((f.moveTime-m.startup)/Math.max(.001,m.active));
+      const rect=m.kind==="strike"?f.hitRect():null;
+      const x=rect?rect.x+rect.w*.5:f.x+f.facing*38;
+      const y=rect?rect.y+rect.h*.5:f.y-76;
+      drawElementAccent(ctx,id.element,x,y,20,Math.sin(Math.PI*p)*.48,t,f.facing);
+    }
+  }
 }
 
 const portraits = new Map<string, HTMLImageElement>();
-export function prepareCinematicPortraits(){
+const portraitUrls:Record<string,string>={f1:portraitf1,f2:portraitf2,f3:portraitf3,f4:portraitf4,f5:portraitf5,f6:portraitf6,f8:portraitf8,f9:portraitf9,f11:portraitf11,f12:portraitf12,f13:portraitf13,f14:portraitf14,f15:portraitf15,f16:portraitf16,f17:portraitf17,f18:portraitf18,f19:portraitf19,f20:portraitf20,f21:portraitf21,f22:portraitf22,f23:portraitf23,f24:portraitf24,f25:portraitf25,f26:portraitf26,f30:portraitf30,f31:portraitf31};
+export function prepareCinematicPortraits(ids:string[]=["f1","f2"]){
   if(typeof Image==="undefined") return;
-  for(const [id,url] of [["f1",aldricPortrait],["f2",bromPortrait]]){
+  for(const id of ids){
+    const url=portraitUrls[id];if(!url)continue;
     if(!portraits.has(id)){const im=new Image();im.src=url;portraits.set(id,im);}
   }
 }
@@ -135,7 +181,7 @@ export function drawTransformationPortraits(ctx: Ctx, fighters: readonly Fighter
     const alpha=Math.min(clamp(p*8),clamp((1-p)*4));
     if(alpha<=0) continue;
     const w=104,h=102,x=f.side===0?12:WIDTH-w-12,y=104;
-    const col=f.char.id==="f1"?"#a5edff":"#fb9ee7";
+    const col=f.char.id==="f1"?"#a5edff":f.char.id==="f2"?"#fb9ee7":ELEMENT_COLORS[presentationOf(f.char.id).element].core;
     ctx.save();
     ctx.globalAlpha=alpha*.90;
     ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();

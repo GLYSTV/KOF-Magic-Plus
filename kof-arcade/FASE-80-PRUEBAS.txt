@@ -1,0 +1,47 @@
+MAGIC BATTLE ARENA | FASES 73–80 · Validación real
+Linux, Node 24.24.0, npm 11.21.3, Canvas extra @napi-rs/canvas 0.1.100.
+
+- node scripts/validate-project.mjs: OK.
+- npm run typecheck: OK.
+- npm run build: OK. Advertencia Vite no fatal por JS > 500 kB.
+- npm test: 15/15 suites aprobadas.
+- npm run test:render: 8/8 suites aprobadas con Canvas real.
+  Todas las suites de F72 se mantienen. La F64 desactiva el nuevo
+  sombreado del resto del elenco para aislar la validación original
+  de los dos reyes, igual que ya aislaba el movimiento.
+  F72 conserva la comprobación del buffer UHD 3840×2160.
+- test-f80-roster.mjs:
+  384 comparaciones RGBA (24×8 poses×2 lados), canal alfa rasterizado
+  idéntico y color diferente con el acabado, estados intactos.
+  Posturas de reposo, marcha, guardia alta/baja, puño, patada, aéreo,
+  especial. El modo apagado devuelve el dibujo previo de los 24.
+  Caché adicional 34 MiB en la prueba, por debajo del presupuesto 48 MiB.
+  26 retratos verificados en el intervalo de transformación.
+  Tres jefes: altura rasterizada igual entre Clásico y Anime y nuevos
+  detalles de armadura. Trece parejas de motores con entradas A/B
+  reales, los 26 luchadores, hash de motor idéntico antes/después
+  del dibujo. Nueve contactos elementales localizados y distintos.
+  Matriz horizontal de movimiento de los 24 restantes y 3 jefes;
+  22 defensas de esquiva comprobadas con ambos desplazamientos.
+- test-f80-audio.ts:
+  50 formas PCM distintas y deterministas, muestras finitas, límites
+  de amplitud sin clipping, extremos en cero y RMS no vacío.
+  Transiciones de pasos, salto, aterrizaje, dash, rodada, ataque repetido,
+  pausa/captura y modo anterior. Se prueba síntesis real y enrutado
+  lógico con receptor de audio de prueba, no altavoces/AudioContext real.
+  El WAV externo contiene 30 ejemplos (10 clases × 3 estilos) 48 kHz mono.
+- Galería PNG y GIF de 16 fotogramas capturados con drawFighter:
+  reposo, marcha, puño, patada, guardias y salto para los atlas. Las tres
+  formas de jefe aparecen en reposo en la galería animada. La galería
+  usa escala común para conservar diferencias de tamaño.
+  El GIF es evidencia visual, no es un recurso que deba copiarse al juego.
+
+REPRODUCIR
+npm install --prefix /tmp/mba-canvas @napi-rs/canvas@0.1.100
+NODE_PATH=/tmp/mba-canvas/node_modules npm run test:render
+F80_PREVIEW=/tmp/elenco.png F80_FRAMES=/tmp/elenco-frames \
+  NODE_PATH=/tmp/mba-canvas/node_modules node scripts/test-f80-roster.mjs
+F80_WAV=/tmp/foley.wav npm test
+El runner sigue excluyendo la suite histórica F60 ya sustituida por F61.
+No se probaron Android físico, navegador interactivo, FPS/temperatura
+ni LAN físico. Los cambios no modificaron el motor ni sus contratos.

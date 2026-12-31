@@ -1,3 +1,5 @@
+import { makeCombatCue, getEnhancedSfxEnabled, type CombatCue } from "./combatCues";
+import { presentationOf } from "./rosterPresentation";
 import { BOSS, CHARACTERS } from "./characters";
 import { ELEMENT_BY_NAME } from "./elements";
 import hit1Sfx from "./voice/hit1.mp3";
@@ -67,15 +69,45 @@ export class ArcadeSound {
   private muted = false;
 
   private buffers = new Map<Clip, Promise<AudioBuffer>>();
+  private cueBuffers=new Map<string,AudioBuffer>();
+  private cueLast=new Map<string,number>();
+  private cueSources=new Set<AudioBufferSourceNode>();
+  /** Original Foley, mixed only on the existing SFX bus. Bounded polyphony. */
+  cue(kind:CombatCue,id:string,side=0,volume=1){
+    if(this.muted||!getEnhancedSfxEnabled())return;
+    try{
+      const ctx=this.context??audioContext();
+      if(ctx.state!=="running"||this.cueSources.size>=8)return;
+      const now=ctx.currentTime,key=kind+":"+side;
+      if(now-(this.cueLast.get(key)??-10)<(kind==="step"?.12:.065))return;
+      const style=presentationOf(id).motion,cacheKey=kind+":"+style;
+      let buffer=this.cueBuffers.get(cacheKey);
+      if(!buffer){
+        const pcm=makeCombatCue(kind,style,ctx.sampleRate);
+        buffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);
+        buffer.getChannelData(0).set(pcm);this.cueBuffers.set(cacheKey,buffer);
+      }
+      const src=ctx.createBufferSource(),gain=ctx.createGain();
+      src.buffer=buffer;gain.gain.value=Math.max(0,Math.min(1,volume))*.64;
+      src.connect(gain).connect(bus("sfx"));
+      this.cueSources.add(src);this.cueLast.set(key,now);
+      src.onended=()=>{this.cueSources.delete(src);src.disconnect();gain.disconnect();};
+      src.start(now);
+    }catch{/* sound is optional */}
+  }
+
   private unlock = () => { if (this.context?.state === "suspended") void this.context.resume().catch(() => {}); };
 
   constructor() {
-    void this.preload(); window.addEventListener("pointerdown", this.unlock); }
+    void this.preload().catch(()=>{}); window.addEventListener("pointerdown", this.unlock); }
 
   private async preload() {
     const ctx = (this.context ??= audioContext());
     for (const name of Object.keys(CLIPS) as Clip[]) {
-      if (!this.buffers.has(name)) this.buffers.set(name, fetch(CLIPS[name]).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d)));
+      if (!this.buffers.has(name)) {
+        const pending=fetch(CLIPS[name]).then((r) => {if(!r.ok)throw new Error("audio unavailable");return r.arrayBuffer();}).then((d) => ctx.decodeAudioData(d));
+        void pending.catch(()=>{});this.buffers.set(name,pending);
+      }
     }
   }
 
@@ -158,7 +190,7 @@ export class ArcadeSound {
         this.buffers.set(name, buffer);
       }
       void buffer.then((b) => {
-        if (ctx !== this.context) return;
+        if (ctx !== this.context || this.muted) return;
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
         src.buffer = b;
@@ -235,12 +267,13 @@ export class ArcadeSound {
     if(kind==="aldricSlam"){this.detonation(false);this.fx(720,64,.28,"sawtooth",.11);return;}
     if(kind==="aldricSwords"){this.fx(960,240,.23,"triangle",.18);this.fx(540,130,.30,"triangle",.12);return this.sample("superhit");}
     // Golpes grabados; el resto de efectos sigue sintetizado.
-    if (kind === "block") return this.sample("block");
+    if (kind === "block") {this.cue("guard",characterId,2,.6);return this.sample("block");}
     if (kind === "super") {
       this.elemental(characterId);
       return this.sample("superhit");
     }
     if (kind === "hit" && strength > 1) this.elemental(characterId, 0.5);
+    if(kind==="hit"&&characterId!=="f1"&&characterId!=="f2")this.cue("contact",characterId,2,strength>0?.76:.44);
     if (kind === "hit") return this.sample((["hit1", "hit2", "hit3"] as const)[strength] ?? "hit1");
     try {
       const AudioCtor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -338,5 +371,7 @@ export class ArcadeSound {
     this.muted = true;
     this.context = null;
     this.buffers.clear();
+    for(const src of this.cueSources){try{src.stop();}catch{}}
+    this.cueSources.clear();this.cueBuffers.clear();this.cueLast.clear();
   }
 }

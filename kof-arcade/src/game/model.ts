@@ -1,3 +1,5 @@
+import { animeEnabled } from "./animeVisual";
+import { applyPoseLean } from "./cinematicVisual";
 import { drawSprite } from "./sprite";
 import { statureFactor } from "./stature";
 import { BROM_ID } from "./brom/config";
@@ -90,13 +92,14 @@ const shadeCache = new Map<string, string>();
 
 /** Lightens (k > 0) or darkens (k < 0) a #rrggbb color. */
 export function shade(hex: string, k: number): string {
-  const key = hex + k;
+  const key = (animeEnabled()?"a":"c")+hex+k;
   const hit = shadeCache.get(key);
   if (hit) return hit;
   const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
+  const rgb=animeEnabled()&&hex.startsWith("rgb(")?hex.match(/\d+(?:\.\d+)?/g)?.map(Number):null;
+  const r = rgb?.[0]??((n >> 16) & 255);
+  const g = rgb?.[1]??((n >> 8) & 255);
+  const b = rgb?.[2]??(n & 255);
   const target = k < 0 ? 0 : 255;
   const a = Math.abs(k);
   const out = `rgb(${Math.round(r + (target - r) * a)},${Math.round(g + (target - g) * a)},${Math.round(b + (target - b) * a)})`;
@@ -147,10 +150,14 @@ function limb(ctx: Ctx, a: V, b: V, w0: number, wm: number, w1: number, color: s
   // Light comes from the front and above.
   const s = nx * 1 + ny * -0.6 >= 0 ? 1 : -1;
   const g = ctx.createLinearGradient(m.x + nx * wm * s, m.y + ny * wm * s, m.x - nx * wm * s, m.y - ny * wm * s);
-  g.addColorStop(0, shade(color, 0.1));
-  g.addColorStop(0.26, shade(color, 0.3));
-  g.addColorStop(0.6, color);
-  g.addColorStop(1, shade(color, -0.55));
+  if(animeEnabled()){
+    g.addColorStop(0,shade(color,.28));g.addColorStop(.28,shade(color,.28));
+    g.addColorStop(.31,color);g.addColorStop(.59,color);
+    g.addColorStop(.62,shade(color,-.48));g.addColorStop(1,shade(color,-.48));
+  }else{
+    g.addColorStop(0, shade(color, 0.1));g.addColorStop(0.26, shade(color, 0.3));
+    g.addColorStop(0.6, color);g.addColorStop(1, shade(color, -0.55));
+  }
   ctx.fillStyle = g;
   ctx.fill();
   ctx.strokeStyle = EDGE;
@@ -188,9 +195,10 @@ function polyShade(ctx: Ctx, pts: V[], color: string, lit = 0.25) {
     maxY = Math.max(maxY, p.y);
   }
   const g = ctx.createLinearGradient(maxX, minY, minX, maxY);
-  g.addColorStop(0, shade(color, lit));
-  g.addColorStop(0.5, color);
-  g.addColorStop(1, shade(color, -0.5));
+  if(animeEnabled()){
+    g.addColorStop(0,shade(color,lit));g.addColorStop(.27,shade(color,lit));g.addColorStop(.30,color);
+    g.addColorStop(.60,color);g.addColorStop(.64,shade(color,-.5));g.addColorStop(1,shade(color,-.5));
+  }else{g.addColorStop(0,shade(color,lit));g.addColorStop(.5,color);g.addColorStop(1,shade(color,-.5));}
   ctx.fillStyle = g;
   ctx.fill();
   ctx.strokeStyle = EDGE;
@@ -380,11 +388,21 @@ function drawHead(ctx: Ctx, c: CharacterDef, J: Joints, pose: Pose, t: number) {
     ctx.lineTo(-3, 15);
     ctx.lineTo(-9, 10);
     ctx.closePath();
-    ctx.fillStyle = metalGradient(ctx, 10, -16, -10, 14, "#94a3b8");
+    ctx.fillStyle = metalGradient(ctx, 10, -16, -10, 14, c.boss&&animeEnabled()?p.second:"#94a3b8");
     ctx.fill();
     ctx.strokeStyle = EDGE;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    if(c.boss&&animeEnabled()){
+      ctx.save();ctx.clip();
+      // Angular plated helmet cheek/beak decoration within original profile.
+      polyShade(ctx,[{x:-8,y:-10},{x:2,y:-15},{x:11,y:-6},{x:7,y:-3},{x:0,y:-7}],p.main,.38);
+      polyShade(ctx,[{x:-9,y:3},{x:-1,y:1},{x:9,y:4},{x:7,y:12},{x:-3,y:13}],p.main,.26);
+      ctx.strokeStyle=p.trim;ctx.lineWidth=1.15;ctx.beginPath();
+      ctx.moveTo(-7,-9);ctx.lineTo(2,-13);ctx.lineTo(9,-6);
+      ctx.moveTo(-7,5);ctx.lineTo(-1,9);ctx.lineTo(6,10);ctx.stroke();
+      ctx.restore();
+    }
     // visor slit with faint glow
     ctx.beginPath();
     ctx.moveTo(-1, -3.5);
@@ -681,6 +699,19 @@ function drawArm(ctx: Ctx, sh: V, el: V, hand: V, b: number, p: CharacterDef["pa
   ball(ctx, hand, 4.8, back ? shade(p.skin, -0.2) : p.skin);
 }
 
+function bossJointPlate(ctx:Ctx,a:V,b:V,width:number,p:CharacterDef["palette"]){
+  const len=Math.hypot(b.x-a.x,b.y-a.y);
+  if(len<1)return;
+  ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  const st=len*.15,en=len*.86,w=width;
+  polyShade(ctx,[{x:st,y:-w*.8},{x:en,y:-w*.62},{x:len*.91,y:0},{x:en,y:w*.62},{x:st,y:w*.8},{x:len*.08,y:0}],p.main,.32);
+  ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.beginPath();
+  ctx.moveTo(st+1,-w*.58);ctx.lineTo(en-2,-w*.38);ctx.stroke();
+  ctx.strokeStyle=hexAlpha(p.glow,.65);ctx.lineWidth=.8;ctx.beginPath();
+  ctx.moveTo(len*.36,-w*.2);ctx.lineTo(len*.70,0);ctx.lineTo(len*.36,w*.2);ctx.stroke();
+  ctx.restore();
+}
+
 export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpts) {
   if (c.id === BROM_ID) { drawBromPreview(ctx); return; }
   const J = solve(pose, o.grounded);
@@ -740,6 +771,11 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   // Back leg and arm
   drawLeg(ctx, J.bHip, J.bKnee, J.bFoot, b, p, true);
   drawArm(ctx, J.bSh, J.bEl, J.bHand, b, p, true);
+  if(c.boss&&animeEnabled()){
+    bossJointPlate(ctx,J.bHip,J.bKnee,5.5*b,p);
+    bossJointPlate(ctx,J.bKnee,J.bFoot,4.1*b,p);
+    bossJointPlate(ctx,J.bEl,J.bHand,3.4*b,p);
+  }
 
   // Torso: broad chest tapering to the waist
   const bSh = at(along(0.97), -11 * b);
@@ -772,13 +808,27 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
+  if(c.boss&&animeEnabled()){
+    ctx.save();ctx.clip();
+    // Three articulated cuirass plates and inset emblem, following the torso.
+    for(let i=0;i<3;i++){
+      const u=.88-i*.23,v=u-.20,w=(14-i*2)*b;
+      polyShade(ctx,[at(along(u),-w),at(along(u),w),at(along(v),w*.69),at(along(v-.045),0),at(along(v),-w*.69)],i%2?p.second:p.main,.30);
+      ctx.strokeStyle=p.trim;ctx.lineWidth=.9;ctx.beginPath();
+      const a=at(along(u-.015),-w*.85),z=at(along(u-.015),w*.85);
+      ctx.moveTo(a.x,a.y);ctx.lineTo(z.x,z.y);ctx.stroke();
+    }
+    const core=along(.65);
+    polyShade(ctx,[{x:core.x,y:core.y-6},{x:core.x+4,y:core.y},{x:core.x,y:core.y+6},{x:core.x-4,y:core.y}],p.glow,.38);
+    ctx.restore();
+  }
   // Chest opening showing skin, fabric folds
   ctx.beginPath();
   ctx.moveTo(at(along(0.99), -2).x, at(along(0.99), -2).y);
   ctx.lineTo(at(along(0.99), 8 * b).x, at(along(0.99), 8 * b).y);
   ctx.lineTo(at(along(0.84), 2 * b).x, at(along(0.84), 2 * b).y);
   ctx.closePath();
-  ctx.fillStyle = shade(p.skin, -0.18);
+  ctx.fillStyle = c.boss&&animeEnabled()?shade(p.second,-.22):shade(p.skin, -0.18);
   ctx.fill();
   ctx.strokeStyle = "rgba(0,0,0,0.22)";
   ctx.lineWidth = 1;
@@ -831,6 +881,10 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
 
   // Front leg
   drawLeg(ctx, J.fHip, J.fKnee, J.fFoot, b, p, false);
+  if(c.boss&&animeEnabled()){
+    bossJointPlate(ctx,J.fHip,J.fKnee,5.5*b,p);
+    bossJointPlate(ctx,J.fKnee,J.fFoot,4.1*b,p);
+  }
 
   drawHead(ctx, c, J, pose, o.t);
 
@@ -847,6 +901,10 @@ export function drawCharacter(ctx: Ctx, c: CharacterDef, pose: Pose, o: ModelOpt
   }
 
   drawArm(ctx, J.fSh, J.fEl, J.fHand, b, p, false);
+  if(c.boss&&animeEnabled()){
+    bossJointPlate(ctx,J.fSh,J.fEl,4.6*b,p);
+    bossJointPlate(ctx,J.fEl,J.fHand,3.4*b,p);
+  }
   drawWeapon(ctx, c, J, o.t);
 
   if (o.flash > 0) {
@@ -968,6 +1026,7 @@ export function drawFighter(ctx: Ctx, f: Fighter, t: number, reflection = false,
   ctx.translate(f.x, f.y);
   const stature=statureFactor(f.char);
   ctx.scale(f.facing*stature, stature);
+  if(!reflection&&f.char.boss)applyPoseLean(ctx,f,t);
   const painted = cellOf(f.char) >= 0;
   if (lying) {
     if (painted) {

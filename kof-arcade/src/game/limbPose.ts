@@ -1,4 +1,6 @@
 import type { Fighter } from "./fighter";
+import { cinematicEnabled } from "./cinematicVisual";
+import { fighterArt, fighterArtEnabled } from "./animeFighterArt";
 import { cleanFrame } from "./frameCleanup";
 // Algunas hojas originales no contienen una patada sin espada o energía.
 // Articulación de la pierna del propio dibujo RGBA, no un tercer miembro ni
@@ -21,16 +23,17 @@ function trace(g:CanvasRenderingContext2D,p:number[]){
 }
 function getRig(id:string,img:HTMLImageElement,rect:[number,number,number,number]):Rig|undefined{
   const data=LEGS[id];if(!data||typeof document==="undefined")return;
-  const previous=rigs.get(id);if(previous)return previous;
+  const key=id+":"+Number(fighterArtEnabled(id));const previous=rigs.get(key);if(previous)return previous;
   try{
     const [x,y,w,h]=rect,cut=cleanFrame(img,x,y,w,h);
     const body=document.createElement("canvas"),leg=document.createElement("canvas");
     body.width=leg.width=w;body.height=leg.height=h;
     const b=body.getContext("2d"),l=leg.getContext("2d");if(!b||!l)return;
-    b.drawImage(cut.image,cut.x,cut.y,w,h,0,0,w,h);
+    const art=fighterArt(id,cut);
+    b.drawImage(art.image,art.x,art.y,w,h,0,0,w,h);
     l.save();trace(l,data.points);l.clip();l.drawImage(body,0,0);l.restore();
     b.globalCompositeOperation="destination-out";trace(b,data.points);b.fill();
-    const rig={body,leg,hip:data.hip};rigs.set(id,rig);return rig;
+    const rig={body,leg,hip:data.hip};rigs.set(key,rig);return rig;
   }catch{return;}
 }
 export function hasArticulatedKick(id:string):boolean{return !!LEGS[id];}
@@ -46,6 +49,13 @@ export function drawArticulatedKick(ctx:CanvasRenderingContext2D,f:Fighter,img:H
     const phase=(k*(m.hits??1))%1;
     amount=(m.hits??1)>1?.30+.70*Math.sin(Math.PI*phase):.88+.12*Math.sin(Math.PI*k);
   }else amount=.88*Math.max(0,1-(t-end)/Math.max(.01,m.recovery));
+  if(cinematicEnabled()){
+    // The active attack reaches full extension, retracting between multihits.
+    // Endpoints are continuous; exact existing startup/active/recovery clocks.
+    if(t<start)amount=.32*Math.max(0,Math.min(1,t/Math.max(.01,start)));
+    else if(t<=end){const k=Math.max(0,Math.min(1,(t-start)/Math.max(.01,m.active)));amount=.32+.68*Math.sin(Math.PI*(k*(m.hits??1)%1));}
+    else amount=.32*Math.max(0,1-(t-end)/Math.max(.01,m.recovery));
+  }
   ctx.save();ctx.translate(-anchor*scale,-rect[3]*scale);ctx.scale(scale,scale);
   ctx.drawImage(rig.body,0,0);
   const [hx,hy]=rig.hip;ctx.translate(hx,hy);
@@ -74,11 +84,12 @@ const ARMS:Record<string,Arm[]>={
 const guardRigs=new Map<string,HTMLCanvasElement>();
 export function guardArtwork(id:string,img:HTMLImageElement,rect:[number,number,number,number]):HTMLCanvasElement|undefined{
   const arms=ARMS[id];if(!arms||typeof document==="undefined")return;
-  const previous=guardRigs.get(id);if(previous)return previous;
+  const key=id+":"+Number(fighterArtEnabled(id));const previous=guardRigs.get(key);if(previous)return previous;
   try{
     const [x,y,w,h]=rect,cut=cleanFrame(img,x,y,w,h),body=document.createElement("canvas");
     body.width=w;body.height=h;const g=body.getContext("2d");if(!g)return;
-    g.drawImage(cut.image,cut.x,cut.y,w,h,0,0,w,h);
+    const art=fighterArt(id,cut);
+    g.drawImage(art.image,art.x,art.y,w,h,0,0,w,h);
     const limbs=arms.map(a=>{
       const c=document.createElement("canvas");c.width=w;c.height=h;const l=c.getContext("2d")!;
       trace(l,a.outline);l.clip();l.drawImage(body,0,0);
@@ -88,6 +99,6 @@ export function guardArtwork(id:string,img:HTMLImageElement,rect:[number,number,
     for(const a of arms){trace(g,a.outline);g.fill();}
     g.globalCompositeOperation="source-over";
     arms.forEach((a,i)=>{g.save();g.translate(...a.pivot);g.rotate(a.angle);g.drawImage(limbs[i],-a.pivot[0],-a.pivot[1]);g.restore();});
-    guardRigs.set(id,body);return body;
+    guardRigs.set(key,body);return body;
   }catch{return;}
 }

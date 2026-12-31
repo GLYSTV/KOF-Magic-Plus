@@ -1,3 +1,6 @@
+import { ELEMENT_BY_NAME } from "./elements";
+import { ELEMENT_COLORS, presentationOf } from "./rosterPresentation";
+import { drawElementAccent } from "./rosterEffects";
 /** Fase 63: presentation only. No engine, input, hitbox or timing dependencies. */
 export type VisualProfile = "classic" | "anime" | "hd" | "uhd";
 const STORAGE_KEY = "mba_visual_profile";
@@ -88,11 +91,13 @@ export function drawAnimeContact(ctx: CanvasRenderingContext2D, fx: Contact) {
   ctx.lineWidth = 2.5;
   star(ctx, r * 1.1, 0.30, 0);
   const king=fx.who==="Rey Aldric"||fx.who==="f1", brom=fx.who==="Brom"||fx.who==="f2";
-  ctx.fillStyle = king?"#38aee8":brom?"#e44883":"#f59c24";
+  const element=fx.who?ELEMENT_BY_NAME[fx.who]??({Abaddón:"sombra","Abaddón Ascendido":"arcano","Señor del Abismo Eterno":"hojas"} as const)[fx.who as "Abaddón"]??(/^f\d+$/.test(fx.who)?presentationOf(fx.who).element:undefined):undefined;
+  const identity=element?ELEMENT_COLORS[element]:undefined;
+  ctx.fillStyle = king?"#38aee8":brom?"#e44883":identity?.edge??"#f59c24";
   ctx.fill();
   ctx.stroke();
   star(ctx, r * 0.66, 0.38, Math.PI / 8);
-  ctx.fillStyle = king?"#dbf8ff":brom?"#ffc5e6":"#fff1a1";
+  ctx.fillStyle = king?"#dbf8ff":brom?"#ffc5e6":identity?.core??"#fff1a1";
   ctx.fill();
   star(ctx, r * 0.37, 0.44, 0);
   ctx.fillStyle = "#ffffff";
@@ -109,8 +114,9 @@ export function drawAnimeContact(ctx: CanvasRenderingContext2D, fx: Contact) {
     ctx.lineTo(c * end, s * end);
     ctx.lineTo(c * start + s * w, s * start - c * w);
     ctx.closePath();
-    ctx.fillStyle = i % 2 ? "#fff5d3" : (fx.color || "#f7a83a");
+    ctx.fillStyle = i % 2 ? (identity?.core??"#fff5d3") : (fx.color || identity?.edge || "#f7a83a");
     ctx.fill();
   }
+  if(element&&!king&&!brom)drawElementAccent(ctx,element,0,0,r*.90,(1-k)*.72,k*1.8,1);
   ctx.restore();
 }

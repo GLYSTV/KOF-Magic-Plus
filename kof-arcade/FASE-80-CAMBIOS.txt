@@ -1,0 +1,88 @@
+MAGIC BATTLE ARENA | FASES 73–80 · Expansión de elenco, movimiento y Foley
+BASE: Fase 72 de esta conversación, después de Fases 63, 64 y 65–72.
+
+73 — Cel/ink de los 24 luchadores restantes.
+Se conserva el dibujo original, su máscara alfa exacta y su geometría.
+La gradación de luz/tinta es más moderada que la de los reyes, con
+matices según las nueve familias elementales. F1/F2 conservan su
+tratamiento F64. Opción independiente para el resto del elenco.
+Los cinco personajes retirados (f7,f10,f27,f28,f29) no se reactivan.
+74 — Movimiento y posturas.
+Cinco perfiles visuales (ágil, equilibrado, pesado, místico, espadachín)
+ajustan la cadencia de los fotogramas existentes, la inclinación
+horizontal, la anticipación y la recuperación de cada ataque. Ataques
+bajos se flexionan desde la cintura si la pose sigue alta, sin escalar
+el torso. Las esquivas inclinan el cuerpo en la dirección real del
+desplazamiento. No se cambia la talla de pie ni la caja de colisión.
+75 — Guardias y patadas articuladas.
+Los miembros y guardias compuestos existentes toman el arte cel antes
+del recorte (sin tinta nueva entre las piezas). Las patadas articuladas
+tienen transiciones continuas entre anticipación, fase activa y retorno;
+replican las ventanas de los multigolpes. Las estelas del dash siguen
+la dirección de movimiento, también hacia atrás. Una estela en baja/media,
+dos en alta; el cuerpo principal conserva su anclaje.
+76 — Efectos y retratos para todo el elenco.
+Nueve paletas y acentos geométricos de corta duración para contactos y
+especiales activos: fuego/hielo/rayo/sombra/hojas/luz/viento/metal/arcano.
+Acentos locales y deterministas, 3/5/7 según calidad, sin registrar
+hits adicionales ni cubrir la interfaz. Retratos originales de los 26
+seleccionables al comienzo de la transformación de 12 s existente,
+limitados al intervalo .85 s; cargados por equipo, no por todo el elenco.
+77 — Abaddón y sus dos formas.
+El rig original tiene ahora bandas cel, casco de placas, detalles de
+coraza, emblema, grebas y brazales que siguen las articulaciones.
+La altura vertical comprobada se conserva. Las formas permanecen
+diferenciadas por su paleta y atributos anteriores. No son atlas nuevos
+ni tienen retratos nuevos; su aspecto sigue siendo más simple que el
+de los 26 personajes con atlas ilustrados.
+78 — Sonido de combate original.
+Diez clases de efectos cortos y no musicales (paso, salto, aterrizaje,
+dash, rodada, puño, patada, poder, guardia, contacto), cinco perfiles de
+timbre: 50 sonidos PCM sintetizados en tiempo real bajo demanda.
+Los sonidos de extensión se disparan en la ventana activa existente
+(incluso si el golpe falla), nunca se tratan como un impacto. El
+serial distingue dos usos seguidos de una técnica. La capa de contacto
+para el elenco restante se agrega al evento de hit real. El guardia se
+agrega al evento block real. Voces, música y remates previos se mantienen.
+Se evita añadir pisadas a capturas y derribos; se limita el ritmo de
+cada efecto y la mezcla a ocho fuentes nuevas simultáneas.
+79 — Carga y ajustes.
+Caché LRU con límite de 48 MiB únicamente para las superficies RGBA
+adicionales del acabado cel. Se preparan poses frecuentes de los
+equipos, y otras al usarlas. No es un límite para toda la memoria del
+juego. Foley por clase/estilo en caché; no depende de red ni archivos
+nuevos de sonido, utiliza el bus SFX y sus volúmenes.
+Pausa: Sombreado cel y tinta · resto del elenco; Sonidos de combate
+ampliados. Preferencias locales, activas por defecto. El perfil
+Clásico apaga el nuevo sombreado y movimiento visual; los sonidos
+ampliados son una opción independiente del perfil visual.
+80 — Pruebas, galería, GIF y WAV.
+Se prueban 384 variantes de poses, la altura y el rig de los jefes,
+retratos, movimientos, paletas, entradas reales y el PCM. La galería y el
+GIF se capturan del motor real usando los atlas existentes; el WAV usa
+el mismo generador que el juego. Son evidencias aparte del parche.
+
+INSTALACIÓN
+Aplicar sobre Fase 72 (si no la tiene, aplicar 63 → 64 → 65–72).
+Extraer en la raíz del repositorio y aceptar reemplazos. Las rutas
+comienzan por kof-arcade/. En kof-arcade: npm ci; npm run check.
+No se incluye node_modules, dist, atlas existentes ni repositorio entero.
+Para un móvil empezar por Anime equilibrado + efectos Baja.
+La resolución Ultra 4K sigue siendo el tamaño del buffer, no dibujo
+nativo 4K. La caché extra no constituye una medición de RAM/FPS.
+
+No modificamos characters.ts, engine.ts, fighter.ts, damage.ts, pose.ts,
+stature.ts, input.ts, hitboxes, controles, secuencias, balance, comandos,
+protocolo LAN, personajes retirados, audio musical ni dependencias.
+No era necesario añadir comandos/poderes nuevos para mejorar las
+animaciones; se aprovecharon todos los estados existentes. El ZIP se
+preparó para incorporarlo por Git; no se hizo push ni commit remoto.
+
+LÍMITES
+El servicio de generación de imágenes no estaba disponible (HTTP 403).
+Se mantuvieron los recursos originales y se mejoró el rig de los jefes
+programáticamente. No se diseñaron 26 atlas nuevos cuadro por cuadro.
+Chromium no se pudo iniciar (binario ausente). No se ha verificado
+WebView/Android físico, multitáctil real, FPS, memoria/temperatura real,
+LAN entre dispositivos, ni escucha en hardware. No es una certificación
+de juego terminado comercialmente ni APK publicada. Ver PRUEBAS.

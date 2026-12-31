@@ -1,3 +1,27 @@
+# MAGIC BATTLE ARENA — Fases 73–80 · Elenco completo y sonido de combate
+
+Parche incremental **sobre Fase 72**. El acabado cel/tinta llega a los 24
+luchadores restantes (26 seleccionables, contando a Aldric y Brom).
+Cinco perfiles de movimiento, guardias y patadas articuladas con acabado
+coherente, esquivas direccionales, nueve efectos elementales, retratos
+de transformación y armadura cel sobre el rig de las tres formas de jefe.
+Diez efectos sonoros originales con cinco timbres; música y voces previas
+sin cambios. No añade poderes nuevos ni altera el motor.
+
+En Pausa: **Sombreado cel y tinta · resto del elenco**, **Movimiento y
+efectos cinematográficos**, **Sonidos de combate ampliados**. En teléfono,
+empezar con Anime equilibrado y calidad de efectos Baja.
+
+Validación: 15/15 suites generales, 8/8 suites de Canvas real. 384
+comparaciones de poses del elenco restante, 50 variantes PCM originales,
+26 retratos y tres formas de jefe. No se verificó Android físico ni
+renderizado interactivo en navegador.
+
+Consultar `FASE-80-CAMBIOS.txt` y `FASE-80-PRUEBAS.txt` para detalles,
+instalación y limitaciones.
+
+---
+
 # MAGIC BATTLE ARENA — Fases 65–72 · Movimiento y cine anime
 
 Parche incremental **sobre Fase 64**. Añade movimiento horizontal con
