@@ -20,7 +20,7 @@ for(const cue of COMBAT_CUES)for(const style of styles){
   signatures.add(pcm.length+":"+max.toFixed(8)+":"+sum.toFixed(8));
 }
 assert.equal(signatures.size,COMBAT_CUES.length*styles.length);
-console.log("OK 85 variantes PCM originales (17 sonidos × 5 estilos), distintas, deterministas, sin clipping, extremos a cero.");
+console.log("OK "+signatures.size+" variantes PCM distintas, deterministas, sin clipping, extremos a cero.");
 const f=new Fighter(CHARACTERS.find(c=>c.id==="f3")!,0,340,1);
 const b=new Fighter(CHARACTERS.find(c=>c.id==="f13")!,1,660,-1);
 const events:string[]=[];
@@ -33,15 +33,15 @@ f.vx=0;f.y=GROUND_Y-15;f.vy=-150;tick();assert.equal(events.filter(x=>x==="jump"
 f.y=GROUND_Y;f.vy=0;tick();tick();assert.equal(events.filter(x=>x==="land").length,1);
 f.dash=.2;tick();tick();assert.equal(events.filter(x=>x==="dash").length,1);
 f.dash=0;f.roll=.3;tick();tick();assert.equal(events.filter(x=>x==="roll").length,1);f.roll=0;
+// F161: el golpe suena al tocar (engine.ts), no al empezar el movimiento.
 f.move=NORMALS.jab;f.moveSerial++;f.moveTime=0;tick();
-f.moveTime=f.move.startup+.01;tick();tick();assert.equal(events.filter(x=>x==="punch").length,1);
-f.move=null;tick();f.move=NORMALS.jab;f.moveSerial++;f.moveTime=0;tick();f.moveTime=f.move.startup+.01;tick();assert.equal(events.filter(x=>x==="punch").length,2);
+f.moveTime=f.move.startup+.01;tick();tick();assert.equal(events.filter(x=>x==="punch").length,0);
 f.move=null;tick();f.bromCaught=true;f.move=NORMALS.kick;f.moveSerial++;f.moveTime=f.move.startup+.01;tick();assert(!events.includes("kick"));
 f.bromCaught=false;f.move=null;tick();
 setEnhancedSfxEnabled(false);f.move=NORMALS.kick;f.moveSerial++;f.moveTime=0;tick();f.moveTime=f.move.startup+.01;tick();assert(events.includes("legacy"));assert(!events.includes("kick"));
 setEnhancedSfxEnabled(true);f.move=null;tick();watch([f,b],now+.1,false);f.move=NORMALS.jab;f.moveSerial++;f.moveTime=f.move.startup+.01;watch([f,b],now+.2,true);
-assert.equal(events.filter(x=>x==="punch").length,2);
-console.log("OK transiciones de pasos, salto, aterrizaje, dash, rodada, golpe repetido, exclusión captura/pausa y opción de sonido anterior.");
+assert.equal(events.filter(x=>x==="punch").length,0);
+console.log("OK transiciones de pasos, salto, aterrizaje, dash, rodada, sin golpe anticipado y opción de sonido anterior.");
 // Reproducible audible showcase: exact waveform implementation from the game.
 if(process.env.F80_WAV){
   const gap=Math.round(rate*.09),clips=[];
