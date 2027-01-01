@@ -5,7 +5,7 @@ export interface SuperFlash { side: 0 | 1; time: number; duration: number }
 
 /** Segundos de congelado según el nivel. Ajusta aquí el "peso" de cada técnica. */
 export function superFlashDuration(tier?: string): number {
-  return tier === "hidden" ? 0.6 : tier === "max" ? 0.5 : 0.36;
+  return tier === "hidden" ? 0.75 : tier === "max" ? 0.65 : 0.5;
 }
 
 type View = { width: number; height: number; x: number; y: number };
@@ -30,11 +30,11 @@ export function drawSuperBackdrop(ctx: CanvasRenderingContext2D, e: FightEngine,
       ctx.translate(x, y);
       ctx.globalAlpha = 1 - k * k;
       ctx.strokeStyle = color;
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2 + (i % 3) * 0.13;
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.13;
         const inner = 14 + k * 40;
-        const outer = inner + (i % 2 ? 90 : 190) * (0.35 + k);
-        ctx.lineWidth = i % 2 ? 2 : 5;
+        const outer = inner + (i % 2 ? 170 : 360) * (0.35 + k);
+        ctx.lineWidth = i % 2 ? 5 : 11;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
         ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
@@ -42,7 +42,7 @@ export function drawSuperBackdrop(ctx: CanvasRenderingContext2D, e: FightEngine,
       }
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(0, 0, 26 * (1 - k), 0, Math.PI * 2);
+      ctx.arc(0, 0, 70 * (1 - k), 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (!calm) {
