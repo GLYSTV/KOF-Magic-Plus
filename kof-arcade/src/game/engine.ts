@@ -1174,8 +1174,11 @@ export class FightEngine {
           this.flashTime = f.char.id === BROM_ID ? .12 : .4;
           this.flashColor = f.char.palette.glow;
           this.onSound?.("super", f.char.id);
-          this.superFlash = { side: f === this.fighters[0] ? 0 : 1, time: 0, duration: superFlashDuration(f.move?.tier) };
-          this.onSound?.("superflash", f.char.id);
+          // Solo supertécnicas: los especiales que gastan barra no congelan.
+          if (f.move?.button === "super") {
+            this.superFlash = { side: f === this.fighters[0] ? 0 : 1, time: 0, duration: superFlashDuration(f.move.tier) };
+            this.onSound?.("superflash", f.char.id);
+          }
           if(f.move?.tier==="max"||f.move?.tier==="hidden") this.popups.push({x:f.x,y:f.y-192,t:0,text:f.move.tier==="hidden"?"¡MAX2!":"¡MAX SDM!",color:"#ffd994"});
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow });
         } else if (ev === "max" || ev === "quickMax") {
