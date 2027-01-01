@@ -1,7 +1,0 @@
-FASE 165 — DESTELLOS DIRECCIONALES DE IMPACTO
-
-- Los efectos visuales de los golpes confirmados guardan la dirección del atacante.
-- Los trazos de estilo anime se reflejan hacia el sentido real del golpe.
-- Se reutiliza el efecto de impacto existente; no se agregan impactos, hitboxes ni daño.
-- No se modifican controles, tiempos de ataque, estaturas ni balance.
-- Prueba añadida: scripts/test-f165-directional-impact-vfx.mjs.
