@@ -1,0 +1,20 @@
+MAGIC BATTLE ARENA — FASE 195
+
+Mejoras visuales de anticipación y seguimiento de golpes:
+- Añade una pequeña carga corporal durante el inicio del movimiento.
+- Añade seguimiento amortiguado del torso y del miembro que golpea durante la recuperación.
+- Diferencia el seguimiento de patadas y golpes de brazo.
+- Efectos acotados y temporales; no modifican startup, active, recovery, daño, hitboxes, controles, velocidad ni alturas.
+
+Archivos incluidos:
+- src/game/pose.ts
+- scripts/test-f195-strike-followthrough.mjs
+- scripts/run-tests.mjs
+- scripts/validate-project.mjs
+- FASE-195-CAMBIOS.txt
+
+Pruebas ejecutadas en esta fase:
+- test-f195-strike-followthrough.mjs
+- validate-project.mjs
+
+La validación estática no sustituye una compilación TypeScript/Vite ni pruebas en Android.

@@ -470,6 +470,11 @@ function sparks(ctx: Ctx, seed: number, k: number, count: number, speed: number,
   }
 }
 
+function effectRgb(hex: string | undefined, fallback: string): string {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return fallback;
+  return `${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)}`;
+}
+
 function drawEffect(ctx: Ctx, fx: Effect) {
   const k = Math.min(1, fx.t / 0.5);
   const seed = fx.x * 31 + fx.y * 17 + (fx.kind === "hit" ? 1 : 2);
@@ -503,15 +508,16 @@ function drawEffect(ctx: Ctx, fx: Effect) {
     sparks(ctx, seed, k, 10, 260, "170,215,255");
   } else if (fx.kind === "shot") {
     const flash = Math.max(0, 1 - k * 2.4);
+    const rgb = effectRgb(fx.color, "255,150,60");
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 44);
-    g.addColorStop(0, `rgba(255,240,200,${flash})`);
-    g.addColorStop(0.5, `rgba(255,150,60,${flash * 0.6})`);
-    g.addColorStop(1, "rgba(255,90,20,0)");
+    g.addColorStop(0, `rgba(255,255,255,${flash})`);
+    g.addColorStop(0.5, `rgba(${rgb},${flash * 0.72})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, 44, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = `rgba(255,170,90,${0.6 * (1 - k)})`;
+    ctx.strokeStyle = `rgba(${rgb},${0.72 * (1 - k)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, 10 + k * 34, 0, Math.PI * 2);

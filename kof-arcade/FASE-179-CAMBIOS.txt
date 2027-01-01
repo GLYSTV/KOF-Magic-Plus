@@ -1,0 +1,7 @@
+MAGIC BATTLE ARENA — FASE 179
+
+Se añadió un contrabalance visual amortiguado de la capa durante la recuperación de los ataques de los jefes. El movimiento utiliza el tiempo de recuperación ya existente y se desvanece dentro de esa ventana.
+
+No se modificaron daño, hitboxes, velocidad, controles, duración de movimientos ni ventanas de impacto.
+
+Prueba: node scripts/test-f179-boss-cloth-settle-echo.mjs

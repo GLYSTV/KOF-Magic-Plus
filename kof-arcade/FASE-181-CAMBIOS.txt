@@ -1,0 +1,6 @@
+MAGIC BATTLE ARENA — FASE 181
+
+- Añadida una contrainclinación sutil de la cabeza del jefe, sincronizada con la articulación existente del brazo.
+- El ajuste se aplica únicamente a la copia de pose usada para renderizar.
+- No altera estaturas, controles, poderes, daño, hitboxes, velocidad, duración ni ventanas de impacto.
+- Prueba añadida: test-f181-boss-head-counter-tilt.mjs.

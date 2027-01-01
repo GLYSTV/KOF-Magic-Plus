@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source = fs.readFileSync('src/game/pose.ts', 'utf8');
+assert.match(source, /if \(f\.roll > 0\) \{/);
+assert.match(source, /1 - f\.roll \/ 0\.4/);
+assert.match(source, /const tuck = Math\.sin\(progress \* Math\.PI\)/);
+assert.match(source, /if \(f\.dash > 0\) \{/);
+assert.match(source, /Math\.sign\(f\.dashVx \|\| f\.vx\)/);
+assert.match(source, /const brace = Math\.sin\(progress \* Math\.PI\)/);
+const progress = remaining => Math.max(0, Math.min(1, 1 - remaining / 0.4));
+assert.equal(progress(0.4), 0);
+assert.equal(progress(0.2), 0.5);
+assert.equal(progress(0), 1);
+assert.equal(Math.sign(540), 1);
+assert.equal(Math.sign(-540), -1);
+console.log('OK F194: pose de esquiva y dash progresiva, direccional y acotada.');

@@ -1,0 +1,6 @@
+MAGIC BATTLE ARENA — FASE 183
+
+- Añadido un seguimiento mínimo del torso durante la animación de ataque de los jefes.
+- El ajuste usa únicamente el movimiento visual ya calculado para muñeca y brazo.
+- No añade frames ni modifica daño, hitboxes, velocidad, controles o duración de movimientos.
+- Prueba: node scripts/test-f183-boss-torso-followthrough.mjs

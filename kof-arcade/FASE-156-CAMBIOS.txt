@@ -1,0 +1,23 @@
+MAGIC BATTLE ARENA — FASE 156
+Integridad de archivos de pruebas y comandos npm
+
+Archivos agregados:
+- scripts/test-f155-roster-assets.mjs: se incluye la prueba de roster/recursos de F155 en esta secuencia incremental para que la integración sea reproducible al aplicar F156 después de F155.
+- scripts/test-f156-package-integrity.mjs: detecta referencias rotas desde run-tests.mjs y desde comandos npm de pruebas.
+
+Archivos modificados:
+- scripts/run-tests.mjs: integra F155 y F156 en la suite estándar.
+- scripts/validate-project.mjs: verifica que los tests F153, F155 y F156 estén presentes.
+
+Verificación ejecutada:
+- node scripts/test-f155-roster-assets.mjs — APROBADA.
+- node scripts/test-f156-package-integrity.mjs — APROBADA.
+- node scripts/validate-project.mjs — se ejecuta por separado; el resultado se registra al cerrar la fase.
+
+Limitación conocida:
+- npm test no pudo iniciar porque en el entorno de trabajo falta el módulo esbuild dentro de node_modules. No se declara aprobada la suite completa, TypeScript ni el build.
+- No se modifican controles, movimientos, alturas, daño ni balance.
+
+Aplicación:
+- Descomprimir conservando las rutas KOF-Magic-Plus-main/kof-arcade/... sobre la copia del proyecto.
+- Aplicar después de F155 para conservar la secuencia incremental.

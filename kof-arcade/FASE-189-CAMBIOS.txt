@@ -1,0 +1,8 @@
+MAGIC BATTLE ARENA — FASE 189
+
+- Añadida normalización defensiva de poses antes de resolver el esqueleto.
+- Ángulos NaN/Infinity recuperan articulaciones neutras; ángulos extremos se acotan a ±2π.
+- Desplazamiento vertical (dip) no finito se neutraliza y se limita a ±100.
+- Registrada la prueba F189 en el ejecutor y validador del proyecto.
+
+No se modificaron controles, alturas base, daño, hitboxes ni parámetros de movimientos.

@@ -1,0 +1,18 @@
+MAGIC BATTLE ARENA — FASE 186
+Auditoría estructural del roster y sus atlas de animación.
+
+Archivos incluidos:
+- src/game/sheets.ts
+- scripts/test-f186-roster-completeness.mjs
+- scripts/run-tests.mjs
+- scripts/validate-project.mjs
+- docs/AUDITORIA-ROSTER-F186.md
+
+Cambios:
+- Se corrigió el comentario de sheets.ts: los atlas no tienen todos 38 cuadros; hay atlas con cuadros adicionales propios.
+- Se añadió una prueba de cobertura de los 26 luchadores seleccionables.
+- La prueba valida imports/archivos de los 25 atlas generales y que sus arrays de cuadros, anclas y escalas tengan longitudes coincidentes.
+- Se comprueba que Brom (f2) use su renderizador y atlas propios, en lugar de exigirle una entrada duplicada en SHEETS.
+- Se integró la prueba al ejecutor general y al validador estático.
+
+No se modificaron alturas, cajas de golpe, daño, comandos ni equilibrio.

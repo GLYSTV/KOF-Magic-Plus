@@ -1,0 +1,8 @@
+MAGIC BATTLE ARENA — FASE 178
+
+- Añade un contrapeso muy sutil de muñeca durante la anticipación de los ataques de los jefes.
+- Proyectiles y agarres usan intensidades menores para conservar siluetas diferenciadas.
+- Se reutiliza la ventana de startup existente: no se agregan frames ni se altera el reloj del movimiento.
+- No cambia daño, hits, hitboxes, velocidad, recuperación ni controles.
+
+Prueba: node scripts/test-f178-boss-anticipation-wrist.mjs

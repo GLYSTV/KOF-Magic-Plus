@@ -10,8 +10,12 @@ import { isAldricPower } from "./aldric/config";
 const TAU=Math.PI*2;
 export function projectileArtEligible(p:Projectile,f:Fighter):boolean {
   const d=p.move.projectile;
-  return !!d&&p.alive&&p.move.cost<200&&d.speed>0&&
-    (d.shape==="orb"||d.shape==="wave"||d.shape==="fire"||d.shape==="bigorb"||d.shape==="kunai")&&
+  // F167: also paint eligible special-move projectiles. Their gameplay data
+  // remains owned by FightEngine; this layer only adds decorative rendering.
+  const supportedShape=!!d&&(d.shape==="orb"||d.shape==="wave"||d.shape==="fire"||d.shape==="bigorb"||d.shape==="kunai");
+  const regularMove=p.move.cost<200;
+  const specialMove=p.move.cost>=200&&(p.move.tier==="max"||p.move.tier==="hidden"||p.move.button==="super");
+  return !!d&&p.alive&&d.speed>0&&supportedShape&&(regularMove||specialMove)&&
     !isAldricPower(p.move.id)&&f.char.id!=="f2";
 }
 export function drawProjectileArt(ctx:CanvasRenderingContext2D,p:Projectile,f:Fighter){
@@ -51,6 +55,19 @@ export function drawProjectileArt(ctx:CanvasRenderingContext2D,p:Projectile,f:Fi
       case "metal":ctx.moveTo(x-rx*.34,y+side*ry*.3);ctx.lineTo(x+rx*.41,y-side*ry*.28);ctx.stroke();break;
       case "arcano":ctx.moveTo(x-rx*.18,y);ctx.lineTo(x,y-side*ry*.27);ctx.lineTo(x+rx*.18,y);ctx.lineTo(x,y+side*ry*.27);ctx.closePath();ctx.stroke();break;
     }
+  }
+  // F168: boss supers receive a restrained identity sigil around the existing
+  // projectile. This is paint only; the projectile and its collision stay untouched.
+  if(f.char.boss && p.move.button==="super"){
+    const bossId=f.char.id;
+    const rune=bossId==="abaddon"?"#ff6957":bossId==="abaddon_ascendido"?"#f1a2ff":bossId==="senor_abismo"?"#8df4ac":"#ffffff";
+    const r=Math.max(5,Math.min(rx*.72,ry*1.15));
+    ctx.globalAlpha=inherited*.48*fade;ctx.strokeStyle=rune;ctx.lineWidth=1.35;
+    ctx.beginPath();ctx.arc(0,0,r,-.92,2.2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-r*.72,-r*.18);ctx.lineTo(-r*.34,-r*.55);ctx.lineTo(r*.05,-r*.22);
+    ctx.moveTo(r*.48,r*.12);ctx.lineTo(r*.78,r*.42);ctx.stroke();
+    ctx.globalAlpha=inherited*.62*fade;ctx.fillStyle=rune;
+    ctx.beginPath();ctx.arc(r*.1,-r*.08,Math.max(1.4,r*.07),0,TAU);ctx.fill();
   }
   ctx.restore();
 }

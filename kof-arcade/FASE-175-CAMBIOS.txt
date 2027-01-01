@@ -1,0 +1,10 @@
+MAGIC BATTLE ARENA — FASE 175
+
+Cambio:
+- Añade una anticipación muy sutil del brazo libre durante la preparación de golpes existentes de los jefes.
+- La amplitud es pequeña y se integra en el mismo reloj visual del movimiento.
+- No crea movimientos ni modifica controles, daño, hitboxes, velocidad, duración o ventanas de impacto.
+
+Verificación:
+- Ejecutar: node scripts/test-f175-boss-strike-anticipation.mjs
+- El runner general incluye la nueva prueba.

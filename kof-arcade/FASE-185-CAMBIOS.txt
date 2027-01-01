@@ -1,0 +1,26 @@
+MAGIC BATTLE ARENA — Fase 185
+Auditoría del flujo de publicación y recuperación de pruebas
+
+Cambios:
+- Se restauran los comandos npm test:http y npm test:offline, que tenían sus
+  scripts de prueba en el repositorio pero ya no estaban declarados en package.json.
+- El comando npm run check ahora ejecuta validación, TypeScript, pruebas de
+  regresión, build Vite, smoke HTTP y verificación offline en ese orden.
+- check:release conserva la ejecución de Canvas después de check.
+- Se añade test-f185-release-pipeline.mjs y se registra en el ejecutor y en
+  la validación estática para evitar que se pierdan estas comprobaciones.
+
+No se modifican luchadores, daños, poderes, controles, hitboxes, estaturas,
+animaciones ni recursos gráficos en esta fase.
+
+Pruebas ejecutadas en esta sesión:
+- scripts/validate-project.mjs: aprobado.
+- scripts/test-f156-package-integrity.mjs: aprobado.
+- scripts/test-f184-boss-movement-family-profiles.mjs: aprobado.
+- scripts/test-f185-release-pipeline.mjs: aprobado.
+
+Limitación:
+- npm ci no terminó dentro del tiempo disponible. Por ello TypeScript, Vite,
+  HTTP, offline y Canvas no se han podido ejecutar de extremo a extremo aquí.
+  Ejecutar npm ci y npm run check:release en el entorno de desarrollo antes
+  de publicar.

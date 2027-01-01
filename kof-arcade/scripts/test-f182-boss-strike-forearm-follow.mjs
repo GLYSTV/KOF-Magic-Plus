@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const source=fs.readFileSync("src/game/bossCombatActing.ts","utf8");
+const runner=fs.readFileSync("scripts/run-tests.mjs","utf8");
+assert.match(source,/const strikeElbow=a\.wrist\*\.055/);
+assert.match(source,/const strikeShoulder=a\.wrist\*\.018/);
+assert.match(source,/fArm:\[pose\.fArm\[0\]\+strikeShoulder,pose\.fArm\[1\]\+strikeElbow\]/);
+assert.match(runner,/test-f182-boss-strike-forearm-follow\.mjs/);
+for(const forbidden of ["damage =",".damage =","hitbox =",".speed =","moveTime ="]) assert.ok(!source.includes(forbidden),`No modificar combate: ${forbidden}`);
+console.log("OK F182: antebrazo atacante acompaña el retroceso de muñeca solo en pose de render; sin cambios de combate.");

@@ -1,0 +1,13 @@
+MAGIC BATTLE ARENA — FASE 192
+Recuperación visual de aterrizaje.
+
+Cambios:
+- Se utiliza el registro existente lastLanding para activar una compresión visual breve al tocar el suelo.
+- Rodillas, torso, cabeza y brazos acompañan el aterrizaje con una pose de absorción.
+- El efecto se disipa suavemente durante 0,32 segundos y escala con la velocidad registrada del aterrizaje.
+- No se añaden temporizadores de combate ni se altera la física, el daño, los controles, las alturas o las hitboxes.
+
+Verificación:
+- Test específico F192 y validación estática.
+- Regresiones F162, F163 y F186–F192.
+- No se declara build completo ni prueba en dispositivo Android.

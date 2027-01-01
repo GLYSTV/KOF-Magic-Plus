@@ -229,16 +229,32 @@ export function drawSprite(
   if (!sheet || !img || !img.complete || img.naturalWidth === 0) return false;
 
   let extra = slashFrame(f, time, acting);
-  const chosen=extra;
   const exImg = sheet.ex ? load(sheet.ex.url) : undefined;
-  const isEx = extra >= 100 && !!exImg && exImg.complete && exImg.naturalWidth > 0;
+  let isEx = extra >= 100 && !!exImg && exImg.complete && exImg.naturalWidth > 0;
   if (extra >= 100 && !isEx) extra = 0;
-  const fi = isEx ? extra - 100 : extra;
+  let fi = isEx ? extra - 100 : extra;
+  // A corrupted/outdated sequence must never index outside an atlas. Fall back
+  // to the fighter's known idle frame instead of passing undefined to drawImage.
+  const selectedFrames = isEx ? sheet.ex!.frames : sheet.frames;
+  const selectedFeet = isEx ? sheet.ex!.foot : sheet.foot;
+  const frameFits = (frame: number[] | undefined, source: HTMLImageElement) =>
+    !!frame && frame.length === 4 && frame.every(Number.isFinite) &&
+    frame[0] >= 0 && frame[1] >= 0 && frame[2] > 0 && frame[3] > 0 &&
+    frame[0] + frame[2] <= source.naturalWidth && frame[1] + frame[3] <= source.naturalHeight;
+  const idleIndex = sheet.idle !== undefined ? sheet.idle : 0;
+  const idleFrame = sheet.frames[idleIndex];
+  // A valid index is not enough: stale crop coordinates can still exceed the
+  // decoded image and make Canvas throw IndexSizeError. Never draw such a crop.
+  if (!frameFits(idleFrame, img) || !Number.isFinite(sheet.foot[idleIndex])) return false;
+  if (!frameFits(selectedFrames[fi], isEx ? exImg! : img) || !Number.isFinite(selectedFeet[fi])) {
+    isEx = false;
+    extra = 0;
+    fi = idleIndex;
+  }
   const [rawX, rawY, bw, rawH] = isEx ? sheet.ex!.frames[fi] : sheet.frames[fi];
   const footX = isEx ? sheet.ex!.foot[fi] : sheet.foot[fi];
   const srcImg = isEx ? exImg! : img;
-  const idleIndex=sheet.idle??0;
-  const [ix,iy,iw,ih]=sheet.frames[idleIndex];
+  const [ix,iy,iw,ih] = idleFrame;
   const base=cleanFrame(img,ix,iy,iw,ih);
   const idleH=base.bottom-base.top;
   const cut=cleanFrame(srcImg,rawX,rawY,bw,rawH);

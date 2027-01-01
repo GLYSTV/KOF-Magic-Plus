@@ -1,0 +1,6 @@
+MAGIC BATTLE ARENA — FASE 169
+
+- Se añade un retroceso visual amortiguado durante la recuperación de los ataques de los jefes.
+- Se mantiene el sistema de articulación existente (muñeca, capa y brazo libre).
+- No se alteran daño, velocidad, hitboxes, duración de movimientos ni controles.
+- Prueba estática: scripts/test-f169-boss-recovery-art.mjs

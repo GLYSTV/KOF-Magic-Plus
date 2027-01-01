@@ -1,0 +1,7 @@
+MAGIC BATTLE ARENA — FASE 180
+
+Mejora visual: ajuste muy leve de la muñeca durante la fase activa de golpes existentes.
+El movimiento sigue el ritmo de impactos ya definido en cada movimiento y distingue patadas y guadaña mediante una escala visual.
+No añade golpes, frames ni ventanas de impacto. No modifica daño, velocidad, hitboxes, controles ni duración de movimientos.
+
+Prueba: scripts/test-f180-boss-strike-wrist-snap.mjs

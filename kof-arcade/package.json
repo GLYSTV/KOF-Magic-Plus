@@ -10,10 +10,10 @@
     "test": "node scripts/run-tests.mjs",
     "typecheck": "tsc --noEmit",
     "test:render": "node scripts/run-tests.mjs --canvas",
-    "test:visual": "node scripts/test-f63-render.mjs",
-    "check": "node scripts/validate-project.mjs && npm run typecheck && npm test && npm run build",
+    "test:visual": "node scripts/run-tests.mjs --canvas",
+    "check": "node scripts/validate-project.mjs && npm run typecheck && npm test && npm run build && npm run test:http && npm run test:offline",
+    "check:release": "npm run check && npm run test:render",
     "test:http": "node scripts/test-f88-http.mjs",
-    "check:release": "npm run check && npm run test:render && npm run test:http && npm run test:offline",
     "test:offline": "node scripts/test-f104-offline.mjs"
   },
   "dependencies": {

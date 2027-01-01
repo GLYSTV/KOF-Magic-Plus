@@ -1,0 +1,9 @@
+FASE 164 — SINCRONIZACIÓN DE AUDIO DE IMPACTO
+
+- Se retiró el Foley de puño/patada disparado por la ventana activa del movimiento.
+- Puños y patadas normales conservan el sonido de impacto emitido por el motor cuando confirma la colisión.
+- Las técnicas con coste conservan su aviso de energía separado.
+- No se modificaron daño, controles, tiempos de combate, alturas ni reglas de colisión.
+- Se añadió scripts/test-f164-impact-timing.mjs para proteger la sincronización.
+
+Verificación: ejecutar `node scripts/test-f164-impact-timing.mjs` y la suite `npm test`.

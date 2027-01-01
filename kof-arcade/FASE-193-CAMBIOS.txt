@@ -1,0 +1,11 @@
+MAGIC BATTLE ARENA — FASE 193
+Desplazamiento visual, zancada y balanceo direccional.
+
+- La pose de movimiento adapta la amplitud de piernas y brazos a la velocidad horizontal.
+- La frecuencia de la zancada aumenta gradualmente con la velocidad.
+- Torso y cabeza acompañan la dirección de desplazamiento con inclinación limitada.
+- Se corrige el listado de pruebas F191/F192 para que ambas suites estén registradas como entradas separadas y se incorpora F193.
+- No se modifica la física, velocidad real, aceleración, frenado, controles, hitboxes, daño ni alturas.
+
+Pruebas: F193 específica, validación estática y regresiones directas F162, F163, F186–F193.
+La compilación completa y pruebas Android no se declaran: faltan dependencias instaladas para ejecutar el bundle del proyecto.

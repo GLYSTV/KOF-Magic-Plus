@@ -1,0 +1,8 @@
+FASE 188 — SEGURIDAD DE RECORTES DE ATLAS
+
+- Se valida que el cuadro de reposo esté dentro de las dimensiones reales de la imagen decodificada.
+- Se valida que cada cuadro seleccionado del atlas principal o extra tenga coordenadas y dimensiones utilizables.
+- Si un cuadro de acción no cabe en su bitmap, se usa el cuadro de reposo.
+- Si el cuadro de reposo tampoco es válido, se omite ese sprite de forma segura en lugar de enviar un recorte inválido a Canvas.
+- Se añade la prueba F188 al ejecutor y al validador.
+- No se cambian daños, poderes, estaturas, controles ni tiempos de combate.

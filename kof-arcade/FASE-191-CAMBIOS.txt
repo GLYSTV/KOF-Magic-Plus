@@ -1,0 +1,14 @@
+MAGIC BATTLE ARENA — FASE 191
+Respuesta visual al impacto: retroceso corporal amortiguado.
+
+Cambios:
+- La pose de daño en tierra añade una oscilación secundaria pequeña y amortiguada en torso, cabeza, brazos y una pierna.
+- La amplitud se limita entre 0 y 1 y disminuye junto con el tiempo de stun.
+- Los luchadores en el aire conservan la pose aérea de daño.
+- No se modifican movimiento, velocidad, daño, hitstun, hitboxes, controles, alturas ni reglas de combate.
+
+Verificación:
+- Test F191 específico.
+- Validación estática del proyecto.
+- Regresiones F162, F163 y F186–F191 ejecutadas por separado.
+- No se declara compilación/build completo ni prueba Android: las dependencias del proyecto no están instaladas en este entorno.

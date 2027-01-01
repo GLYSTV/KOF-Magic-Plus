@@ -1,0 +1,17 @@
+MAGIC BATTLE ARENA — FASE 159
+
+Objetivo: reducir errores de montaje por imports y recursos locales faltantes.
+
+Cambios:
+- Se incorpora scripts/test-f159-local-assets.mjs.
+- La prueba recorre archivos TS, TSX, JS, JSX y CSS bajo src/.
+- Comprueba imports/export relativos, imports dinámicos literales y url() relativas.
+- Se integra F159 en scripts/run-tests.mjs.
+- scripts/validate-project.mjs comprueba que la nueva prueba esté presente.
+
+Verificación ejecutada:
+- Prueba F159: aprobada; 622 referencias locales revisadas, ninguna rota.
+- Pruebas F156, F157 y F158: ejecutadas directamente y aprobadas.
+- Validador estático: ejecutado por separado.
+- npm test: bloqueado en este entorno porque falta node_modules/esbuild; no se declara aprobada la suite completa.
+- TypeScript y build Vite: no ejecutados.

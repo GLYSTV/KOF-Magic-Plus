@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const source=fs.readFileSync("src/game/bossCombatActing.ts","utf8");
+const runner=fs.readFileSync("scripts/run-tests.mjs","utf8");
+assert.match(source,/const family=m\.kind==="projectile"\?"projectile":m\.grab\?"grab":m\.button==="kick"\?"kick":m\.id==="guadana"\?"scythe":"strike"/);
+for(const family of ["projectile","grab","kick","scythe"]) assert.ok(source.includes(`family==="${family}"`),`Perfil ausente: ${family}`);
+assert.match(source,/:\{thrust:\.20,brace:1,cloth:1,snap:1,recoil:1\}/);
+for(const field of ["thrust","brace","cloth","snap","recoil"]) assert.ok(source.includes(`${field}:`),`Falta ajuste ${field}`);
+assert.match(source,/const clothScale=profile\.cloth/);
+assert.match(source,/activeWristSnap=.*profile\.snap/);
+assert.match(source,/\*profile\.recoil/);
+assert.match(runner,/test-f184-boss-movement-family-profiles\.mjs/);
+for(const forbidden of ["damage =",".damage =","hitbox =",".speed =","moveTime ="]) assert.ok(!source.includes(forbidden),`No modificar combate: ${forbidden}`);
+console.log("OK F184: perfiles coordinados para cinco familias de movimientos; solo articulación secundaria de render, sin cambios de combate.");

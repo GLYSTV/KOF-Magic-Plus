@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const source=fs.readFileSync("src/game/bossCombatActing.ts","utf8");
+const runner=fs.readFileSync("scripts/run-tests.mjs","utf8");
+assert.match(source,/const headCounter=-a\.wrist\*\.045\+a\.brace\*\.025/);
+assert.match(source,/head:pose\.head\+headCounter/);
+assert.match(source,/return \{\.\.\.pose,lean:pose\.lean\+torsoFollow,head:pose\.head\+headCounter/);
+assert.match(runner,/test-f181-boss-head-counter-tilt\.mjs/);
+for(const forbidden of ["damage =",".damage =","hitbox =",".speed =","moveTime ="]) assert.ok(!source.includes(forbidden),`No modificar combate: ${forbidden}`);
+console.log("OK F181: contrainclinación sutil de cabeza en pose de render; sin cambios de combate.");

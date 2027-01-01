@@ -24,8 +24,8 @@ import aldricTransUrl from "./aldric_trans.webp";
 import velTransUrl from "./vel_trans.webp";
 import oscuroTransUrl from "./oscuro_trans.webp";
 import lyraUrl from "./lyra_sheet.webp";
-// Datos de las hojas de animación: 38 cuadros por luchador.
-// 0-11 ataque · 12-19 caminar · 20-25 salto · 26-29 patada · 30-31 defensa · 32-33 daño · 34-37 caída.
+// Datos de hojas de animación: cada atlas conserva su cantidad real de cuadros (38 o más).
+// Los índices comunes son 0-11 ataque · 12-19 caminar · 20-25 salto · 26-29 patada · 30-31 defensa · 32-33 daño · 34-37 caída; los cuadros extra son específicos del personaje.
 export interface SheetData {
   url: string;
   frames: Array<[number, number, number, number]>; // x, y, ancho, alto

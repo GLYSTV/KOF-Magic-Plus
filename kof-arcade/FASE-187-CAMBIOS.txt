@@ -1,0 +1,7 @@
+MAGIC BATTLE ARENA — FASE 187
+
+- Se añadió una protección al selector/dibujado de cuadros de atlas.
+- Si una secuencia apunta a un cuadro inexistente o sin ancla de apoyo, el renderizador usa el cuadro idle válido del luchador.
+- Se aplica tanto a atlas principales como a atlas extra de transformación no disponibles o mal indexados.
+- Se agregó una prueba de regresión y se registró en el ejecutor y validador.
+- No se modificaron controles, daño, poderes, alturas ni tiempos de combate.

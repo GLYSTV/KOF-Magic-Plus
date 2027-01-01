@@ -1,0 +1,7 @@
+FASE 166 — COLOR PROPIO DE LOS DESTELLOS DE PROYECTIL
+
+- Los destellos de proyectil ahora toman el color visual definido en el efecto.
+- Se valida el formato hexadecimal antes de convertirlo a RGB.
+- Se conserva un color de respaldo para efectos sin color asignado.
+- No se modifican daño, velocidad, colisiones, hitboxes, controles ni duración de ataques.
+- Prueba añadida: scripts/test-f166-projectile-color.mjs.

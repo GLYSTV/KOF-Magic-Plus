@@ -762,7 +762,7 @@ export class FightEngine {
       if(aldricPower)this.onSound?.(move.id===ALDRIC_MOVES.swords?"aldricBlade":"aldricTick",att.char.id,2);
       else if(move.id!==BROM_MOVES.eclipse&&!armored)this.onSound?.(move.cost > 0 || move.button==="super" ? "super" : "hit", att.char.id, strength, move.button==="kick"?"kick":"punch");
       this.practiceFeedback(attIdx,move,armored?"armor":counter?"counter":missedGuard?(move.level==="low"?"low":"overhead"):move.grab?"grab":"hit");
-      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,armored?"armor":"strike",armored?def.char.id:att.char.id,armored?def.facing:dir,move), contactAccent:signatureFinish?"signature":counter?"counter":undefined, moveId:move.id, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
+      this.effects.push({ x: fx, y: fy, t: 0, kind: "hit", contact:markContact(point,armored?"armor":"strike",armored?def.char.id:att.char.id,armored?def.facing:dir,move), contactAccent:signatureFinish?"signature":counter?"counter":undefined, moveId:move.id, hitDir:dir, size: [1, 1.35, 1.8][strength], who: att.char.name, color: att.char.palette.glow, ult: move.cost >= 200 || move.tier==="max" || move.tier==="hidden" || move.id === BROM_MOVES.ultimate });
       if (move.grab) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡AGARRE!", color: "#fda4af" });
       else if (counter) this.popups.push({ x: def.x, y: def.y - 150, t: 0, text: "¡CONTRAGOLPE!", color: "#fde047" });
       else if (missedGuard)

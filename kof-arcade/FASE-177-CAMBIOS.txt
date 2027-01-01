@@ -1,0 +1,8 @@
+MAGIC BATTLE ARENA — FASE 177
+
+- Añade un recogimiento sutil del brazo libre durante la anticipación del ataque.
+- Usa la ventana de startup ya existente; no agrega frames ni altera el reloj del movimiento.
+- Cambio exclusivamente visual en la capa de articulación secundaria de los jefes.
+- No modifica daño, golpes, hitboxes, velocidad, duración, poderes ni controles.
+
+Prueba: node scripts/test-f177-boss-anticipation-brace.mjs

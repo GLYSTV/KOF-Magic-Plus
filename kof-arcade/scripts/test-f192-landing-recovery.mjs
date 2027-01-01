@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source = fs.readFileSync('src/game/pose.ts', 'utf8');
+assert.match(source, /f\.grounded && f\.lastLanding/);
+assert.match(source, /elapsed < 0\.32/);
+assert.match(source, /const progress = elapsed \/ 0\.32/);
+assert.match(source, /const settle = \(1 - progress\) \* \(1 - progress\)/);
+assert.match(source, /dip: 10 \* settle/);
+assert.match(source, /fArm: \[IDLE\.fArm\[0\] - 0\.2 \* settle/);
+assert.match(source, /bLeg: \[IDLE\.bLeg\[0\] - 0\.1 \* settle/);
+const settle = (elapsed, speed) => elapsed >= 0 && elapsed < .32 ? (1 - elapsed / .32) ** 2 * Math.max(.25, Math.min(1, speed / 700)) : 0;
+assert.equal(settle(0, 700), 1);
+assert.equal(settle(.16, 700), .25);
+assert.equal(settle(.32, 700), 0);
+assert.equal(settle(-.01, 700), 0);
+console.log('OK F192: compresión y recuperación de aterrizaje progresivas, acotadas y temporales.');

@@ -1,0 +1,14 @@
+MAGIC BATTLE ARENA — FASE 173
+
+Cambio:
+- Añade un contrapulso pequeño y amortiguado al brazo libre durante los beats de golpes existentes de los jefes.
+- El pulso usa el contador de impactos que ya define cada movimiento; no crea golpes ni ventanas nuevas.
+- No modifica daño, hitboxes, velocidad, duración, controles ni datos de movimientos.
+
+Archivos incluidos:
+- kof-arcade/src/game/bossCombatActing.ts
+- kof-arcade/scripts/run-tests.mjs
+- kof-arcade/scripts/test-f173-boss-strike-brace-pulse.mjs
+- FASE-173-CAMBIOS.txt
+
+Prueba ejecutada: node scripts/test-f173-boss-strike-brace-pulse.mjs

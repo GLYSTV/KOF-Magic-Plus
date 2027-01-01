@@ -1,0 +1,10 @@
+FASE 190 — TRANSICIONES ANGULARES SUAVES
+
+- lerpPose ahora interpola lean, cabeza y articulaciones por el arco angular más corto.
+- Evita giros largos artificiales cuando dos poses quedan a lados opuestos del límite -PI/PI.
+- El factor de mezcla se limita a [0,1]; un factor no finito no contamina la pose.
+- Se conserva la interpolación lineal del desplazamiento vertical dip.
+- No se modifican alturas, hitboxes, daños, movimientos, controles ni tiempos de combate.
+- Se agrega test-f190-pose-shortest-arc.mjs al ejecutor y al validador.
+
+Verificación: prueba F190 y validación estática. La compilación TypeScript/Vite y la inspección visual en dispositivo requieren dependencias y ejecución completa.

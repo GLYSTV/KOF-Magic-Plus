@@ -1,0 +1,23 @@
+MAGIC BATTLE ARENA — FASE 154
+Regresión automatizada de audio y arranque
+
+Archivos modificados/agregados:
+- scripts/test-f153-regression.mjs (nuevo): prueba estática de invariantes del ataque del dragón, cableado de sonido de contacto y locución de inicio.
+- scripts/run-tests.mjs: integra la nueva prueba en la suite estándar.
+- scripts/validate-project.mjs: exige que el nuevo test esté presente.
+
+Comprobaciones cubiertas:
+- El ataque del dragón conserva 20 impactos: 12 en ascenso + 8 en descenso (incluido el remate).
+- El motor transmite tipo de golpe y personaje a ArcadeSound.
+- Los golpes normales eligen el cue de puño o patada, en lugar de disparar una voz MP3 tardía.
+- La pantalla de combate no anuncia ROUND 1–7 por voz al iniciar; mantiene el anuncio de pelea y el anuncio especial del jefe final.
+- El test-f128-render.mjs requerido por la suite está presente en esta base; no se elimina del ejecutor.
+
+Pruebas ejecutadas en esta sesión:
+- node scripts/test-f153-regression.mjs — APROBADA.
+- node scripts/validate-project.mjs — APROBADA.
+
+Limitación de verificación:
+- npm run check no pudo completar TypeScript/build: la instalación local de dependencias quedó incompleta y npm ci agotó el tiempo de ejecución. El error observado fue la ausencia de @types/node. No se declara aprobado el build ni la suite completa.
+
+Esta fase agrega cobertura de regresión; no cambia controles, daño, alturas, movimientos ni valores de balance.

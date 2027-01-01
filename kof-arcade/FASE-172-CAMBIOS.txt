@@ -1,0 +1,13 @@
+MAGIC BATTLE ARENA — FASE 172
+
+CAMBIO
+- Añade una ondulación secundaria, pequeña y amortiguada, a la capa de los jefes.
+- La ondulación sigue la ventana temporal del movimiento y se apaga al asentarse.
+- Conserva la escala diferenciada por proyectil, agarre y patada.
+
+COMPATIBILIDAD
+- No cambia daño, golpes, hitboxes, velocidad, controles ni duración de movimientos.
+- Cambio limitado a la articulación visual secundaria de la capa.
+
+PRUEBA
+- Ejecutar: node scripts/test-f172-boss-cloth-ripple.mjs

@@ -1,0 +1,8 @@
+MAGIC BATTLE ARENA — FASE 174
+
+- Ajuste sutil del hombro y seguimiento del codo en el brazo libre de los jefes.
+- El movimiento depende del brace visual existente y se libera con el seguimiento de muñeca.
+- No se cambian daño, hitboxes, velocidad, reloj de movimiento, controles ni datos de movimientos.
+
+Prueba añadida: scripts/test-f174-boss-shoulder-followthrough.mjs
+Ejecutar desde kof-arcade: node scripts/test-f174-boss-shoulder-followthrough.mjs

@@ -1,0 +1,9 @@
+MAGIC BATTLE ARENA — FASE 194
+Esquivas, giros y cambios rápidos de dirección.
+
+- La pose de roll ahora evoluciona durante sus 0,4 s: entrada compacta, absorción y salida equilibrada.
+- El dash inclina el cuerpo en la dirección real del desplazamiento y acompaña con brazos y piernas.
+- Las variaciones son visuales, limitadas y usan temporizadores/velocidades existentes.
+- No se alteran duración de esquiva, invulnerabilidad, velocidad, controles, daño, hitboxes ni alturas.
+
+Verificación: test F194, validación estática y regresiones F162, F163 y F186–F194 ejecutadas por separado. No se declara build TypeScript/Vite ni prueba Android; las dependencias completas no están disponibles.

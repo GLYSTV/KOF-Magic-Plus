@@ -28,10 +28,13 @@ export function createCombatAudio(sound: Output) {
           if (f.move.cost > 0) sound.shout(id, "spec");
           else if (Math.random() < 0.4) sound.shout(id, "atk");
         }
-        // A whoosh marks extension, not damage. Repeated same MoveDef uses serial.
-        if(enhanced&&!cinematic&&!f.ko&&f.stun<=0&&f.move&&f.moveTime>=f.move.startup&&
-          f.moveTime<f.move.startup+f.move.active+.06&&(fresh||p.moveTime<f.move.startup)){
-          sound.cue(f.move.button==="super"||f.move.kind!=="strike"?"power":f.move.button==="kick"?"kick":"punch",id,i);
+        // Puños y patadas suenan al contacto confirmado desde engine.ts,
+        // no al comenzar la ventana activa: evita Foley adelantado o duplicado.
+        // Solo se conserva el aviso de energía para técnicas especiales.
+        if(enhanced&&!cinematic&&!f.ko&&f.stun<=0&&f.move&&f.move.cost>0&&
+          f.moveTime>=f.move.startup&&f.moveTime<f.move.startup+f.move.active+.06&&
+          (fresh||p.moveTime<f.move.startup)){
+          sound.cue("power",id,i);
         }
         if (f.hp < p.hp - 1) {
           const c = combo[1 - i];

@@ -1,0 +1,6 @@
+FASE 182 — Continuidad del antebrazo atacante
+
+- El antebrazo que ejecuta el golpe acompaña suavemente el retroceso de muñeca ya existente.
+- Ajuste aplicado únicamente a la copia de pose usada para renderizar.
+- No se alteran hitboxes, daño, velocidad, controles, duración ni ventanas de impacto.
+- Prueba estática F182 añadida al ejecutor de regresión.

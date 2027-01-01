@@ -1,0 +1,15 @@
+MAGIC BATTLE ARENA — FASE 184
+
+CAMBIO AMPLIO Y PRECISO
+- Se centralizan cinco perfiles visuales: proyectil, agarre, patada, guadaña y golpe físico.
+- Cada perfil coordina impulso, preparación del brazo libre, respuesta de capa, acento de muñeca y retroceso.
+- Se elimina la dependencia de escalas visuales dispersas para esos cinco tipos de movimiento.
+- La coreografía se mantiene dentro del reloj y las ventanas de movimiento existentes.
+
+SEGURIDAD DE JUEGO
+- No se modifican daño, cantidad de golpes, hitboxes, velocidad, duración, controles ni poderes.
+- Se añade una prueba de regresión y se registra en el ejecutor.
+
+PRUEBA
+- node scripts/test-f184-boss-movement-family-profiles.mjs — aprobada.
+- No se declara aprobada la suite completa: requiere las dependencias instaladas del proyecto.

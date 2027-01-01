@@ -1,0 +1,10 @@
+MAGIC BATTLE ARENA — FASE 176
+
+Cambio:
+- El codo del brazo libre acompaña con un eco pequeño y amortiguado el seguimiento de muñeca durante la recuperación de los ataques existentes de los jefes.
+- El movimiento se desvanece dentro de la recuperación ya definida.
+- No crea ataques ni modifica daño, hitboxes, velocidad, duración, ventanas de impacto o controles.
+
+Verificación:
+- node scripts/test-f176-boss-elbow-recovery-echo.mjs
+- La prueba queda registrada en scripts/run-tests.mjs.
