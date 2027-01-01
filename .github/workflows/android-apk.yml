@@ -17,6 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Descomprimir el ZIP
+        run: |
+          if [ -f "KOF-Magic-Plus.zip" ]; then
+            unzip -o KOF-Magic-Plus.zip
+          fi
+
       - name: Comprobar estructura del proyecto
         run: |
           if [ ! -f "kof-arcade/package.json" ]; then
