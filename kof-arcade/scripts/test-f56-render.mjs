@@ -4,7 +4,7 @@ import fs from "node:fs";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-globalThis.Image=class {complete=true;naturalWidth=600;naturalHeight=600;};
+globalThis.Image=class {complete=true;naturalWidth=4096;naturalHeight=4096;};
 const bundle=await build({stdin:{contents:`
   export {drawSprite,slashFrame} from "./src/game/sprite.ts";
   export {drawPowered} from "./src/game/render.ts";

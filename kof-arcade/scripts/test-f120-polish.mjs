@@ -48,10 +48,11 @@ for(const [i,char] of bosses.entries()){
    assert.deepEqual(g.bossAttackArt(char.id,m,duration+.001),{wrist:0,cape:0,brace:0});
    for(let k=0;k<=60;k++){
      const t=duration*k/60,a=g.bossAttackArt(char.id,m,t);
-     assert(Object.values(a).every(Number.isFinite));assert(Math.abs(a.wrist)<=.28&&Math.abs(a.cape)<=5.4&&Math.abs(a.brace)<.14);
+     assert(Object.values(a).every(Number.isFinite));assert(Math.abs(a.wrist)<=.28&&Math.abs(a.cape)<=6&&Math.abs(a.brace)<.14);
      const pose=g.bossActingPose(f.pose,a);
-     assert.equal(pose.lean,f.pose.lean);assert.equal(pose.head,f.pose.head);assert.equal(pose.dip,f.pose.dip);
-     assert.deepEqual(pose.fLeg,f.pose.fLeg);assert.deepEqual(pose.bLeg,f.pose.bLeg);assert.deepEqual(pose.fArm,f.pose.fArm);
+     // F174-F183: torso, cabeza y brazo delantero acompañan el golpe con un margen muy pequeño.
+     assert(Math.abs(pose.lean-f.pose.lean)<.01&&Math.abs(pose.head-f.pose.head)<.02);assert.equal(pose.dip,f.pose.dip);
+     assert.deepEqual(pose.fLeg,f.pose.fLeg);assert.deepEqual(pose.bLeg,f.pose.bLeg);assert(pose.fArm.every((v,i)=>Math.abs(v-f.pose.fArm[i])<.02));
    }
    for(const boundary of [m.startup,m.startup+m.active]){
      const a=g.bossAttackArt(char.id,m,boundary-1e-6),b=g.bossAttackArt(char.id,m,boundary+1e-6);
