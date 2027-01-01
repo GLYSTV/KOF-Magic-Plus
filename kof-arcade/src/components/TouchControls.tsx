@@ -29,16 +29,19 @@ interface PadButtonProps {
   description?: string;
   tone?: string;
   onAction: (action: Action, down: boolean) => void;
+  /** Segunda acción que se pulsa a la vez (botón MAX = B + C). */
+  extra?: Action;
 }
 
-function PadButton({ action, label, caption, description, tone = "", onAction }: PadButtonProps) {
+function PadButton({ action, label, caption, description, tone = "", onAction, extra }: PadButtonProps) {
+  const send = (down: boolean) => { onAction(action, down); if (extra) onAction(extra, down); };
   return (
     <button
       type="button"
       aria-label={description ?? caption ?? label}
       title={description}
       className={`${BASE} tc-button ${tone}`}
-      data-action={action}
+      data-action={extra ? `${action}+${extra}` : action}
       style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -49,17 +52,17 @@ function PadButton({ action, label, caption, description, tone = "", onAction }:
         if (typeof navigator !== "undefined" && "vibrate" in navigator) {
           navigator.vibrate(action === "sup" ? 24 : action.startsWith("s") ? 14 : 8);
         }
-        onAction(action, true);
+        send(true);
       }}
       onPointerUp={(e) => {
         e.preventDefault();
-        onAction(action, false);
+        send(false);
         if (e.currentTarget.hasPointerCapture(e.pointerId)) {
           e.currentTarget.releasePointerCapture(e.pointerId);
         }
       }}
-      onPointerCancel={() => onAction(action, false)}
-      onLostPointerCapture={() => onAction(action, false)}
+      onPointerCancel={() => send(false)}
+      onLostPointerCapture={() => send(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
       <span className="leading-none">{label}</span>
@@ -199,6 +202,7 @@ export function TouchControls({ onAction, layout = DEFAULT_LAYOUT, onMove, child
         <div className="tc-special-group" style={{ opacity: layout.opacity, pointerEvents: onMove ? "none" : undefined }}>
           <PadButton action="trans" label="E" caption="Transformar" tone="tc-purple" onAction={onAction} />
           <PadButton action="sup" label="F" caption={aldricShortcut && bromShortcut ? "↓+F Alterno" : aldricShortcut ? "↓+F Espadas" : bromShortcut ? "Atrás / ↓ + F" : "Poder / Súper"} description={bromShortcut ? "F: Cólera Carmesí · Atrás + F: Juicio del Emperador · Abajo + F: Eclipse Carmesí" : undefined} tone="tc-cyan" onAction={onAction} />
+          <PadButton action="b" extra="c" label="MAX" caption="B + C" description="Activar modo MAX (gasta 1 barra)" tone="tc-max" onAction={onAction} />
           <PadButton action="taunt" label="😊" caption="Burla" tone="tc-taunt" onAction={onAction} />
         </div>
       </div>

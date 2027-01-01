@@ -28,8 +28,8 @@ const pad = markup.slice(markup.indexOf('class="tc-pad-group'),markup.indexOf('c
 const special = markup.slice(markup.indexOf('class="tc-special-rail'));
 const actions = html => [...html.matchAll(/data-action="([^"]+)"/g)].map(m=>m[1]);
 assert.deepEqual(actions(pad),["a","b","c","d"]);
-assert.deepEqual(actions(special),["trans","sup","taunt"]);
-assert.equal(actions(markup).length,7);
+assert.deepEqual(actions(special),["trans","sup","b+c","taunt"]);
+assert.equal(actions(markup).length,8);
 assert.equal((markup.match(/id="arena-prueba"/g)||[]).length,1);
 assert.ok(markup.indexOf('class="tc-arena"') < markup.indexOf('class="tc-special-rail"'));
 const css = fs.readFileSync(path.join(root,"src/components/controls.css"),"utf8");
