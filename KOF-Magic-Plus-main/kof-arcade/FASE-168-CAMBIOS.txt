@@ -1,0 +1,7 @@
+FASE 168 — SELLOS VISUALES PARA LOS DEFINITIVOS DE LOS JEFES
+
+- Se añade un sigilo decorativo a los proyectiles de superataque de los jefes.
+- Abaddón, Abaddón Ascendido y Señor del Abismo Eterno usan acentos visuales diferenciados.
+- El sigilo se dibuja sobre el proyectil existente y respeta su opacidad/vida visual.
+- No se cambian daño, velocidad, colisiones, hitboxes, duración, controles ni movimientos.
+- Prueba añadida: scripts/test-f168-boss-super-sigil.mjs.

@@ -1,0 +1,9 @@
+MAGIC BATTLE ARENA — FASE 170
+
+Mejora visual: poses de ataque de jefes.
+- El brazo posterior acompaña el seguimiento de la muñeca mediante una contrarrotación angular suave.
+- El codo recibe un pliegue proporcional y sutil para dar continuidad a la pose.
+- El ajuste solo se aplica a la copia de pose usada para renderizar; no modifica Fighter.pose.
+- Sin cambios de daño, hitboxes, velocidad, duración de movimientos ni controles.
+
+Prueba: scripts/test-f170-boss-attack-poses.mjs

@@ -1,0 +1,14 @@
+MAGIC BATTLE ARENA — FASE 161
+
+Objetivo
+Reforzar la correspondencia entre el contacto real de un ataque y su sonido, evitando que puños, patadas y remates especiales compartan accidentalmente el mismo efecto.
+
+Cambios
+- Añadida scripts/test-f161-impact-audio.mjs.
+- La prueba verifica que el motor emita el evento de impacto en el contacto confirmado.
+- Comprueba que puños y patadas seleccionen sus Foley diferenciados y que la intensidad ligera/fuerte se mantenga.
+- Comprueba que las detonaciones especiales y el remate de Aldric conserven su tratamiento de audio dedicado.
+- Registrada la prueba en scripts/run-tests.mjs y scripts/validate-project.mjs.
+
+Verificación
+La prueba F161 se ejecuta directamente con Node, sin depender de esbuild. La suite general npm test sigue requiriendo la dependencia esbuild instalada mediante npm ci; no se declara como aprobada si no puede arrancar.

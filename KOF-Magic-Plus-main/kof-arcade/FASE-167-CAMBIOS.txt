@@ -1,0 +1,7 @@
+FASE 167 — ARTE CINEMATOGRÁFICO PARA PROYECTILES ESPECIALES
+
+- Se habilita la capa decorativa de arte de proyectil para técnicas especiales compatibles (MAX, ocultas y super).
+- Se mantienen las formas compatibles: orb, wave, fire, bigorb y kunai.
+- Se conservan las exclusiones de los poderes personalizados de Aldric y f2 para no duplicar sus efectos propios.
+- La mejora solo dibuja cintas, facetas y núcleo visual; no modifica velocidad, daño, colisiones, hitboxes, duración ni controles.
+- Se añade scripts/test-f167-special-projectile-art.mjs.
