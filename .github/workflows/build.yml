@@ -17,18 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Comprobar estructura del proyecto
+      - name: Descomprimir el ZIP
         run: |
-          if [ ! -d "kof-arcade" ]; then
-            echo "ERROR: No existe la carpeta kof-arcade"
-            exit 1
+          if [ -f "KOF-Magic-Plus.zip" ]; then
+            unzip -o KOF-Magic-Plus.zip
+          else
+            echo "No hay ZIP, se compila lo que está en el repo"
           fi
 
+      - name: Comprobar estructura del proyecto
+        run: |
           if [ ! -f "kof-arcade/package.json" ]; then
             echo "ERROR: Falta kof-arcade/package.json"
             exit 1
           fi
-
           echo "Estructura encontrada correctamente"
 
       - uses: actions/setup-node@v4
