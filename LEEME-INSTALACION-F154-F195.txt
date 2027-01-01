@@ -1,0 +1,13 @@
+MAGIC BATTLE ARENA - ACTUALIZACIONES INCREMENTALES F154-F195
+
+Este paquete reúne las actualizaciones incrementales F154 a F195. No contiene el proyecto completo ni node_modules.
+
+INSTALACIÓN:
+1. Haz una copia de seguridad de tu proyecto actual.
+2. Abre la carpeta raíz del repositorio KOF-Magic-Plus-main.
+3. Extrae aquí el contenido de este ZIP y permite reemplazar archivos cuando se solicite.
+4. Conserva la estructura de carpetas kof-arcade/...
+5. Ejecuta las pruebas disponibles desde kof-arcade según las instrucciones del proyecto.
+
+Los archivos compartidos entre fases se incluyen una sola vez, usando la versión más reciente de las fases F154-F195.
+Este paquete es incremental: aplica sobre el proyecto base compatible; no sustituye una instalación limpia del juego.

@@ -1,0 +1,25 @@
+REPARACIÓN DE COMPILACIÓN — ERROR TS2304 EN sprite.ts
+
+ARCHIVO MODIFICADO
+- src/game/sprite.ts
+
+CAUSA
+- Tres condiciones utilizaban el identificador `chosen`, que no está declarado
+  en drawSprite. El índice de cuadro seleccionado y validado en esta función
+  se llama `fi`.
+
+CORRECCIÓN
+- Las tres referencias fueron sustituidas por `fi`, conservando los operadores
+  y la estructura de las condiciones originales.
+- No se cambia selección de sprites, daño, hitboxes, tiempos, controles,
+  movimientos, alturas ni el límite de 20 impactos del Dragón.
+
+PRUEBA
+- scripts/test-f197-sprite-frame-reference.mjs: verificación estática aprobada.
+- No fue posible ejecutar `tsc --noEmit` aquí porque node_modules no está
+  instalado en el entorno de trabajo. GitHub Actions debe volver a ejecutar
+  TypeScript y el build tras subir este parche.
+
+INSTALACIÓN
+- Extraer en la raíz del repositorio, conservando la ruta kof-arcade/.
+- Confirmar que se sobrescriba kof-arcade/src/game/sprite.ts.
