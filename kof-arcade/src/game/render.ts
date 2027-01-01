@@ -1,3 +1,4 @@
+import { drawSuperBackdrop } from "./superFlash";
 import { drawContactArt } from "./contactArt";
 import { drawProjectileArt, drawProjectileCore } from "./projectileArt";
 import { drawStageDepth } from "./stageDepth";
@@ -158,6 +159,12 @@ export function drawScene(ctx: Ctx, e: FightEngine, time: number) {
     ctx.restore();
   }
   if(!calm)drawPowerBurst(ctx, e, time);
+  ctx.save();
+  ctx.setTransform(res, 0, 0, res, 0, 0);
+  drawSuperBackdrop(ctx, e, time, (side) => ({ width: WIDTH, height: HEIGHT,
+    x: WIDTH / 2 + (e.fighters[side].x - camX) * camZoom,
+    y: CAM_ANCHOR + camLift + (e.fighters[side].y - 80 - GROUND_Y) * camZoom }), calm);
+  ctx.restore();
   // Capa 2: auras, criaturas y explosiones DETRÁS.
   drawBackFx(ctx, e, time);
   for(const p of e.projectiles)drawProjectileArt(ctx,p,e.fighters[p.owner]);

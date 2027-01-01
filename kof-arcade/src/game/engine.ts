@@ -5,6 +5,7 @@ import { BROM_ID, BROM_MOVES, BROM_TRANSFORMATION } from "./brom/config";
 import { hitDamage, totalDamage, isNormal, MAX_POWER_DAMAGE } from "./damage";
 import { guardCost, HIDDEN_HP, projectileLevel } from "./combatRules";
 import { BROM_SEQUENCE, BROM_STRIKES, bromStrikeIndex, bromStrikeGap, bromSequenceDamage, bromSequencePose, type BromDesperation } from "./brom/desperation";
+import { superFlashDuration, type SuperFlash } from "./superFlash";
 import type { DefSpec } from "./defenses";
 import { lerpPose, targetPose } from "./pose";
 import { CpuBrain, recordCpuMatch } from "./ai";
@@ -133,6 +134,8 @@ export class FightEngine {
   shake = 0;
   /** Pausa breve al conectar un golpe: da peso al impacto. */
   hitstop = 0;
+  /** Congelado de activación de una supertécnica. */
+  superFlash: SuperFlash | null = null;
   flashTime = 0;
   flashColor = "#ffffff";
   matchWinner: 0 | 1 | null = null;
@@ -160,7 +163,7 @@ export class FightEngine {
   /** Temporizador de peligros ambientales; solo el volcán tiene erupción activa. */
   stageHazardTime = 0;
   stageHazardWarning = false;
-  onSound: ((kind: "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar", characterId?: string, strength?: number, attack?: "punch" | "kick") => void) | null = null;
+  onSound: ((kind: "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar" | "superflash", characterId?: string, strength?: number, attack?: "punch" | "kick") => void) | null = null;
   onMagic: ((kind: "transform" | "power", identity?:{id:string;side:0|1}) => void) | null = null;
 
   constructor(config: MatchConfig, input: InputSource) {
@@ -191,6 +194,7 @@ export class FightEngine {
     a.enter(ax,face); b.enter(bx,face===1?-1:1);
     a.trans = b.trans = 100;
     this.hitstop = 0;
+    this.superFlash = null;
     a.hp = a.maxHp;
     b.hp = b.maxHp;
     a.power = a.powerCapacity;
@@ -252,6 +256,7 @@ export class FightEngine {
     this.roundWinner = null;
     this.shake = 0;
     this.hitstop = 0;
+    this.superFlash = null;
     this.battle += 1;
     this.comboHits = [0, 0];
     this.comboDamage = [0, 0];
@@ -288,6 +293,13 @@ export class FightEngine {
   step(dt: number) {
     if (this.paused || this.phase === "end") {
       this.input.consumePresses();
+      return;
+    }
+    // Activación de super: el combate se detiene y las pulsaciones se conservan.
+    if (this.superFlash) {
+      this.superFlash.time += dt;
+      this.flashTime = Math.max(0, this.flashTime - dt);
+      if (this.superFlash.time >= this.superFlash.duration) this.superFlash = null;
       return;
     }
     // Congelado por impacto: no se consumen las pulsaciones, así no se pierden botones.
@@ -785,7 +797,7 @@ export class FightEngine {
         this.effects.push({ x: def.x, y: def.y - 90, t: 0, kind: "super", who: att.char.name, color: att.char.palette.glow });
         this.finisher = { name: move.name, color: att.char.palette.glow, time: 0 };
         this.flashTime = Math.max(this.flashTime, 0.32);
-        this.flashColor = att.char.palette.glow;
+        this.flashColor = "#ffffff"; // destello claro del remate
       }
       this.beginRoundEnd(attIdx, "¡K.O.!", isSuperFinish ? `REMATE: ${move.name}` : "");
     }
@@ -1162,6 +1174,8 @@ export class FightEngine {
           this.flashTime = f.char.id === BROM_ID ? .12 : .4;
           this.flashColor = f.char.palette.glow;
           this.onSound?.("super", f.char.id);
+          this.superFlash = { side: f === this.fighters[0] ? 0 : 1, time: 0, duration: superFlashDuration(f.move?.tier) };
+          this.onSound?.("superflash", f.char.id);
           if(f.move?.tier==="max"||f.move?.tier==="hidden") this.popups.push({x:f.x,y:f.y-192,t:0,text:f.move.tier==="hidden"?"¡MAX2!":"¡MAX SDM!",color:"#ffd994"});
           this.effects.push({ x: f.x, y: f.y - 80, t: 0, kind: "super", who: f.char.name, color: f.char.palette.glow });
         } else if (ev === "max" || ev === "quickMax") {
@@ -1380,6 +1394,7 @@ export class FightEngine {
       : `${sub ? `${sub} · ` : ""}${this.fighters[winner].char.name} gana · ${this.fighters[1 - winner].char.name} ha caído.`;
     this.shake = 22;
     this.hitstop = 0.3;
+    this.superFlash = null;
     this.projectiles = [];
     for (const f of this.fighters) {
       f.blocking = false;

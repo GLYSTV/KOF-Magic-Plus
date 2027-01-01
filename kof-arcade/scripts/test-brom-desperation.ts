@@ -22,7 +22,7 @@ function arena(side:0|1=0, gap=85, training=false, corner=false) {
   const tick=()=>e.step(1/60);
   const step=(s:number)=>{for(let i=0;i<Math.ceil(s*60);i++) tick();};
   const tap=(p:0|1,key:Action)=>{pressed[p].add(key);tick();};
-  const juicio=()=>{const back:Action=a.facing===1?"left":"right";held[side].add(back);tap(side,"sup");held[side].delete(back);};
+  const juicio=()=>{const back:Action=a.facing===1?"left":"right";held[side].add(back);tap(side,"sup");held[side].delete(back);while(e.superFlash)tick();};
   const wait=(condition:()=>boolean,frames=600)=>{for(let i=0;i<frames;i++){if(condition())return;tick();}assert(condition(),"tiempo de espera agotado");};
   const begin=()=>{juicio();wait(()=>!!e.bromDesperation);};
   const at=(t:number)=>wait(()=>!!e.bromDesperation && e.bromDesperation.time>=t);

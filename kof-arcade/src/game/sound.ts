@@ -64,7 +64,7 @@ export type Clip = keyof typeof CLIPS;
 // Luchadoras (ids del elenco): Lyra, Glacia, Carmesí, Sombra Letal, Reina del Hielo, Cyra, Hechicera, Serena, Ángel, Psíquica y Nayra.
 const FEMALE = new Set(["f5", "f7", "f9", "f11", "f13", "f17", "f19", "f22", "f26", "f28", "f31"]);
 
-type SoundKind = "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar";
+type SoundKind = "hit" | "block" | "guardBreak" | "parry" | "shield" | "riposte" | "armor" | "super" | "hazard" | "assist" | "bromBlast" | "eclipseBlast" | "aldricSlam" | "aldricSwords" | "aldricTick" | "aldricBlade" | "aldricRoar" | "superflash";
 
 /** Tiny synthesized arcade SFX: no external files, network or Android permissions. */
 export class ArcadeSound {
@@ -315,6 +315,11 @@ export class ArcadeSound {
       this.cue(kind,characterId,2,.78);return this.sample("block");
     }
     if (kind === "block") {this.cue("guard",characterId,2,.6);return this.sample("block");}
+    if (kind === "superflash") {
+      // Barrido metálico ascendente + golpe grave, sintetizado.
+      this.fx(220, 1800, .3, "sawtooth", .07); this.fx(880, 2600, .24, "triangle", .06); this.fx(110, 45, .36, "sine", .18);
+      return;
+    }
     if (kind === "super") {
       this.elemental(characterId);
       return this.sample("superhit");
