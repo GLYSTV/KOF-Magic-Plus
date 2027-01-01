@@ -287,7 +287,7 @@ export function drawSprite(
   else if (f.bromDizzy) { dx=Math.sin(time*11)*2; rot=Math.sin(time*8)*.04; }
   else if(f.aldricCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.105);dx=f.aldricRecoil*8*recoil;rot=(f.grounded?0:-.15)+f.aldricRecoil*.16*recoil;}
   else if(f.bromCaught&&f.downTimer<=0){const recoil=Math.min(1,f.flash/.12);dx=-8*recoil;rot=-(f.grounded?.11*recoil:.19+.10*recoil);}
-  else if ((f.stun > 0 || f.flash > 0) && !f.blocking && chosen >= 0) {
+  else if ((f.stun > 0 || f.flash > 0) && !f.blocking && fi >= 0) {
     dx = -8;
   } else if ((f.stun > 0 || f.flash > 0) && !f.blocking && !(f.blockStun>0)) {
     dx = -10 - f.flash * 30;
@@ -318,11 +318,11 @@ export function drawSprite(
       const ease=k*k*(3-2*k);dx=4*ease*weight;rot=.02*ease;
     }
     }
-  } else if (!f.grounded && chosen < 0) {
+  } else if (!f.grounded && fi < 0) {
     rot = Math.max(-0.16, Math.min(0.16, f.vy * 0.00018 + forward * 0.08));
     sy2 = cinematicEnabled()?1:1 + Math.min(0.08, Math.abs(f.vy) * 0.00008);
     sx2 = 2 - sy2;
-  } else if (moving && (chosen < 0 || sheet.bob)) {
+  } else if (moving && (fi < 0 || sheet.bob)) {
     dy = -Math.abs(step) * 6;
     rot = forward * 0.07 + step * 0.025;
     sy2 = 1;
